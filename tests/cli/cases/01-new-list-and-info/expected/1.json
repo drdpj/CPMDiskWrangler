@@ -630,6 +630,16 @@
                 "summary": "128x128, 255 trk, no skew, boot 0, 2K, 1024 dir"
             },
             {
+                "description": "z80pack 512MB hard disc",
+                "doubleSided": false,
+                "id": "z80pack-hdb",
+                "name": "z80pack-hdb - z80pack 512MB hard disc",
+                "origin": "cpmtools",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16384x128, 256 trk, no skew, boot 0, 16K, 8192 dir"
+            },
+            {
                 "description": "Bondwell 12",
                 "doubleSided": false,
                 "id": "bw12",
@@ -1268,6 +1278,16 @@
                 "os": "2.2",
                 "separateSidesOk": false,
                 "summary": "52x128, 77 trk, no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "",
+                "doubleSided": false,
+                "id": "nc200cf",
+                "name": "nc200cf",
+                "origin": "cpmtools",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "256x512, 256 trk, no skew, boot 0, 16K, 512 dir"
             },
             {
                 "description": "Amstrad NC200 CP/M",
