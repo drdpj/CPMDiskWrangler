@@ -1,0 +1,22 @@
+# what each sector holds: the boot tracks, the directory, README.TXT, the deleted GAME.COM (its user number lost), free
+$TOOL map img.img --format=ibm-3740 --json
+# as runs of one kind and owner, with the blocks
+$TOOL map img.img --format=ibm-3740 --runs --json
+# what clearing would do; nothing written
+$TOOL wipe img.img --format=ibm-3740 --dry-run --json
+# a fill byte that isn't one
+$TOOL wipe img.img --format=ibm-3740 --fill=1FF --json
+# cleared: the deleted file's blocks E5, its entries E5 throughout
+$TOOL wipe img.img --format=ibm-3740 --json
+$TOOL map img.img --format=ibm-3740 --runs --json
+# a second time: nothing to change
+$TOOL wipe img.img --format=ibm-3740 --json
+# only free space, another byte: the deleted entries stay
+$TOOL wipe img_k.img --format=ibm-3740 --fill=00 --keep-deleted --json
+# Torch CP/N: the deleted file's data found by its old index sector; cleared, its entry never used (it was the last)
+$TOOL map img_t.dsd --format=torch-cpn --runs --json
+$TOOL wipe img_t.dsd --format=torch-cpn --json
+$TOOL map img_t.dsd --format=torch-cpn --runs --json
+# an inverted disc: the same map; cleared, its free space reads E5 (stored as 1A)
+$TOOL --diskdefs=inv.diskdefs map img_inv.img --format=ibm-inv --runs --json
+$TOOL --diskdefs=inv.diskdefs wipe img_inv.img --format=ibm-inv --json

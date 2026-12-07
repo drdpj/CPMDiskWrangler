@@ -1,0 +1,487 @@
+{
+    "changes": [
+    ],
+    "command": "map",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "conflicts": 0,
+        "notes": [
+        ],
+        "owners": [
+            {
+                "deleted": false,
+                "path": "0:README.TXT",
+                "vol": "cpm"
+            }
+        ],
+        "runs": [
+            {
+                "count": 52,
+                "first": 0,
+                "from": "0/0/1",
+                "owner": -1,
+                "to": "1/0/26",
+                "use": "system",
+                "vol": "cpm"
+            },
+            {
+                "count": 3,
+                "first": 52,
+                "from": "2/0/1",
+                "owner": -1,
+                "to": "2/0/3",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 55,
+                "from": "2/0/4",
+                "owner": 0,
+                "to": "2/0/4",
+                "unit": 2,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 56,
+                "from": "2/0/5",
+                "owner": -1,
+                "to": "2/0/5",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 57,
+                "from": "2/0/6",
+                "owner": 0,
+                "to": "2/0/6",
+                "unit": 2,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 3,
+                "first": 58,
+                "from": "2/0/7",
+                "owner": -1,
+                "to": "2/0/9",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 61,
+                "from": "2/0/10",
+                "owner": 0,
+                "to": "2/0/10",
+                "unit": 2,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 62,
+                "from": "2/0/11",
+                "owner": -1,
+                "to": "2/0/11",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 63,
+                "from": "2/0/12",
+                "owner": 0,
+                "to": "2/0/12",
+                "unit": 2,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 3,
+                "first": 64,
+                "from": "2/0/13",
+                "owner": -1,
+                "to": "2/0/15",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 67,
+                "from": "2/0/16",
+                "owner": 0,
+                "to": "2/0/16",
+                "unit": 3,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 68,
+                "from": "2/0/17",
+                "owner": -1,
+                "to": "2/0/17",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 69,
+                "from": "2/0/18",
+                "owner": 0,
+                "to": "2/0/18",
+                "unit": 2,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 70,
+                "from": "2/0/19",
+                "owner": -1,
+                "to": "2/0/19",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 71,
+                "from": "2/0/20",
+                "owner": 0,
+                "to": "2/0/20",
+                "unit": 2,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 72,
+                "from": "2/0/21",
+                "owner": -1,
+                "to": "2/0/21",
+                "unit": 1,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 73,
+                "from": "2/0/22",
+                "owner": 0,
+                "to": "2/0/22",
+                "unit": 3,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 74,
+                "from": "2/0/23",
+                "owner": -1,
+                "to": "2/0/23",
+                "unit": 1,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 75,
+                "from": "2/0/24",
+                "owner": 0,
+                "to": "2/0/24",
+                "unit": 2,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 76,
+                "from": "2/0/25",
+                "owner": -1,
+                "to": "2/0/25",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 2,
+                "first": 77,
+                "from": "2/0/26",
+                "owner": 0,
+                "to": "3/0/1",
+                "unit": 2,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 3,
+                "first": 79,
+                "from": "3/0/2",
+                "owner": -1,
+                "to": "3/0/4",
+                "unit": 4,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 82,
+                "from": "3/0/5",
+                "owner": 0,
+                "to": "3/0/5",
+                "unit": 3,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 83,
+                "from": "3/0/6",
+                "owner": -1,
+                "to": "3/0/6",
+                "unit": 5,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 84,
+                "from": "3/0/7",
+                "owner": 0,
+                "to": "3/0/7",
+                "unit": 3,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 5,
+                "first": 85,
+                "from": "3/0/8",
+                "owner": -1,
+                "to": "3/0/12",
+                "unit": 5,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 90,
+                "from": "3/0/13",
+                "owner": 0,
+                "to": "3/0/13",
+                "unit": 3,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 5,
+                "first": 91,
+                "from": "3/0/14",
+                "owner": -1,
+                "to": "3/0/18",
+                "unit": 5,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 96,
+                "from": "3/0/19",
+                "owner": 0,
+                "to": "3/0/19",
+                "unit": 3,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 5,
+                "first": 97,
+                "from": "3/0/20",
+                "owner": -1,
+                "to": "3/0/24",
+                "unit": 5,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 102,
+                "from": "3/0/25",
+                "owner": 0,
+                "to": "3/0/25",
+                "unit": 3,
+                "use": "file",
+                "vol": "cpm"
+            },
+            {
+                "count": 1876,
+                "first": 103,
+                "from": "3/0/26",
+                "owner": -1,
+                "to": "76/0/3",
+                "unit": 5,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 1979,
+                "from": "76/0/4",
+                "owner": -1,
+                "to": "76/0/4",
+                "use": "outside"
+            },
+            {
+                "count": 5,
+                "first": 1980,
+                "from": "76/0/5",
+                "owner": -1,
+                "to": "76/0/9",
+                "unit": 241,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 1985,
+                "from": "76/0/10",
+                "owner": -1,
+                "to": "76/0/10",
+                "use": "outside"
+            },
+            {
+                "count": 5,
+                "first": 1986,
+                "from": "76/0/11",
+                "owner": -1,
+                "to": "76/0/15",
+                "unit": 241,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 1991,
+                "from": "76/0/16",
+                "owner": -1,
+                "to": "76/0/16",
+                "use": "outside"
+            },
+            {
+                "count": 1,
+                "first": 1992,
+                "from": "76/0/17",
+                "owner": -1,
+                "to": "76/0/17",
+                "unit": 241,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 1993,
+                "from": "76/0/18",
+                "owner": -1,
+                "to": "76/0/18",
+                "use": "outside"
+            },
+            {
+                "count": 3,
+                "first": 1994,
+                "from": "76/0/19",
+                "owner": -1,
+                "to": "76/0/21",
+                "unit": 240,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 1997,
+                "from": "76/0/22",
+                "owner": -1,
+                "to": "76/0/22",
+                "use": "outside"
+            },
+            {
+                "count": 1,
+                "first": 1998,
+                "from": "76/0/23",
+                "owner": -1,
+                "to": "76/0/23",
+                "unit": 241,
+                "use": "free",
+                "vol": "cpm"
+            },
+            {
+                "count": 1,
+                "first": 1999,
+                "from": "76/0/24",
+                "owner": -1,
+                "to": "76/0/24",
+                "use": "outside"
+            },
+            {
+                "count": 2,
+                "first": 2000,
+                "from": "76/0/25",
+                "owner": -1,
+                "to": "76/0/26",
+                "unit": 241,
+                "use": "free",
+                "vol": "cpm"
+            }
+        ],
+        "sectors": 2002,
+        "synthetic": false,
+        "totals": {
+            "directory": {
+                "bytes": 2048,
+                "sectors": 16
+            },
+            "file": {
+                "bytes": 2048,
+                "sectors": 16
+            },
+            "free": {
+                "bytes": 244736,
+                "sectors": 1912
+            },
+            "outside": {
+                "bytes": 768,
+                "sectors": 6
+            },
+            "system": {
+                "bytes": 6656,
+                "sectors": 52
+            }
+        },
+        "units": [
+            {
+                "unit": "block",
+                "vol": "cpm"
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

@@ -52,6 +52,7 @@
 #include "../src/newdisc.h"
 #include <QCheckBox>
 #include <diskwrangler/app/fileopen.h>
+#include <diskwrangler/ui/discmap.h>
 #include <diskwrangler/xfer/mime.h>
 #include "../src/mainwindow.h"
 
@@ -502,6 +503,144 @@ int main(int argc, char **argv) {
         CHECK(buttons == QStringList({"View", "Extract", "Add files", "Rename", "Properties", "Delete", "Format"}), "the buttons' order");
         for (const QString &b : buttons) if (b != "Format") common << b;
         CHECK(common == QStringList({"View", "Extract", "Add files", "Rename", "Properties", "Delete"}), "the buttons both programs have, in the same order");
+    }
+
+    printf("== the disc map and Clear unused space (series map-cpm)\n");
+    {
+        using Act = dw::ui::DiscWindow::Act;
+        QStringList tools;
+        for (QAction *mm : A.menuBar()->actions())
+            if (mm->menu() && mm->text() == "&Tools")
+                for (QAction *x : mm->menu()->actions()) tools << (x->isSeparator() ? QString("-") : x->text().remove('&'));
+        CHECK(tools.mid(0, 3) == QStringList({"Check disc", "Disc map...", "Clear unused space..."}),
+              "Tools: Check disc, then Disc map... and Clear unused space... (as in Acorn and FLEX Disk Wrangler)");
+        auto count = [](const dw::fs::UsageMap &m, dw::fs::Use u) { int n = 0; for (const dw::fs::UsageCell &c : m.cells) if (c.use == u) ++n; return n; };
+        auto ownerOf = [](const dw::fs::UsageMap &m, const dw::fs::Path &p) { for (int i = 0; i < m.owners.size(); ++i) if (m.owners[i].path == p) return i; return -1; };
+        auto mapOf = [](MainWindow &w) { w.action(Act::DiscMap)->trigger(); pump(); return w.discMapWindow(); };
+        auto clearFromMap = [](dw::ui::DiscMapWindow *m) {
+            const bool before = dw::ui::DiscWindow::autoAnswer;
+            dw::ui::DiscWindow::autoAnswer = true;
+            QPushButton *clear = nullptr;
+            for (QPushButton *b : m->findChildren<QPushButton *>()) if (b->text().startsWith("Clear unused")) clear = b;
+            if (clear && clear->isEnabled()) clear->click();
+            pump();
+            dw::ui::DiscWindow::autoAnswer = before;
+            return clear != nullptr;
+        };
+        auto notFill = [](MainWindow &w, const dw::fs::UsageMap &m) {
+            int n = 0;
+            for (int i = 0; i < m.cells.size(); ++i)
+                if (dw::fs::useIsFree(m.cells[i].use)) {
+                    QByteArray b;
+                    w.document()->disc().sectorBytes(m, i, &b);
+                    if (b.count(char(0xE5)) != b.size()) ++n;
+                }
+            return n;
+        };
+
+        // CP/M: an IBM 3740 disc, two files added, one deleted (E5 in byte 0, the rest of its entry kept, as ERA does)
+        MainWindow M;
+        M.show();
+        CHECK(M.newImage(wd + "/map.img", dw::device::Kind::Raw, *Cpm::findFormat("ibm-3740"), false, QString()), "new IBM 3740 disc for the map");
+        M.importPaths({wd + "/host/readme.txt", wd + "/host/user3"}, -1);
+        const QByteArray readme = fileData(V(M), 0, "README.TXT");
+        QString e;
+        CHECK(M.deleteFiles({ItemOf(0, 3, "GAME.COM")}, &e), "3:GAME.COM deleted: " + e);
+        dw::ui::DiscMapWindow *m = mapOf(M);
+        CHECK(m && m->isVisible() && M.action(Act::DiscMap)->isEnabled() && M.action(Act::ClearUnused)->isEnabled(), "the map opens");
+        if (m) {
+            const dw::fs::UsageMap &mp = m->map();
+            printf("  %d cells, %d tracks; system %d, directory %d, file %d, deleted %d, free %d\n", int(mp.cells.size()), int(mp.tracks.size()),
+                   count(mp, dw::fs::Use::System), count(mp, dw::fs::Use::Directory), count(mp, dw::fs::Use::File),
+                   count(mp, dw::fs::Use::Deleted), count(mp, dw::fs::Use::FreeBlank));
+            CHECK(mp.tracks.size() == 77 && mp.cells.size() == 77 * 26 && mp.tracks[0].ids.value(0) == 1 && mp.notes.isEmpty() && mp.conflicts == 0,
+                  "77 tracks of 26 sectors, IDs from 1, nothing left unsaid");
+            CHECK(count(mp, dw::fs::Use::System) == 52 && count(mp, dw::fs::Use::Directory) == 16 && count(mp, dw::fs::Use::Outside) == 6,
+                  "the two boot tracks, the directory's two blocks, and the 6 sectors after the last whole block outside");
+            const int del = ownerOf(mp, dw::fs::Path({"?", "GAME.COM"})), rd = ownerOf(mp, dw::fs::Path({"user 0", "README.TXT"}));
+            CHECK(del >= 0 && mp.owners[del].deleted && count(mp, dw::fs::Use::Deleted) > 0, "the deleted GAME.COM's blocks shown as a deleted file (its user unknown)");
+            CHECK(rd >= 0 && mp.units.value(0) == "block", "README.TXT owns its blocks; the unit is the block");
+            // a file selected in the window is picked out; a click on a cell of it selects it
+            Tree(M)->clearSelection();
+            findRow(Tree(M), RowFile, 0, "README.TXT")->setSelected(true);
+            pump();
+            CHECK(m->grid()->highlight().size() == 1 && m->grid()->highlight().contains(rd), "README.TXT selected: its cells picked out on the map");
+            int cell = -1;
+            for (int i = 0; i < mp.cells.size() && cell < 0; ++i) if (mp.cells[i].owner == rd) cell = i;
+            Tree(M)->clearSelection();
+            pump();
+            m->showCell(cell);
+            emit m->grid()->ownerClicked(rd);
+            pump();
+            CHECK(M.selectedFiles().size() == 1 && M.selectedFiles()[0].path == dw::fs::Path({"user 0", "README.TXT"}), "a click on its cell selects README.TXT");
+            CHECK(m->detailText().contains("README.TXT") && m->detailText().contains("Block\n"), "the sector's details name the file and its block");
+            shot(m, wd + "/shots/map.png");
+            CHECK(clearFromMap(m), "Clear unused space from the map's button");
+            const dw::fs::UsageMap &after = m->map();
+            CHECK(M.document()->dirty() && count(after, dw::fs::Use::Deleted) == 0 && count(after, dw::fs::Use::FreeData) == 0 && notFill(M, after) == 0,
+                  "cleared: no deleted file left, every free sector E5");
+            auto *cv = dynamic_cast<Cpm::Volume *>(&V(M));
+            int left = 0;
+            if (cv) for (const QByteArray &x : cv->directory()) if (quint8(x[0]) == 0xE5 && x != QByteArray(32, char(0xE5))) ++left;
+            CHECK(cv && left == 0 && fileData(V(M), 0, "README.TXT") == readme && V(M).check().ok(), "the deleted entry is E5 throughout; README.TXT the same");
+            m->close();
+            pump();
+        }
+
+        // a hard disc (z80pack-hd, 32640 sectors of 128 bytes in tracks of 128): drawn as a strip, its runs listed
+        {
+            MainWindow H;
+            H.show();
+            CHECK(H.newImage(wd + "/maphd.img", dw::device::Kind::Raw, *Cpm::findFormat("z80pack-hd"), false, QString()), "new z80pack-hd hard disc");
+            H.importPaths({wd + "/host/readme.txt", wd + "/host/user3"}, -1);
+            CHECK(H.deleteFiles({ItemOf(0, 3, "GAME.COM")}, &e), "3:GAME.COM deleted from the hard disc: " + e);
+            dw::ui::DiscMapWindow *hm = mapOf(H);
+            CHECK(hm != nullptr, "the hard disc's map opens");
+            if (hm) {
+                const dw::fs::UsageMap &mp = hm->map();
+                const int rd = ownerOf(mp, dw::fs::Path({"user 0", "README.TXT"})), del = ownerOf(mp, dw::fs::Path({"?", "GAME.COM"}));
+                bool fileRun = false, delRun = false;
+                for (const dw::fs::UsageRun &r : hm->runs()) { fileRun |= r.owner == rd && r.use == dw::fs::Use::File; delRun |= r.owner == del && r.use == dw::fs::Use::Deleted; }
+                printf("  %d cells, %d runs, %d strip rows\n", int(mp.cells.size()), int(hm->runs().size()), hm->grid()->rows());
+                CHECK(mp.cells.size() == 32640 && mp.cells.size() > dw::ui::DiscMapGrid::MaxCells && hm->runsList()->topLevelItemCount() == hm->runs().size() &&
+                      fileRun && delRun && mp.conflicts == 0, "drawn as runs: README.TXT's and the deleted GAME.COM's among them");
+                if (hm->runs().size() > 2) {
+                    hm->runsList()->setCurrentItem(hm->runsList()->topLevelItem(1));
+                    CHECK(hm->grid()->current() == hm->runs()[1].first, "a row of the runs list goes to its first sector");
+                }
+                hm->close();
+                pump();
+            }
+        }
+
+        // Torch CP/N: a deleted file's index address is gone; its old index sector, still free, finds its data
+        MainWindow T;
+        T.show();
+        CHECK(T.newImage(wd + "/map.dsd", dw::device::Kind::Raw, *Cpm::findFormat("torch-cpn"), false, QString()), "new Torch CP/N disc for the map");
+        T.importPaths({wd + "/host/readme.txt", wd + "/host/user3"}, -1);
+        const QByteArray treadme = fileData(V(T), 0, "README.TXT");
+        const int gameSectors = V(T).files()[V(T).indexOf(3, "GAME.COM")].blocks;
+        CHECK(T.deleteFiles({ItemOf(0, 3, "GAME.COM")}, &e), "3:GAME.COM deleted from the Torch disc: " + e);
+        m = mapOf(T);
+        CHECK(m != nullptr, "the Torch disc's map opens");
+        if (m) {
+            const dw::fs::UsageMap &mp = m->map();
+            const int del = ownerOf(mp, dw::fs::Path({"user 3", "GAME.COM"}));
+            CHECK(count(mp, dw::fs::Use::Directory) == 16 && count(mp, dw::fs::Use::Map) == 2 && count(mp, dw::fs::Use::System) == 2 &&
+                  mp.cells.size() == 1600 && mp.units.value(0) == "sector", "Torch: 16 directory sectors, the map's 2, the formatter's 2; 1600 sectors");
+            CHECK(del >= 0 && mp.owners[del].deleted && mp.owners[del].label == "3:GAME.COM (deleted)" && count(mp, dw::fs::Use::Deleted) == gameSectors,
+                  QString("the deleted 3:GAME.COM found by its old index sector: %1 sectors (%2 expected)").arg(count(mp, dw::fs::Use::Deleted)).arg(gameSectors));
+            CHECK(clearFromMap(m), "cleared from the map's button");
+            const dw::fs::UsageMap &after = m->map();
+            auto *tv = dynamic_cast<Torch::Fs *>(&V(T));
+            int left = 0;
+            // (before a live entry it keeps its FFFF mark, the rest zeroed; after the last one, all zero)
+            if (tv) for (const QByteArray &x : tv->directory()) if (Torch::entryIsDeleted(x) && x.mid(2).count('\0') != Torch::EntrySize - 2) ++left;
+            CHECK(count(after, dw::fs::Use::Deleted) == 0 && count(after, dw::fs::Use::FreeData) == 0 && notFill(T, after) == 0 && tv && left == 0 &&
+                  fileData(V(T), 0, "README.TXT") == treadme && V(T).check().ok(), "cleared: every free sector E5, the deleted entry never used, README.TXT the same");
+            m->close();
+            pump();
+        }
     }
 
     printf("== copy and paste, with the platform's keys\n");

@@ -55,7 +55,7 @@ public:
     explicit CpmVolume(Cpm::Store *v, QString extraNameChars = QString())
         : m_v(v), m_extra(std::move(extraNameChars)), m_names(&m_extra) {}
     Cpm::Store *cpm() const { return m_v; }
-    static QString userName(int user) { return QString("user %1").arg(user); }
+    static QString userName(int user) { return Cpm::userLevel(user); }
     static int userOf(const QString &level);      // "user 3" -> 3, -1 if not a user level
 
     // The national character set (natsets.h) names are shown and typed in, and whether the disc keeps lower-case names
@@ -91,6 +91,12 @@ public:
     bool setVolumeAttrs(const dw::fs::AttrValues &a, QString *err) override;
     dw::fs::Report check() const override;
     bool reload(QString *err) override { return m_v->reload(err); }
+    // The disc map (core v1.7.0): the Store's report; clearing erases its deleted entries (Store::eraseDeleted).
+    bool hasUsage() const override { return true; }
+    bool usage(dw::fs::UsageSink *sink, QString *err) const override;
+    bool eraseDeleted(dw::fs::WipeResult *r, QString *err) override { return m_v->eraseDeleted(&r->entries, err); }
+    // an inverted format (sds400) stores what CP/M reads as E5 as 1A
+    quint8 storedFill(quint8 fill) const override { return m_v->format().complement ? quint8(~fill) : fill; }
 
     QMap<QString, QJsonObject> toRetro(const dw::fs::Entry &e) const override;
     QMap<QString, QJsonObject> toRetroIn(const dw::fs::Path &dir, const dw::fs::Entry &e) const override;   // with "user"

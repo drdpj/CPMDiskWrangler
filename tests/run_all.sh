@@ -167,6 +167,11 @@ n = next(i for i, x in enumerate(e) if x[5:10] == b'ADDED'); sys.exit(any(x == b
       || { echo "FAIL $n: the added file didn't take the first free directory slot"; fail=1; }
     [ -s "$W/tz/py2/0/added.txt" ] && grep -q "^ok" "$W/tz/check2" && echo "$n: a file added to a copy checks clean, the others unchanged" || { echo "FAIL $n: adding a file: $(head -3 "$W/tz/check2")"; fail=1; }
   done
+  step "the disc map and Clear unused space on the real discs (series map-cpm): the independent readers, cpmtools"
+  timeout 3000 "$src/tests/map_real.sh" "$b/cpmdw/cpmdw" "$W/mapreal" "$Z"/*.dsk "$real"/udo-munk_z80pack/picosim/disks/*.dsk \
+      "$O"/*/*.IMD $(ls "$real"/rm/*.img "$real"/acorn/*.dsd "$real"/torch/*.dsd 2>/dev/null) "$real"/lesbird_H89/disks/*.H8D \
+      > "$W/mapreal.log" 2>&1 || fail=1
+  grep -E "^FAIL|^map_real" "$W/mapreal.log"
   step "GUI"
   adwdir=""
   if [ -n "$adw" ]; then "$b/interop/interop_adw" make "$W/adw" >/dev/null; adwdir="--adw $W/adw"; fi

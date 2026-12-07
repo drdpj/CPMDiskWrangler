@@ -15,12 +15,20 @@
 # (cyl * 2 + side), bit (sector); empty entries are all zero; words 160-255 FC00 or
 # FFFF; an entry with address FFFF is a deleted file (its
 # sectors free in the map; noted, not extracted).
-import os, sys
+#
+# torch_check.py <image> <outdir> --map <map.json> (series map-cpm): also every sector of `cpmdw map --json` against
+# this reader's own: the directory (D), the map (M), side 1 sectors 8-9 (B, the formatter's), each file's index and
+# data sectors (#, owner "USER:NAME"), sectors the map frees (. blank, o holding data, by its own look at the bytes)
+# and those it holds that no file reaches (!). A deleted file's data (x) may only be where the map is free, owned by
+# a deleted file whose label names deleted entries of this directory, and only as many sectors as their records need.
+import json, os, sys
 
 img = open(sys.argv[1], 'rb').read()
 out = sys.argv[2]
+mapjson = sys.argv[4] if len(sys.argv) > 4 and sys.argv[3] == '--map' else None
 problems = []
 notes = []
+deleted = {}                                # "USER:NAME" -> records
 
 def sector(cyl, side, sec):
     o = ((cyl * 2 + side) * 10 + sec) * 256
@@ -61,6 +69,7 @@ for i in range(256):
     who = f"{user}:{full}"
     if first == 0xFFFF:                     # a deleted file: its sectors are free
         notes.append(f"{who}: deleted ({high + 1} records)")
+        deleted[who] = high + 1
         continue
     if user > 31 or not name or any(ch < ' ' for ch in full):
         problems.append(f"directory entry {i} is not a file entry: {e.hex(' ')}"); continue
@@ -110,6 +119,46 @@ for t in range(256):
         marked = bool(mw[t] >> s & 1)
         if marked != (a in used):
             problems.append(f"map: sector {a} is {'marked' if marked else 'not marked'} but {'in use' if a in used else 'free'}")
+
+if mapjson:
+    r = json.load(open(mapjson))['result']
+    want = {}
+    for cyl in range(80):
+        for side in range(2):
+            for s in range(10):
+                a = (cyl, side, s)
+                if cyl == 0:
+                    want[a] = ('D', None) if side == 0 or s < 6 else ('M', None) if s < 8 else ('B', None)
+                elif a in used: want[a] = ('#', used[a])
+                elif mw[cyl * 2 + side] >> s & 1: want[a] = ('!', None)
+                else:
+                    b = sector(*a)
+                    want[a] = ('.' if b.count(b[:1]) == len(b) else 'o', None)
+    seen, xs = set(), {}
+    for t in r['tracks']:
+        for i, letter in enumerate(t['use']):
+            a = (t['cyl'], t['head'], i)
+            seen.add(a)
+            o = t['owner'][i]
+            got = (letter, r['owners'][o]['path'] if o >= 0 else None)
+            if letter == 'x' and want.get(a, ('-',))[0] in '.o':
+                w = r['owners'][o] if o >= 0 else {}
+                names = w.get('label', '').replace(' (deleted)', '').split(' or ')
+                if not w.get('deleted') or not all(n in deleted for n in names):
+                    problems.append(f"map: sector {a} is a deleted file's, owned by {w}, not a deleted entry here")
+                xs.setdefault(o, [0, names])[0] += 1
+                continue
+            if got != want.get(a, ('-', None)): problems.append(f"map: sector {a} is {got}, expected {want.get(a)}")
+    for a in want:
+        if a not in seen: problems.append(f"map: sector {a} is missing")
+    def sectors(records):                       # data sectors, and the L3 (or the L2 and its L3s) indexing them
+        d = (records + 1) // 2
+        return d + (1 if d <= 128 else 1 + (d + 127) // 128)
+    for o, (n, names) in xs.items():
+        need = sum(sectors(deleted[x]) for x in names if x in deleted)
+        if n != need: problems.append(f"map: {' or '.join(names)}: {n} sectors shown as deleted, their records need {need}")
+    if r['conflicts']: problems.append(f"map: {r['conflicts']} conflicts")
+    print(f"map: {len(seen)} sectors, {sum(n for n, _ in xs.values())} of them deleted files' ({len(xs)} owners)")
 
 for n in notes: print('note:', n)
 for p in problems[:30]: print(p)

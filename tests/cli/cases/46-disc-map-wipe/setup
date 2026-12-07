@@ -1,0 +1,22 @@
+#!/bin/bash
+# an IBM 3740 disc and a Torch CP/N disc (raw files: cpm_map_check.py reads only those), each with README.TXT and
+# GAME.COM, GAME.COM deleted (CP/M: E5 in byte 0, the rest of its entries kept, as ERA leaves them; Torch: index
+# address FFFF, its sectors freed in the map)
+mkdir -p host                                           # (git keeps no empty folder)
+python3 -c "import sys; open('host/README.TXT', 'w').write(''.join('line %d of the readme\r\n' % i for i in range(60)))"
+python3 -c "import sys; open('host/GAME.COM', 'wb').write(bytes((i * 7 + 3) & 0xFF for i in range(5000)))"
+touch -d '2000-01-01 00:00:00' host/*
+for f in img.img:ibm-3740 img_t.dsd:torch-cpn; do
+  "$TOOL" new "${f%%:*}" --format="${f#*:}" --container=raw > /dev/null
+  "$TOOL" put "${f%%:*}" host/README.TXT host/GAME.COM 0: --format="${f#*:}" > /dev/null
+  "$TOOL" rm "${f%%:*}" 0:GAME.COM --format="${f#*:}" > /dev/null
+done
+cp img.img img_k.img
+cp img.img before.img
+cp img_t.dsd before_t.dsd
+"$TOOL" map before.img --format=ibm-3740 --json > before.json
+"$TOOL" map before_t.dsd --format=torch-cpn --json > before_t.json
+"$TOOL" info before.img --format=ibm-3740 --json | python3 -c "import json, sys; print(json.load(sys.stdin)['result']['app']['format']['diskdef'])" > ibm.diskdef
+# the same CP/M disc with every byte inverted, read as a format that says so (as Sharp's sds400 stores its data)
+python3 -c "import sys; open('img_inv.img', 'wb').write(bytes(b ^ 0xFF for b in open('before.img', 'rb').read()))"
+sed -n '/^diskdef/,/^end/p' ibm.diskdef | sed 's/^diskdef ibm-3740/diskdef ibm-inv/; s/^end/  complement yes\nend/' > inv.diskdefs

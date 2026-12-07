@@ -200,7 +200,12 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
     in its map-handling code (around $9649), not traced further. So, as with CP/M's E5: deleted entries are not
     listed, a new file takes the first all-zero or deleted slot, and Delete here writes FFFF over word 0 and keeps
     the rest, as CP/N does (`fstest` checks both; `run_all.sh` checks the slot on the real discs). An undelete
-    would be possible (find a free L3 whose sectors are free and match the record count) but isn't written. An
+    would be possible (find a free L3 whose sectors are free and match the record count) but isn't written. The disc
+    map (series map-cpm) does that search to show a deleted file's data: on `WordStar.dsd` it finds all six (194
+    sectors), `LIB.COM` and `LIB80.COM` (both 37 records) only as "one or the other", since nothing tells their two
+    index sectors apart; `SHOW.C` on `SIG0.dsd` has no such sector left. Clearing makes a deleted entry after the last
+    file's all zero (never used) and zeroes all but the FFFF of one before it, so a search that stopped at a zero
+    entry (not checked in the MCP) would still find every file. An
     empty file gets one record of ^Z, since an entry can't be without data.
   - **index**: an L3 sector lists up to 128 data sectors; files of up to 128 sectors use one L3 (TURBO.COM, 121),
     larger ones an L2 listing L3s (ADV.COM, 141). Lists end at the first zero word. Data pointers carry **4000**
@@ -230,3 +235,15 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
 * Exact file sizes are kept where the disc can record them: the last-record byte count used by CP/M 3 and
   cpmtools.
 * A short raw image is padded in memory and saved full size.
+* **The disc map** (series map-cpm). CP/M keeps no allocation map: a block is used when a live extent names it (the
+  directory's blocks always). ERA writes E5 into byte 0 of each extent and leaves the rest, so a deleted file's name,
+  record counts and block pointers stay; only its user number is lost. Its blocks that no live extent names are shown
+  as the deleted file's (as far as each extent's record count reaches), whatever else may have been written there
+  since and freed again. Checked on the real z80pack discs (`cpm22`, `cpm3-1`, `cpm3-2`, `fig80`, `mpm-1`, `mpm-2`,
+  `cpm13`, `cpm14`, ...) by `tests/cpm_map_check.py`. Clearing makes every such entry E5 throughout: CP/M reads the
+  whole directory, so an E5 entry never ends it. On an inverted format (sds400) the fill is stored inverted, so CP/M
+  reads the byte asked for (E5 stored as 1A; golden case 46 checks it on an inverted copy of a disc).
+* **Sector IDs of a raw file.** A raw file holds none. Once the format is known its sectors are numbered as the
+  format numbers them (`secbase`: Torch CP/N, Acorn Z80, Kaypro and Einstein from 0, CPC from 65 or 193; others from
+  1): the disc map shows them, and Save As to ImageDisk or DSK writes them (owner, 7 Dec 2026: "if we know we have
+  acorn or torch and they use sector 0, then we should be numbering like as we know what the format is").

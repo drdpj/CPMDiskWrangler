@@ -1,0 +1,110 @@
+{
+    "changes": [
+    ],
+    "command": "map",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_t.dsd",
+    "ok": true,
+    "result": {
+        "conflicts": 0,
+        "notes": [
+        ],
+        "owners": [
+            {
+                "deleted": false,
+                "path": "0:README.TXT",
+                "vol": "torch"
+            }
+        ],
+        "runs": [
+            {
+                "count": 16,
+                "first": 0,
+                "from": "0/0/0",
+                "owner": -1,
+                "to": "0/1/5",
+                "unit": 0,
+                "use": "directory",
+                "vol": "torch"
+            },
+            {
+                "count": 2,
+                "first": 16,
+                "from": "0/1/6",
+                "owner": -1,
+                "to": "0/1/7",
+                "unit": 16,
+                "use": "map",
+                "vol": "torch"
+            },
+            {
+                "count": 2,
+                "first": 18,
+                "from": "0/1/8",
+                "owner": -1,
+                "to": "0/1/9",
+                "unit": 18,
+                "use": "system",
+                "vol": "torch"
+            },
+            {
+                "count": 7,
+                "first": 20,
+                "from": "1/0/0",
+                "owner": 0,
+                "to": "1/0/6",
+                "unit": 20,
+                "use": "file",
+                "vol": "torch"
+            },
+            {
+                "count": 1573,
+                "first": 27,
+                "from": "1/0/7",
+                "owner": -1,
+                "to": "79/1/9",
+                "unit": 27,
+                "use": "free",
+                "vol": "torch"
+            }
+        ],
+        "sectors": 1600,
+        "synthetic": false,
+        "totals": {
+            "directory": {
+                "bytes": 4096,
+                "sectors": 16
+            },
+            "file": {
+                "bytes": 1792,
+                "sectors": 7
+            },
+            "free": {
+                "bytes": 402688,
+                "sectors": 1573
+            },
+            "map": {
+                "bytes": 512,
+                "sectors": 2
+            },
+            "system": {
+                "bytes": 512,
+                "sectors": 2
+            }
+        },
+        "units": [
+            {
+                "unit": "sector",
+                "vol": "torch"
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

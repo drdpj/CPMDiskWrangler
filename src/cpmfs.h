@@ -69,6 +69,14 @@ public:
     bool rename(int user, const QString &name, int newUser, const QString &newName, QString *err) override;
     bool setAttrs(int user, const QString &name, quint16 attrs, QString *err) override;
     bool setLabel(const QString &label, QString *err) override;
+    // The disc map: unit "block". The reserved tracks are system, blocks 0 to the directory's last the directory,
+    // each file's blocks its own in the order of its extents, the rest free. A deleted extent (E5 in byte 0, the rest
+    // kept: CP/M's ERA) owns the free blocks it points at, as far as its record count reaches; extents are put
+    // together by name (the user number is lost), path {"?", name}.
+    void usage(dw::fs::UsageSink *sink) const override;
+    // Every entry with E5 in byte 0 that isn't E5 throughout becomes E5 throughout (CP/M reads every entry, so none
+    // ends the directory), and its CP/M 3 / P2DOS time stamps are cleared.
+    bool eraseDeleted(int *entries, QString *err) override;
     // An empty directory (E5 everywhere); with stamps, CP/M 3 style SFCB entries in every fourth slot and a
     // label (name may be empty) that turns on create and update stamps.
     bool initDirectory(bool stamps, const QString &labelName, QString *err);

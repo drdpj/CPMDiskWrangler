@@ -461,6 +461,126 @@ bool Fs::setAttrs(int user, const QString &name, quint16 attrs, QString *err) {
 }
 
 // An empty disc: a zeroed directory, the map of a disc with no files, and the formatter's two sectors.
+// ------------------------------------------------------------------------------------------- the disc map
+
+void Fs::usage(dw::fs::UsageSink *sink) const {
+    using dw::fs::Use;
+    if (!m_img) return;
+    sink->setUnitName("sector");
+    auto place = [&](int n, int *c, int *h, int *i) { return m_fmt.locate(m_fmt.dataStart + n, c, h, i); };
+    auto mark = [&](int n, Use u, int owner) {
+        int c, h, i;
+        if (place(n, &c, &h, &i)) sink->markSector(c, h, i, u, owner, n);
+    };
+    auto markFree = [&](int n, int deleted) {
+        int c, h, i;
+        if (place(n, &c, &h, &i)) sink->markFreeSector(c, h, i, {}, deleted, n);
+    };
+    for (int n = 0; n < DirSectors; ++n) mark(n, Use::Directory, -1);
+    for (int n = MapSector; n < FormatterSector; ++n) mark(n, Use::Map, -1);
+    for (int n = FormatterSector; n < Reserved; ++n) mark(n, Use::System, -1);
+
+    // every sector once (the disc is 400K), so the deleted files' search below reads nothing twice
+    QVector<QByteArray> secs(Sectors);
+    QVector<bool> readable(Sectors, false);
+    for (int n = 0; n < Sectors; ++n) { QString e; readable[n] = sector(n, &secs[n], &e) && secs[n].size() == SecLen; }
+    const SectorReader read = [&](int n, QByteArray *out) {
+        if (n < 0 || n >= Sectors || !readable[n]) return false;
+        *out = secs[n];
+        return true;
+    };
+    const QByteArray map = secs[MapSector] + secs[MapSector + 1];
+    auto inMap = [&](int n) { return readable[MapSector] && readable[MapSector + 1] && (word(map, n / SecPerTrack) >> (n % SecPerTrack)) & 1; };
+
+    QVector<bool> reached(Sectors, false);
+    for (int n = 0; n < Reserved; ++n) reached[n] = true;
+    for (const Cpm::File &f : m_files) {
+        const QByteArray &e = m_dir[f.entries.value(0)];
+        const Walk w = walk(read, word(e, 0), f.records);
+        const int owner = sink->owner(dw::fs::Path({Cpm::userLevel(f.user), f.name}));
+        for (int n : w.index + w.data) { mark(n, Use::File, owner); reached[n] = true; }
+    }
+    QVector<bool> free(Sectors, false);
+    for (int n = Reserved; n < Sectors; ++n) {
+        if (reached[n]) continue;
+        if (inMap(n)) mark(n, Use::Lost, -1);
+        else { free[n] = true; markFree(n, -1); }
+    }
+
+    // Deleted files: each deleted entry's candidates are free sectors that walk, as an L3 index (or an L2 one, for
+    // more than 128 data sectors), as a whole file of its record count, every sector reached free and none twice.
+    struct Del { int entry; qint64 records; };
+    QVector<Del> dels;
+    for (int i = 0; i < m_dir.size(); ++i) {
+        const QByteArray &e = m_dir[i];
+        if (!entryIsDeleted(e) || quint8(e[4]) > MaxUser) continue;
+        QByteArray live = e;
+        setWord(&live, 0, 0);
+        if (!entryIsFile(live)) continue;
+        dels << Del{i, qint64(word(e, 1)) + 1};
+    }
+    if (dels.isEmpty()) return;
+    QMap<qint64, QVector<QVector<int>>> byRecords;      // record count -> each candidate's sectors (index, then data)
+    for (const Del &d : dels) {
+        if (byRecords.contains(d.records)) continue;
+        QVector<QVector<int>> found;
+        for (int n = Reserved; n < Sectors; ++n) {
+            if (!free[n]) continue;
+            for (quint16 l2 : {quint16(0), L2Flag}) {
+                if (l2 && (d.records + 1) / 2 <= PtrsPerSector) continue;
+                const Walk w = walk(read, quint16(addrOf(n) | l2), d.records);
+                if (!w.errors.isEmpty() || !w.warnings.isEmpty()) continue;
+                const QVector<int> all = w.index + w.data;
+                QSet<int> seen;
+                bool ok = true;
+                for (int s : all) if (!free[s] || seen.contains(s)) { ok = false; break; } else seen.insert(s);
+                if (ok) found << all;
+            }
+        }
+        byRecords[d.records] = found;      // one index kind per record count: L2 only past 128 data sectors
+    }
+    // Attributed only where the entries of one record count and its candidates are as many, and no sector is reached
+    // by candidates of two record counts, or twice within one
+    QMap<int, int> claims;                              // sector -> how many record counts' candidates reach it
+    for (auto it = byRecords.begin(); it != byRecords.end(); ++it) {
+        for (const QVector<int> &c : it.value()) for (int s : c) claims[s]++;
+    }
+    for (auto it = byRecords.begin(); it != byRecords.end(); ++it) {
+        QVector<int> entries;
+        for (const Del &d : dels) if (d.records == it.key()) entries << d.entry;
+        if (it.value().isEmpty() || it.value().size() != entries.size()) continue;
+        bool alone = true;
+        for (const QVector<int> &c : it.value()) for (int s : c) if (claims.value(s) > 1) alone = false;
+        if (!alone) continue;
+        QStringList names;
+        for (int ei : entries)
+            names << QString("%1:%2").arg(quint8(m_dir[ei][4])).arg(Cpm::Volume::nameFrom11(name11Of(m_dir[ei])));
+        const QByteArray &first = m_dir[entries.first()];
+        const dw::fs::Path path({Cpm::userLevel(quint8(first[4])), Cpm::Volume::nameFrom11(name11Of(first))});
+        const int owner = sink->owner(path, names.join(" or ") + " (deleted)", true);
+        for (const QVector<int> &c : it.value()) for (int s : c) markFree(s, owner);
+    }
+}
+
+bool Fs::eraseDeleted(int *entries, QString *err) {
+    if (!m_img) { *err = "no disc"; return false; }
+    int last = -1;
+    for (int i = 0; i < m_dir.size(); ++i)
+        if (!entryIsFree(m_dir[i])) last = i;
+    for (int i = 0; i < m_dir.size(); ++i) {
+        if (!entryIsDeleted(m_dir[i])) continue;
+        QByteArray want(EntrySize, '\0');
+        if (i < last) setWord(&want, 0, NoData);       // before a live entry: still marked deleted
+        if (want == m_dir[i]) continue;
+        if (!writeBytes(qint64(i) * EntrySize, want, err)) return false;
+        m_dir[i] = want;
+        ++*entries;
+    }
+    QString e;
+    if (!parse(&e)) { *err = e; return false; }
+    return true;
+}
+
 bool Fs::initDirectory(QString *err) {
     auto fail = [err](const QString &e) { *err = e; return false; };
     QString er;

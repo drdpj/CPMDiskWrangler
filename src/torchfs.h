@@ -121,6 +121,15 @@ public:
     bool rename(int user, const QString &name, int newUser, const QString &newName, QString *err) override;
     bool setAttrs(int user, const QString &name, quint16 attrs, QString *err) override;
     void setExtraNameChars(const QString &c) override { m_extraNameChars = c; }
+    // The disc map: unit "sector" (logical). Sectors 0-15 the directory, 16-17 the map, 18-19 the formatter's (system),
+    // each file's index and data sectors its own, sectors the map frees free, those it holds that no file reaches lost.
+    // A deleted entry has lost its index address: its old data is shown only where free index sectors that walk as a
+    // whole file of its record count (every sector they reach free) fit the deleted entries one for one; entries of the
+    // same record count sharing such sectors are shown together ("0:LIB.COM or 0:LIB80.COM (deleted)").
+    void usage(dw::fs::UsageSink *sink) const override;
+    // Deleted entries after the last live one become never used (all zero); one before a live entry keeps its FFFF and
+    // has the rest zeroed, so a search that stopped at a zero entry would still find every file.
+    bool eraseDeleted(int *entries, QString *err) override;
 
     // An empty disc: a zeroed directory, the map of a disc with no files, and the formatter's two sectors.
     bool initDirectory(QString *err);

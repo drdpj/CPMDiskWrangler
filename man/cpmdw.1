@@ -419,6 +419,67 @@ and
 .B \-\-letters
 are as for
 .BR put .
+.SS map
+.B cpmdw map
+.I image
+.RB [ \-\-runs | \-\-tracks ]
+.PP
+Show what every sector of the disc holds, one line per track (cylinder/side) and one letter per sector, in the order
+of the sector IDs:
+.B B
+the reserved (boot) tracks, or on a Torch CP/N disc the formatter's two sectors,
+.B D
+the directory,
+.B M
+a Torch CP/N disc's allocation map,
+.B #
+a file,
+.B .\&
+free and blank (every byte the same),
+.B o
+free but holding old data,
+.B x
+a deleted file's data,
+.B !\&
+marked in use in a Torch CP/N map with no file,
+.B \-
+outside the filesystem (sectors after the last whole block, another partition of a hard disc),
+.B ?\&
+unreadable.
+A CP/M disc has no allocation map: a block is a file's when a directory entry names it.
+A deleted CP/M file's entries keep their name and blocks (only the user number is lost), so its blocks that no file
+has taken since are shown as its data, named
+.BI ?: NAME\fR.
+A deleted Torch CP/N file has lost its index: its data is shown only where a free old index sector of the right
+record count leads to it; deleted files of the same record count that match as many old index sectors are named
+together ("one or the other").
+With
+.B \-\-json
+every sector's owner and number too (a CP/M disc counts blocks, a Torch CP/N disc logical sectors).
+A disc of more than 20,000 sectors (a hard disc) is given as runs instead, as
+.B \-\-runs
+asks for on any disc: a line for each stretch of sectors of one kind and owner, with their numbers
+.RB ( \-\-tracks
+asks for the grid of a hard disc).
+.SS wipe
+.B cpmdw wipe
+.I image
+.RB [ \-\-fill= \fIBYTE\fR]
+.RB [ \-\-keep\-deleted ]
+.PP
+Clear unused space: fill every free sector with
+.I BYTE
+(hex,
+.B E5
+if not given), and erase what deleted files left in the directory (a deleted CP/M entry becomes
+.B E5
+throughout, and its CP/M 3 time stamps are cleared; a deleted Torch CP/N entry after the last file's becomes
+never used, one before it keeps only its deleted mark).
+Only sectors whose bytes change are written; blocks a file uses, the directory and the reserved tracks never are,
+nor the bytes after a file's end in its last block.
+.B \-\-keep\-deleted
+leaves the directory alone.
+Deleted files can't be recovered afterwards.
 .SS script
 .B cpmdw script
 .I image
@@ -532,7 +593,8 @@ and
 # a blank Kaypro II disc
 cpmdw new games.img \-\-format=kpii
 
-# add two files to user area 0 (the format named: the new disc's directory is empty)
+# add two files to user area 0 (the format named:
+# the new disc's directory is empty)
 cpmdw put games.img \-\-format=kpii HELLO.TXT GAME.COM 0:
 
 # list it
@@ -549,6 +611,10 @@ cpmdw convert games.img games.dsk \-\-container=dsk
 
 # see what a delete would do, without doing it
 cpmdw \-\-dry\-run rm games.img 0:HELLO.TXT
+
+# what each sector holds, then fill the free space with E5
+cpmdw map games.img
+cpmdw wipe games.img
 
 # a Research Machines disc with a CP/M disc on each side, as ImageDisk
 cpmdw new rm.imd \-\-format=rm\-sd \-\-separate\-sides \-\-container=imd

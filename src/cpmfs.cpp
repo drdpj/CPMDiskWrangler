@@ -401,6 +401,106 @@ QString Volume::stampKinds() const {
     return l.isEmpty() ? QString("slots present, not enabled") : l.join(", ");
 }
 
+// ------------------------------------------------------------------------------------------- the disc map
+
+// The reserved area (boot tracks or sectors) as system: whole physical tracks when the format reserves whole tracks
+// (track 0 may have a shape of its own, so its sectors are counted from the container), else sector by sector.
+static void markReserved(dw::fs::UsageSink *sink, const Format &f, const dw::device::Container *img) {
+    QSet<quint64> tracks;
+    for (int lsec = f.offsetSectors; lsec < f.dataStart; ++lsec) {
+        int c, h, i;
+        if (!f.locate(lsec, &c, &h, &i)) continue;
+        if (f.bootsec >= 0) { sink->markSector(c, h, i, dw::fs::Use::System); continue; }
+        const quint64 key = quint64(quint32(c)) << 8 | quint64(h & 0xFF);
+        if (tracks.contains(key)) continue;
+        tracks.insert(key);
+        for (int k = 0; k < img->sectorCount(c, h); ++k) sink->markSector(c, h, k, dw::fs::Use::System);
+    }
+}
+
+void Volume::usage(dw::fs::UsageSink *sink) const {
+    using dw::fs::Use;
+    if (!m_img) return;
+    const Format &f = m_fmt;
+    const int sl = f.seclen, bs = f.blocksize;
+    sink->setUnitName("block");
+    markReserved(sink, f, m_img);
+    // block b covers the data area's sectors first(b) to last(b) (a sector may hold more than one block)
+    auto firstSec = [&](int b) { return int(qint64(b) * bs / sl); };
+    auto lastSec = [&](int b) { return int((qint64(b + 1) * bs - 1) / sl); };
+    auto markBlock = [&](int b, Use u, int owner) {
+        for (int s = firstSec(b); s <= lastSec(b); ++s) {
+            int c, h, i;
+            if (f.locate(f.dataStart + s, &c, &h, &i)) sink->markSector(c, h, i, u, owner, b);
+        }
+    };
+    const QVector<bool> used = allocation();
+    // a sector is free only if every block in it is
+    const int dataSecs = lastSec(f.dsm) + 1;
+    QVector<bool> secFree(dataSecs, true);
+    for (int b = 0; b <= f.dsm; ++b)
+        if (used[b]) for (int s = firstSec(b); s <= lastSec(b); ++s) secFree[s] = false;
+    auto markFreeBlock = [&](int b, int deleted) {
+        for (int s = firstSec(b); s <= lastSec(b); ++s) {
+            int c, h, i;
+            if (secFree[s] && f.locate(f.dataStart + s, &c, &h, &i)) sink->markFreeSector(c, h, i, {}, deleted, b);
+        }
+    };
+    for (int b = 0; b < f.dirBlocks && b <= f.dsm; ++b) markBlock(b, Use::Directory, -1);
+    for (const File &file : m_files) {
+        const int owner = sink->owner(dw::fs::Path({userLevel(file.user), file.name}));
+        for (int ei : file.entries)
+            for (int b : entryBlocks(m_dir[ei]))
+                if (b >= f.dirBlocks && b <= f.dsm) markBlock(b, Use::File, owner);
+    }
+    for (int b = 0; b <= f.dsm; ++b) if (!used[b]) markFreeBlock(b, -1);
+
+    // deleted extents, put together by name, each in the order of its logical extents
+    QMap<QByteArray, QVector<QPair<int, int>>> deleted;    // name -> (logical extent, entry)
+    for (int i = 0; i < m_dir.size(); ++i) {
+        const QByteArray &e = m_dir[i];
+        if (quint8(e[0]) != 0xE5 || e.count(char(0xE5)) == e.size() || quint8(e[15]) > 0x80) continue;
+        QByteArray n = e.mid(1, 11);
+        bool printable = true;
+        for (char &c : n) { c = char(c & 0x7F); if (quint8(c) < 0x20 || c == 0x7F) printable = false; }
+        if (!printable || n.trimmed().isEmpty()) continue;
+        deleted[n].append(qMakePair(logicalExtent(e), i));
+    }
+    for (auto it = deleted.begin(); it != deleted.end(); ++it) {
+        std::sort(it.value().begin(), it.value().end());
+        const QString name = nameFrom11(it.key());
+        int owner = -1;
+        for (const auto &x : it.value()) {
+            const QByteArray &e = m_dir[x.second];
+            const int need = (recordsIn(e) * 128 + bs - 1) / bs;
+            const QVector<int> bl = entryBlocks(e);
+            for (int k = 0; k < need && k < bl.size(); ++k) {
+                const int b = bl[k];
+                if (b < f.dirBlocks || b > f.dsm || used[b]) continue;
+                if (owner < 0) owner = sink->owner(dw::fs::Path({"?", name}), name + " (deleted)", true);
+                markFreeBlock(b, owner);
+            }
+        }
+    }
+}
+
+bool Volume::eraseDeleted(int *entries, QString *err) {
+    if (!m_img) { *err = "no disc"; return false; }
+    const QByteArray blank(32, char(0xE5));
+    for (int i = 0; i < m_dir.size(); ++i) {
+        if (quint8(m_dir[i][0]) != 0xE5 || m_dir[i] == blank) continue;
+        if (!writeEntry(i, blank, err)) return false;
+        ++*entries;
+        QByteArray sf;
+        int so;
+        if (stampSlot(i, &sf, &so) && sf.mid(so, 10).count('\0') != 10)
+            if (!writeStamps(i, QDateTime(), QDateTime(), err)) return false;
+    }
+    QString e;
+    if (!reload(&e)) { *err = e; return false; }
+    return true;
+}
+
 // ------------------------------------------------------------------------------------------- check
 
 Report Volume::check() const {

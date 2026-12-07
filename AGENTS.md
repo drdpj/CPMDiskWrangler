@@ -130,6 +130,24 @@ starts on the filter for the kind the image already is, and the kind saved is th
   (`core/diskwrangler/ui/xdndsource.h`: Qt's own answers left GTK 4 and GNOME's XWayland bridge waiting).
   `tests/xdragtest` checks real drags on Xvfb.
 
+- **The disc map** (series map-cpm; core v1.7.0, `core/diskwrangler/fs/usage.h`, `ui/discmap.h`): Tools > *Disc
+  map...* and *Clear unused space...* are the kit's `Act::DiscMap` / `Act::ClearUnused`, right after Check disc (as in
+  Acorn and FLEX Disk Wrangler; `guitest` checks). Each `Cpm::Store` reports its own sectors (`Store::usage`, by
+  physical sector through `Format::locate`) and erases its deleted entries (`Store::eraseDeleted`); `CpmVolume`
+  passes both on. `Cpm::Volume`: the reserved tracks (whole physical tracks, so a track 0 of its own shape too),
+  the directory's blocks, each file's blocks in extent order (paths `{"user N", NAME}`), free blocks, and the free
+  blocks a deleted extent (E5 in byte 0, the rest kept) still names as far as its record count reaches, put together
+  by name as `{"?", NAME}` (the user number is lost); unit "block"; clearing makes every such entry E5 throughout and
+  clears its stamps. `Torch::Fs`: directory, map, the formatter's sectors, files, free and lost sectors; a deleted
+  file's data only where free old index sectors of its record count match the deleted entries one for one (WordStar's
+  six: LIB.COM and LIB80.COM, both 37 records, shown together); unit "sector"; clearing zeroes deleted entries after
+  the last live one and leaves FFFF alone on the others. The free space itself is filled by the core's `Disc::wipe`,
+  never here. A raw file has tracks of its own (the format's layout), so it is drawn in them; over 20,000 sectors (a
+  hard disc: `z80pack-hd`, `z80pack-hdb`'s 4 million) the window draws a strip with its runs listed, and `map` prints
+  runs. An inverted (`complement`, sds400) format's fill is stored inverted (`CpmVolume::storedFill`: E5 as 1A), so
+  CP/M reads E5. A raw file holds no sector IDs: `OpenedDisc::attach` numbers its sectors from the format's `secbase`
+  where it has one (Torch CP/N, Acorn Z80, Kaypro from 0), which the map shows and Save As writes.
+
 ## Names and character sets
 * Imports (step 5e): every one - Add files, drops, Paste, retro-files, drops from another window - ends in `importInto` (a user area or -1, a side), which runs the kit's `importItems` (an `ImportSession` on the core's `Importer`: the conflict question, errors collected and the rest imported, one `Disc::transact` per file). CP/M's rules are the session's hooks in `MainWindow::importHooks`: the clash suffixes taken off (`RetroFiles::withoutClashSuffixes`, shared with `cpmdw`), the character-set question, `userN` folders as user areas (`RetroFiles::userFromFolderName`), `placeIncoming` (the drop target's user wins over the item's; names as below; each name made valid is listed in the summary), the attributes the item brings (none from the host, so a replaced file's SYS / ARC aren't kept, unlike `cpmdw`), a file existing only under exactly its name (`exactNames`: the directory's bytes, as `Store::indexOf` compares them), and a name made twice in one import asked about as a file that exists (`renameRepeats` off). The question (`askReplace`) and the summary (`importSummary`) keep their texts. Host files are read by the core's one host reader with this program's rules (`RetroFiles::cpmHostRead()`, shared with `cpmdw`: folders first, then files, names ignoring case; links met inside a folder skipped; any depth; over 16 MB refused before reading; an `.inf` sidecar beside its file left out). The window reports what it can't read and adds the rest; `cpmdw` stops at the first problem.
 * National character sets and retro-files: an item's `name` is always the raw disc name (the spec says bytes unchanged); its `hostName` is the national-set name used only for the file written to the host. `placeIncoming` keeps a `cpm` source name exactly (allowing `[ \ ] |` for it), converts only host file names (`srcFs` empty) through the disc's set, and treats other filesystems' names as bytes.

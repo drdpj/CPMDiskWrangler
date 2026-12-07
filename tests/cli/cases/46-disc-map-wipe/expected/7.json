@@ -1,0 +1,24 @@
+{
+    "changes": [
+    ],
+    "command": "wipe",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "bytes": 0,
+        "entries": 0,
+        "fill": "E5",
+        "sectors": 0,
+        "skipped": [
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

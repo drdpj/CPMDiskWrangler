@@ -20,8 +20,9 @@
 // Each image is saved as <outdir>/<image file name>.png at a wide (1300px) window and as
 // <image file name>_narrow.png at the default window size, so both the column stretch and the narrow-window
 // case can be checked. For the first image, every dialog the main window opens is also saved, as
-// <outdir>/dialog_<slot>.png.
+// <outdir>/dialog_<slot>.png, and every image's disc map window as <image file name>_map.png (series map-cpm).
 #include "../src/mainwindow.h"
+#include <diskwrangler/ui/discmap.h>
 #include <QAction>
 #include <QApplication>
 #include <QDialog>
@@ -87,6 +88,19 @@ static bool dialogShot(MainWindow &w, const char *slot, const QString &outdir) {
     return taken;
 }
 
+// The disc map window (Tools > Disc map..., series map-cpm), with the first file's first sector shown beside the map.
+static bool mapShot(MainWindow &w, const QString &file) {
+    QMetaObject::invokeMethod(&w, "showDiscMap"); pump();
+    dw::ui::DiscMapWindow *m = w.discMapWindow();
+    if (!m) { printf("FAIL: no disc map window\n"); return false; }
+    for (int i = 0; i < m->map().cells.size(); ++i)
+        if (m->map().cells[i].use == dw::fs::Use::File) { m->showCell(i); break; }
+    m->resize(1100, 640); pump();
+    m->grab().save(file); printf("wrote %s\n", qPrintable(file));
+    m->close(); pump();
+    return true;
+}
+
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QApplication::setOrganizationName("cpmdiskwrangler-shots"); QApplication::setApplicationName("s");
@@ -102,9 +116,10 @@ int main(int argc, char **argv) {
         if (i == 2) {
             // the dialogs, for the first image; a file row is selected first for those that act on one
             selectFirstFile(w.pane());
-            for (const char *slot : {"newImageDialog", "formatDialog", "natDialog", "setLabelDialog", "viewSelected", "editProperties", "about"})
+            for (const char *slot : {"newImageDialog", "formatDialog", "natDialog", "setLabelDialog", "viewSelected", "editProperties", "about", "clearUnused"})
                 ok = dialogShot(w, slot, out) && ok;
         }
+        ok = mapShot(w, base + "_map.png") && ok;
         MainWindow n; n.show();                  // default size, clamped to the minimum width
         n.openFile(argv[i]); pump();
         shoot(&n, base + "_narrow.png");

@@ -30,6 +30,7 @@
 #include "cpmformat.h"
 
 #include <diskwrangler/device/container.h>
+#include <diskwrangler/fs/usage.h>
 
 namespace Cpm {
 
@@ -102,7 +103,19 @@ public:
     virtual bool setAttrs(int user, const QString &name, quint16 attrs, QString *err) = 0;
     // extra: name characters beyond the usual ones that are allowed (a national character set's letters, natchars.h)
     virtual void setExtraNameChars(const QString &c) = 0;
+
+    // ----- the disc map (core v1.7.0, usage.h; series map-cpm)
+    // What each sector the filesystem covers holds, by physical sector (Format::locate): the reserved area, the
+    // directory, each file (its path as CpmVolume has it: {userLevel(user), name}), free space, and the free space a
+    // deleted file's old entry still points at. Sectors beyond the filesystem are left unsaid (outside).
+    virtual void usage(dw::fs::UsageSink *sink) const = 0;
+    // Clearing unused space: erase what deleted files left in the directory, counting the entries changed in *entries.
+    // Free space itself is filled by dw::fs::Disc::wipe.
+    virtual bool eraseDeleted(int *entries, QString *err) = 0;
 };
+
+// A user area's level in a file's path ("user 3"): CpmVolume's namespace levels.
+inline QString userLevel(int user) { return QString("user %1").arg(user); }
 
 // Raw access to a format's logical bytes (offsets from the start of block 0, after the reserved tracks), through the
 // container's staging; an inverted format's bytes are inverted on the way.

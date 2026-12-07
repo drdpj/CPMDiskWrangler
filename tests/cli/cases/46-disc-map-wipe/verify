@@ -1,0 +1,18 @@
+# an independent reading of the map and of what clearing changed (cpm_map_check.py, torch_check.py), and cpmtools
+python3 -I "$TESTS/cpm_map_check.py" map before.img before.json ibm.diskdef
+python3 -I "$TESTS/cpm_map_check.py" wipe before.img img.img before.json ibm.diskdef E5
+python3 -I "$TESTS/cpm_map_check.py" wipe before.img img_k.img before.json ibm.diskdef 00 --keep-deleted
+python3 -I "$TESTS/torch_check.py" before_t.dsd tb --map before_t.json | grep -q "1 owners"
+python3 -I "$TESTS/torch_check.py" img_t.dsd ta
+cmp tb/0/readme.txt ta/0/readme.txt
+cmp host/README.TXT <(head -c "$(stat -c %s host/README.TXT)" ta/0/readme.txt)    # sizes in records
+# the deleted entry, the last one used, is all zero now
+python3 -c "import sys; d = open('img_t.dsd', 'rb').read(4096); sys.exit(any(d[i:i + 2] == b'\xff\xff' for i in range(0, 4096, 16)))"
+fsck.cpm -f ibm-3740 -n img.img
+fsck.cpm -f ibm-3740 -n img_k.img
+cpmcp -f ibm-3740 img.img 0:readme.txt got.txt
+cmp host/README.TXT <(head -c "$(stat -c %s host/README.TXT)" got.txt)
+# the inverted disc, inverted back, is the plain disc cleared with E5
+python3 -c "import sys; open('inv_plain.img', 'wb').write(bytes(b ^ 0xFF for b in open('img_inv.img', 'rb').read()))"
+python3 -I "$TESTS/cpm_map_check.py" wipe before.img inv_plain.img before.json ibm.diskdef E5
+cmp inv_plain.img img.img

@@ -186,6 +186,9 @@ dw::ui::DiscWindow::ActionSpec MainWindow::actionSpec(Act a) const {
     case Act::Rename: return {"Re&name...", {QKeySequence("F2")}, "Rename", QString()};
     case Act::Properties: return {"P&roperties (attributes, user)...", {QKeySequence("Alt+Return")}, "Properties", QString()};
     case Act::Delete: return {"&Delete", dw::deleteKeys(), "Delete", QString()};
+    case Act::DiscMap: return {"Disc &map...", {}, QString(), "What every sector of the disc holds"};
+    case Act::ClearUnused: return {"Clear &unused space...", {}, QString(),
+                                   "Fill the blocks no file uses, and erase what deleted files left in the directory"};
     default: return {};                // no Add folder or New directory: CP/M has no folders
     }
 }
@@ -261,6 +264,7 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     QMenu *tools = menuBar()->addMenu("&Tools");
     m_actCheck = tools->addAction("&Check disc", this, &MainWindow::checkDisc);
     m_actCheck->setShortcut(QKeySequence("Ctrl+K"));
+    tools->addActions({action(Act::DiscMap), action(Act::ClearUnused)});
     m_actFormat = tools->addAction("Disc &format...", this, &MainWindow::formatDialog);
     m_actFormat->setShortcut(QKeySequence("Ctrl+F"));
     m_actFormat->setIconText("Format");

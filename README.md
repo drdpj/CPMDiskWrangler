@@ -90,6 +90,16 @@ status bar says why.
 * **Rename** (F2). **Properties** (Alt+Enter) sets attributes (R/O, SYS, ARC, F1'-F4') and the user number, for one
   file or many. **Edit > Disc label** for CP/M 3 discs.
 * **Tools > Check disc** checks the directory; **Tools > Disc information** shows the geometry and format.
+* **Disc map** (Tools menu): what every sector of the disc holds - the boot tracks, the directory, each file's
+  blocks, free space (blank, or still holding old data), and the blocks a deleted file's directory entries still
+  name where nothing has used them since (CP/M only loses a deleted file's user number). On a Torch CP/N disc, also
+  its allocation map, and a deleted file's data where its old index sector can still be found. Files selected in the
+  window are picked out on the map; click a square to select its file and see that sector's details and bytes beside
+  the map (the arrow keys move on). A hard disc is drawn as a strip, each square a run of sectors, with a list of its
+  runs under it.
+* **Clear unused space** (Tools menu, or the map's button): fills every free block with one byte (E5 unless you say
+  otherwise) and erases what deleted files left in the directory, so nothing of them is left on the disc. Files
+  are never touched; the change is made when you save.
 * **File > New disc image** makes a disc in any format in the library, as ImageDisk, extended or standard DSK, or
   raw, optionally with CP/M 3 time stamps and a label. Tick *Double-sided* for a Research Machines disc with a
   separate filesystem on each side (single, double or quad density; `cpmdw new --separate-sides`). A single-density
@@ -174,6 +184,10 @@ that name in every user area.
     cpmdw get games.img 0:GAME.COM out/                  # extract to out/game.com
     cpmdw check games.img                                # check the disc; exit 4 if it fails
     cpmdw convert games.img games.dsk --container=dsk    # write the same disc as a standard DSK file
+
+`cpmdw map games.img` shows what each sector holds, a line per track (a hard disc, or `--runs`: a line per run of
+sectors of one kind and file); `cpmdw wipe games.img` clears unused space (`--fill=00` for another byte,
+`--keep-deleted` to leave the directory alone).
 
 `cpmdw new --list` lists the formats, and `--format` (or `-f`) takes the name of one of them.
 

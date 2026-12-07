@@ -288,6 +288,11 @@ bool CpmVolume::setVolumeAttrs(const AttrValues &a, QString *err) {
     return true;
 }
 
+bool CpmVolume::usage(dw::fs::UsageSink *sink, QString *) const {
+    m_v->usage(sink);
+    return true;
+}
+
 dw::fs::Report CpmVolume::check() const {
     const Report r = m_v->check();
     dw::fs::Report o;
@@ -367,7 +372,11 @@ void OpenedDisc::detach() {
 }
 
 bool OpenedDisc::attach(const Detect::Candidate &c, QString *err) {
-    if (m_img.kind() == dw::device::Kind::Raw && c.raw.valid() && !m_img.setRawLayout(c.raw, err)) return false;
+    // A raw file holds no sector IDs: once the format is known, its sectors are numbered as the format numbers them
+    // (Torch CP/N, Acorn Z80, Kaypro from 0, CPC from 65 or 193; the disc map shows them, Save As writes them)
+    dw::device::RawLayout raw = c.raw;
+    if (raw.valid() && c.fmt.secbase >= 0) raw.firstId = c.fmt.secbase;
+    if (m_img.kind() == dw::device::Kind::Raw && raw.valid() && !m_img.setRawLayout(raw, err)) return false;
     detach();
     m_disc.setContainer(&m_img);
     const int n = c.fmt.separateSides ? 2 : 1;

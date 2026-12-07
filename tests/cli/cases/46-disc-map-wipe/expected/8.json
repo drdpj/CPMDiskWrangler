@@ -1,0 +1,31 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "1912 sector(s) filled with 00, 0 deleted entries erased",
+            "op": "wipe",
+            "path": "",
+            "vol": ""
+        }
+    ],
+    "command": "wipe",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_k.img",
+    "ok": true,
+    "result": {
+        "bytes": 244717,
+        "entries": 0,
+        "fill": "00",
+        "sectors": 1912,
+        "skipped": [
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}
