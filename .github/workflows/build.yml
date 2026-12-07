@@ -267,7 +267,8 @@ jobs:
           if [ "$QT" = 6 ]; then pkgs=(qt6-base-dev qt6-base-dev-tools qmake6 qt6-qpa-plugins libgl-dev)
           else pkgs=(qtbase5-dev qt5-qmake); fi
           sudo apt-get update -qq
-          sudo apt-get install -y -qq "${pkgs[@]}" build-essential dpkg-dev xvfb groff-base man-db   # the last two: the manual page's check
+          # groff-base and man-db: the manual page's check; cpmtools: cpmdw's console cases read its images back with it
+          sudo apt-get install -y -qq "${pkgs[@]}" build-essential dpkg-dev xvfb groff-base man-db cpmtools
           echo "QMAKE=$(command -v "$([ "$QT" = 6 ] && echo qmake6 || echo qmake)")" >> "$GITHUB_ENV"
           mkdir -p "$HOME/tools"
           for t in linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
