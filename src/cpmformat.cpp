@@ -47,11 +47,15 @@ QString osName(Os o) {
 bool Format::derive(QString *err) {
     derived = false;
     if (seclen < 128 || seclen > 8192 || (seclen & (seclen - 1))) { *err = "sector length must be a power of two from 128 to 8192"; return false; }
-    if (sectrk < 1 || sectrk > 255) { *err = "sectors per track must be 1-255"; return false; }
+    // a hard disc's track can have 256 or more sectors (cpmtools' nc200cf, z80pack-hdb); only a raw image holds one
+    if (sectrk < 1 || sectrk > 65535) { *err = "sectors per track must be 1-65535"; return false; }
     if (tracks < 1 || tracks > 65535) { *err = "track count out of range"; return false; }
+    if (qint64(tracks) * sectrk > 0x7FFFFFFF) { *err = "too many sectors"; return false; }
     if (blocksize < 1024 || blocksize > 16384 || (blocksize & (blocksize - 1))) { *err = "block size must be 1K, 2K, 4K, 8K or 16K"; return false; }
     if (maxdir < 1 || maxdir > 8192) { *err = "maxdir out of range"; return false; }
-    physHeads = heads > 0 ? heads : (tracks > 86 && tracks % 2 == 0 ? 2 : 1);
+    // an even track count over 86 means two sides on a floppy, not on a hard disc's layout (only ever a raw image,
+    // whose bytes are the same either way)
+    physHeads = heads > 0 ? heads : (tracks > 86 && tracks % 2 == 0 && !rawOnly() ? 2 : 1);
     if (separateSides) physHeads = 2;
     if (physHeads > 2) { *err = "more than two sides"; return false; }
     if (physHeads == 1 && sides != SideOrder::Alt) sides = SideOrder::Alt;
@@ -134,6 +138,11 @@ bool Format::locate(int lsec, int *cyl, int *head, int *idx) const {
     }
     *idx = xlat.isEmpty() ? s : xlat[s];
     return *cyl >= 0;
+}
+
+bool Format::rawOnly() const {
+    const int base = secbase < 0 ? 1 : secbase;
+    return sectrk > 255 || qMax(base, dataId < 0 ? base : dataId) + sectrk - 1 > 255;
 }
 
 qint64 Format::capacityBytes() const {
@@ -395,7 +404,7 @@ static void addLibraryPresets() {
         qint64 bytes = qint64(f.tracks) * f.sectrk * f.seclen;
         if (f.t0sectrk) bytes += qint64(f.t0sectrk) * f.t0seclen - qint64(f.sectrk) * f.seclen;
         p.bytes = quint64(qMax<qint64>(0, bytes));
-        p.containers = QStringList{"imd", "edsk", "dsk", "raw"};
+        p.containers = f.rawOnly() ? QStringList{"raw"} : QStringList{"imd", "edsk", "dsk", "raw"};
         p.suffix = "img";
         p.doubleSided = f.physHeads == 2;
         p.sideOrder = false;                                 // the format says how the sides follow each other
@@ -409,7 +418,12 @@ static void addLibraryPresets() {
     }
 }
 
-static void build(QStringList *warnings) {
+// What the last build of the library said: definitions skipped, files that couldn't be read.
+static QStringList &buildWarnings() { static QStringList w; return w; }
+
+static void build(QStringList *warningsOut) {
+    QStringList *warnings = &buildWarnings();
+    warnings->clear();
     QVector<Format> all;
     all += parseDiskdefs(readResource(":/diskdefs/builtin"), "built-in", warnings);
     const QStringList withdrawn = withdrawnFormats();
@@ -431,6 +445,7 @@ static void build(QStringList *warnings) {
     for (Format &f : lib())
         if (f.desc.isEmpty() && d.contains(f.name.toLower())) f.desc = d[f.name.toLower()];
     addLibraryPresets();
+    if (warningsOut) *warningsOut << *warnings;
 }
 
 const QVector<Format> &library() {
@@ -452,6 +467,16 @@ const Format *findFormat(const QString &name) {
     for (const Format &f : library())
         if (f.name.compare(name, Qt::CaseInsensitive) == 0) return &f;
     return nullptr;
+}
+
+QString whySkipped(const QString &name) {
+    library();
+    // parseDiskdefs says "<origin>: diskdef <name> skipped: <why>"; the last one with this name is the one that counted
+    const QRegularExpression re("^.*: diskdef " + QRegularExpression::escape(name) + " skipped: ", QRegularExpression::CaseInsensitiveOption);
+    QString why;
+    for (const QString &w : buildWarnings())
+        if (re.match(w).hasMatch()) why = w;
+    return why;
 }
 
 QByteArray acornDfsCatalogue(int sectorsPerSide) { return dw::dfs::cpmFenceCatalogue(sectorsPerSide); }   // DiskWranglerCore's DFS module

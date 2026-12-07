@@ -169,7 +169,7 @@ FormatDialog::FormatDialog(dw::device::Container *img, const Detect::Result &det
     // ----- the hand-made format
     auto *form = new QGroupBox("Try a format by hand");
     m_seclen = new QComboBox; m_seclen->addItems({"128", "256", "512", "1024"});
-    m_sectrk = new QSpinBox; m_sectrk->setRange(1, 255);
+    m_sectrk = new QSpinBox; m_sectrk->setRange(1, 65535);   // a raw hard-disc image can have 256 or more
     m_tracks = new QSpinBox; m_tracks->setRange(1, 4096);
     m_heads = new QSpinBox; m_heads->setRange(1, 2);
     m_sides = new QComboBox; m_sides->addItems({"alt", "outback", "outout", "alt, side 1 first"});

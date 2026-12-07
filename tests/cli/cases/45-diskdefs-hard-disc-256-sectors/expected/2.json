@@ -1,0 +1,24 @@
+{
+    "changes": [
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": {
+        "code": 2,
+        "kind": "usage",
+        "message": "hd has 256 sectors to a track: an ImageDisk or DSK file can't hold it, only a raw image (--container=raw)",
+        "path": null
+    },
+    "exit": 2,
+    "image": "img.imd",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+        "host/hd.diskdefs: diskdef broken skipped: sector length must be a power of two from 128 to 8192"
+    ]
+}

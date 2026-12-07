@@ -23,6 +23,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QUuid>
+#include <algorithm>
 
 #include "../cpmformat.h"
 #include "../cpmfs.h"
@@ -152,12 +153,15 @@ public:
 
 dw::fs::OtherApp Backend::self() const { return dw::fs::cpmDiskWrangler(); }
 
-bool Backend::loadDiskdefs(const QStringList &files, QString *err, int *exit) {
+bool Backend::loadDiskdefs(const QStringList &files, QStringList *warnings, QString *err, int *exit) {
     if (files == m_loaded) return true;
     for (const QString &f : files)
         if (!QFileInfo::exists(f)) { *err = f + ": no such diskdefs file"; *exit = ExitNotFound; return false; }
-    QStringList warnings;
-    Cpm::setExtraDiskdefFiles(files, &warnings);
+    QStringList all;
+    Cpm::setExtraDiskdefFiles(files, &all);
+    // only what the files given said: the built-in and cpmtools definitions are the program's own business
+    for (const QString &w : all)
+        if (warnings && std::any_of(files.begin(), files.end(), [&w](const QString &f) { return w.startsWith(f + ": "); })) *warnings << w;
     m_loaded = files;
     return true;
 }
@@ -178,7 +182,7 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
         out.message = QString("--charset: unknown set '%1' (%2)").arg(o.charset, ids.join(", "));
         return out;
     }
-    if (!loadDiskdefs(o.diskdefs, &err, &code)) { out.status = code == ExitNotFound ? OpenOutcome::NotFound : OpenOutcome::Failed; out.message = err; return out; }
+    if (!loadDiskdefs(o.diskdefs, nullptr, &err, &code)) { out.status = code == ExitNotFound ? OpenOutcome::NotFound : OpenOutcome::Failed; out.message = err; return out; }
     dw::device::Container c;
     if (!c.open(path, &err)) { out.status = OpenOutcome::Failed; out.message = path + ": " + err; return out; }
     out.container = containerInfo(path, c);
@@ -189,7 +193,13 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
     } else {
         // a named format: read the disc as it says; the reading is confirmed (nothing to be unsure of)
         const Cpm::Format *lib = Cpm::findFormat(o.format);
-        if (!lib) { out.status = OpenOutcome::Usage; out.message = QString("--format: no format called '%1' (cpmdw new --list)").arg(o.format); return out; }
+        if (!lib) {
+            const QString skipped = Cpm::whySkipped(o.format);
+            out.status = OpenOutcome::Usage;
+            out.message = skipped.isEmpty() ? QString("--format: no format called '%1' (cpmdw new --list)").arg(o.format)
+                                            : QString("--format: no format called '%1': %2").arg(o.format, skipped);
+            return out;
+        }
         Cpm::Format f = *lib;
         if (!f.derived && !f.derive(&err)) { out.status = OpenOutcome::Failed; out.message = err; return out; }
         if (c.kind() == dw::device::Kind::Raw) {
@@ -252,9 +262,22 @@ QJsonArray Backend::formats() const {
 bool Backend::create(const QString &file, const NewOptions &n, QString *err, int *exit) {
     using dw::device::Kind;
     const Cpm::Format *lib = Cpm::findFormat(n.format);
-    if (!lib || lib->offsetSectors) { *err = QString("unknown format '%1' (cpmdw new --list)").arg(n.format); *exit = ExitUsage; return false; }
+    if (!lib || lib->offsetSectors) {
+        const QString skipped = lib ? QString() : Cpm::whySkipped(n.format);
+        *err = skipped.isEmpty() ? QString("unknown format '%1' (cpmdw new --list)").arg(n.format) : QString("unknown format '%1': %2").arg(n.format, skipped);
+        *exit = ExitUsage;
+        return false;
+    }
     Kind kind = Kind::Imd;
-    if (n.container == "raw") kind = Kind::Raw;
+    if (lib->rawOnly()) {                       // a hard disc's layout: only a raw image holds it, so that is the default
+        if (!n.container.isEmpty() && n.container != "raw") {
+            *err = QString("%1 has %2 sectors to a track: an ImageDisk or DSK file can't hold it, only a raw image (--container=raw)")
+                       .arg(lib->name).arg(lib->sectrk);
+            *exit = ExitUsage;
+            return false;
+        }
+        kind = Kind::Raw;
+    } else if (n.container == "raw") kind = Kind::Raw;
     else if (n.container == "imd" || n.container.isEmpty()) kind = Kind::Imd;
     else if (n.container == "dsk") kind = Kind::Dsk;
     else if (n.container == "edsk") kind = Kind::Edsk;

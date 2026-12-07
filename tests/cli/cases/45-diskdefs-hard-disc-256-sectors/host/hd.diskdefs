@@ -1,0 +1,21 @@
+# A hard disc's layout: 256 sectors to a track (Research Machines' MP/M II Winchester DPB has SPT 256), kept as a
+# raw image (CPMDiskWrangler issue #7: it used to be dropped without a word)
+diskdef hd
+  seclen 128
+  tracks 40
+  sectrk 256
+  blocksize 4096
+  maxdir 1024
+  skew 0
+  boottrk 1
+  os 2.2
+end
+
+# not a valid definition: it is skipped, and cpmdw says so
+diskdef broken
+  seclen 100
+  tracks 40
+  sectrk 10
+  blocksize 1024
+  maxdir 64
+end

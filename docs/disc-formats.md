@@ -77,6 +77,15 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   density (the extended format's data-rate and encoding bytes are written 0, "unknown"). Tests: `fstest` checks every
   track's mode against a table written from the machines (`expectedImdMode`), and the console case
   `44-single-density-imd-fm` reads the mode bytes of `cpmdw new` images with `tests/imd_modes.py`.
+- **256 or more sectors to a track** (a hard disc's layout, CPMDiskWrangler issue #7, core v1.6.1): a definition may
+  have up to 65,535 sectors to a track (cpmtools' own diskdefs have `nc200cf`, 256, and `z80pack-hdb`, 16,384; before,
+  anything over 255 was skipped without a word). Only a raw image holds one: ImageDisk and DSK give a track's sector
+  count and each sector ID one byte, so the core's save refuses such a track in them, `cpmdw new` makes a raw image of
+  such a format (and refuses `--container=imd`, `dsk`, `edsk`), and File > New disc image offers only raw for it
+  (`Format::rawOnly`, which also counts a sector base that takes the IDs past 255). A raw image's sectors are numbered
+  on past 255 (`Sector::r` is an `int`). A definition from a `--diskdefs` file that is skipped is a warning, with its
+  reason, and `--format` of its name says why there is none. Test: console case `45-diskdefs-hard-disc-256-sectors`
+  (cpmtools reads back what `cpmdw` wrote); the core's `devicetest`.
 - **Mixed density / track 0 of its own shape**: each `Track` keeps its sectors and IMD mode; `Image::shape()` takes
   the most common shape **by bytes** (not by track count) and counts heads only where that shape occurs. A format
   may declare `track0 SECTRK SECLEN fm|mfm [FIRSTID]` (cpmtools ignores the key); it must be inside the boot area,

@@ -1,0 +1,8 @@
+# the definition is in the library (it used to be dropped); the broken one is a warning, with its reason
+$TOOL --diskdefs=host/hd.diskdefs new img.img --format=hd --json
+# a raw image is the only container that holds 256 sectors to a track
+$TOOL --diskdefs=host/hd.diskdefs new img.imd --format=hd --container=imd --json
+$TOOL --diskdefs=host/hd.diskdefs put img.img host/NUMS.TXT 0: --format=hd --json
+$TOOL --diskdefs=host/hd.diskdefs ls img.img --format=hd --json
+# a definition that was skipped: the error says why
+$TOOL --diskdefs=host/hd.diskdefs ls img.img --format=broken --json

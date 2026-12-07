@@ -2,7 +2,7 @@
 .\" Copyright (C) 2026 Daniel Jameson. GPL v3 or later.
 .\" Checked against the program by core/ci/check-manpage.sh (tests/run_all.sh): every command has a .SS of its own,
 .\" and every option the program takes, and only those, is named here.
-.TH CPMDW 1 2026-11-24 "CP/M Disk Wrangler" "User Commands"
+.TH CPMDW 1 2026-12-07 "CP/M Disk Wrangler" "User Commands"
 .\" left-aligned (no stretched spaces), one space after a full stop, no hyphenation
 .ds AD l
 .ad l
@@ -129,6 +129,8 @@ the format to make.
 .BI \-\-diskdefs= FILE
 Read more formats from a diskdefs file (written in cpmtools' syntax); may be given more than once.
 A format from such a file is known only in runs that name the file.
+A definition in it that can't be used is left out, with a warning that says why.
+A format with 256 or more sectors to a track (a hard disc's) is kept only as a raw image.
 .TP
 .BI \-\-charset= NAME
 The national character set for names and text:

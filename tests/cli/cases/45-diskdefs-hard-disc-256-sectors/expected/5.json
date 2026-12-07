@@ -1,0 +1,24 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": {
+        "code": 2,
+        "kind": "usage",
+        "message": "--format: no format called 'broken': host/hd.diskdefs: diskdef broken skipped: sector length must be a power of two from 128 to 8192",
+        "path": null
+    },
+    "exit": 2,
+    "image": "img.img",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+        "host/hd.diskdefs: diskdef broken skipped: sector length must be a power of two from 128 to 8192"
+    ]
+}

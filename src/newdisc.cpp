@@ -104,6 +104,11 @@ void NewDiscDialog::changed() {
     const bool twoOk = f->twoSidedOk && f->physHeads == 1;
     if (!twoOk && m_twoSided->isChecked()) { QSignalBlocker b(m_twoSided); m_twoSided->setChecked(false); }
     m_twoSided->setEnabled(twoOk);
+    {                                            // a hard disc's layout of 256 or more sectors to a track: raw only
+        QSignalBlocker b(m_kind);
+        if (f->rawOnly()) m_kind->setCurrentIndex(m_kind->findData(int(dw::device::Kind::Raw)));
+        m_kind->setEnabled(!f->rawOnly());
+    }
     m_padT0->setEnabled(f->t0sectrk > 0 && kind() == dw::device::Kind::Raw);
     QString s = format().summary();
     if (f->heads == 0 && f->tracks % 2 == 0 && f->tracks <= 86)

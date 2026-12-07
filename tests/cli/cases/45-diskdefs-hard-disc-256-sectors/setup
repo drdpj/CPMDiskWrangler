@@ -1,0 +1,4 @@
+#!/bin/bash
+# a file of 77 KB: it fills whole tracks of 256 sectors (32 KB), the last numbered 256
+seq 1 15000 > host/NUMS.TXT
+touch -d '2000-01-01 00:00:00' host/NUMS.TXT

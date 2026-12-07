@@ -105,6 +105,9 @@ struct Format {
     bool derive(QString *err);    // fills the derived fields; false if the parameters are inconsistent
     // Where logical sector lsec (absolute) is on a disc with imageHeads heads: false if out of range.
     bool locate(int lsec, int *cyl, int *head, int *idx) const;
+    // ImageDisk and DSK give a track's sector count and each sector ID one byte: a hard disc's layout of 256 or more
+    // sectors to a track (or IDs past 255) is only ever a raw image
+    bool rawOnly() const;
     qint64 capacityBytes() const;   // what files can use (Torch CP/N: every sector outside its first two tracks)
     QString summary() const;      // one line for the status bar / info box
     QString shortSummary() const; // "10x256, 40 trk, skew 2, boot 3, 2K, 64 dir" for lists
@@ -128,6 +131,8 @@ const QVector<Format> &library();
 QVector<dw::fs::Preset> libraryPresets();     // the library's presets, in its order (the library is made first if need be)
 void setExtraDiskdefFiles(const QStringList &paths, QStringList *warnings);
 const Format *findFormat(const QString &name);
+// Why a definition of that name was left out of the library ("<file>: diskdef <name> skipped: <why>"), or empty.
+QString whySkipped(const QString &name);
 
 // The same format as a disc with a separate CP/M disc on each side (Research Machines'): each side its own track 0 and
 // directory. File > New disc image's "Double-sided" box uses it. false (and why) if the format doesn't exist as one.

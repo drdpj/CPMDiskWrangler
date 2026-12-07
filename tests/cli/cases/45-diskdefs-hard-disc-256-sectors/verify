@@ -1,0 +1,7 @@
+# cpmtools reads the file back from the image cpmdw made (it reads the definition from ./diskdefs)
+test ! -e img.imd
+test "$(stat -c %s img.img)" = $((40 * 256 * 128))
+sed -n '/^diskdef hd/,/^end/p' host/hd.diskdefs > diskdefs
+cpmcp -f hd img.img 0:nums.txt got.txt
+cmp host/NUMS.TXT <(head -c "$(stat -c %s host/NUMS.TXT)" got.txt)
+fsck.cpm -f hd -n img.img

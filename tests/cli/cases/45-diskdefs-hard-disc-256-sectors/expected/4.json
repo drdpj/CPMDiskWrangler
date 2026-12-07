@@ -1,0 +1,45 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:NUMS.TXT",
+                "kind": "file",
+                "modified": null,
+                "name": "NUMS.TXT",
+                "path": [
+                    "user 0",
+                    "NUMS.TXT"
+                ],
+                "problem": null,
+                "size": 78894,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+        "host/hd.diskdefs: diskdef broken skipped: sector length must be a power of two from 128 to 8192"
+    ]
+}
