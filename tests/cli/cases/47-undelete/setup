@@ -1,0 +1,17 @@
+#!/bin/bash
+# undelete (series undelete): an IBM 3740 disc (CP/M 2.2) and a Torch CP/N disc, each with README.TXT, 3:GAME.COM and
+# BIG.DAT (three extents on CP/M); GAME.COM and BIG.DAT deleted (CP/M: E5 in byte 0, the user number lost; Torch:
+# index address FFFF, the user kept); a PCW disc (CP/M 3, users 0-15) with one deleted file
+mkdir -p host                                           # (git keeps no empty folder)
+python3 -c "import sys; open('host/README.TXT', 'w').write(''.join('line %d of the readme\r\n' % i for i in range(60)))"
+python3 -c "import sys; open('host/GAME.COM', 'wb').write(bytes((i * 7 + 3) & 0xFF for i in range(5000)))"
+python3 -c "import sys; open('host/BIG.DAT', 'wb').write(bytes((i * 13 + 1) & 0xFF for i in range(40000)))"
+touch -d '2000-01-01 00:00:00' host/*
+for f in img.img:ibm-3740 img_t.dsd:torch-cpn img_3.img:pcw; do
+  "$TOOL" new "${f%%:*}" --format="${f#*:}" --container=raw > /dev/null
+  "$TOOL" put "${f%%:*}" host/README.TXT host/BIG.DAT 0: --format="${f#*:}" > /dev/null
+  "$TOOL" put "${f%%:*}" host/GAME.COM 3: --format="${f#*:}" > /dev/null
+  "$TOOL" rm "${f%%:*}" 3:GAME.COM 0:BIG.DAT --format="${f#*:}" > /dev/null
+done
+cp img.img before.img
+"$TOOL" info before.img --format=ibm-3740 --json | python3 -c "import json, sys; print(json.load(sys.stdin)['result']['app']['format']['diskdef'])" > ibm.diskdef

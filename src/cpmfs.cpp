@@ -484,6 +484,150 @@ void Volume::usage(dw::fs::UsageSink *sink) const {
     }
 }
 
+// ------------------------------------------------------------------------------------------- undelete
+
+QVector<dw::fs::Deleted> Volume::deletedFiles() const {
+    QVector<dw::fs::Deleted> out;
+    if (!m_img) return out;
+    const Format &f = m_fmt;
+    const QVector<bool> used = allocation();
+    QHash<int, QString> live;                              // block -> "USER:NAME" of the live file holding it
+    for (const File &file : m_files)
+        for (int ei : file.entries)
+            for (int b : entryBlocks(m_dir[ei]))
+                if (b > 0 && b <= f.dsm && !live.contains(b)) live.insert(b, QString("%1:%2").arg(file.user).arg(file.name));
+    // deleted extents by name, as the map takes them
+    QMap<QByteArray, QVector<QPair<int, int>>> groups;     // name -> (logical extent, entry)
+    for (int i = 0; i < m_dir.size(); ++i) {
+        const QByteArray &e = m_dir[i];
+        if (quint8(e[0]) != 0xE5 || e.count(char(0xE5)) == e.size() || quint8(e[15]) > 0x80) continue;
+        QByteArray n = e.mid(1, 11);
+        bool printable = true;
+        for (char &c : n) { c = char(c & 0x7F); if (quint8(c) < 0x20 || c == 0x7F) printable = false; }
+        if (!printable || n.trimmed().isEmpty()) continue;
+        groups[n].append(qMakePair(logicalExtent(e), i));
+    }
+    struct Cand { QByteArray n11; QVector<int> entries; QString why; };
+    QVector<Cand> cands;
+    for (auto it = groups.begin(); it != groups.end(); ++it) {
+        QVector<QPair<int, int>> l = it.value();
+        std::sort(l.begin(), l.end());
+        bool dup = false, allFirst = true;
+        for (int k = 0; k < l.size(); ++k) {
+            if (k > 0 && l[k].first / (f.exm + 1) == l[k - 1].first / (f.exm + 1)) dup = true;
+            if (l[k].first / (f.exm + 1) != 0) allFirst = false;
+        }
+        if (dup && allFirst) {                             // several one-extent files of one name: each on its own
+            for (const auto &x : l) cands << Cand{it.key(), {x.second}, QString()};
+            continue;
+        }
+        Cand c{it.key(), {}, QString()};
+        for (const auto &x : l) c.entries << x.second;
+        if (dup)
+            c.why = QString("%1 deleted entries of this name repeat extent numbers, so which belong together can't be told")
+                        .arg(l.size());
+        else
+            for (int k = 0; k < l.size() && c.why.isEmpty(); ++k)
+                if (l[k].first / (f.exm + 1) != k)
+                    c.why = k == 0 ? QString("its first extent is gone (its directory entry was used again)")
+                                   : QString("its extent %1 is gone (its directory entry was used again)").arg(k);
+        cands << c;
+    }
+    QHash<int, QVector<int>> claims;                       // block -> the candidates naming it
+    for (int ci = 0; ci < cands.size(); ++ci) {
+        QSet<int> mine;
+        for (int ei : cands[ci].entries) for (int b : entryBlocks(m_dir[ei])) if (b > 0) mine.insert(b);
+        for (int b : mine) claims[b] << ci;
+    }
+    for (int ci = 0; ci < cands.size(); ++ci) {
+        const Cand &c = cands[ci];
+        dw::fs::Deleted d;
+        d.name = nameFrom11(c.n11);
+        d.owner = dw::fs::Path({"?", d.name});
+        d.askUser = true;
+        d.user = 0;
+        QStringList key;
+        qint64 records = 0;
+        QVector<int> blocks;
+        int lastEntry = c.entries.value(0), lastExtent = -1;
+        for (int ei : c.entries) {
+            const QByteArray &e = m_dir[ei];
+            key << QString("%1=%2").arg(ei).arg(QString::fromLatin1(e.toHex()));
+            records = qMax(records, qint64(logicalExtent(e) & ~f.exm) * 128 + recordsIn(e));   // as parse() counts a file's
+            if (logicalExtent(e) > lastExtent) { lastExtent = logicalExtent(e); lastEntry = ei; }
+            for (int b : entryBlocks(e)) if (b > 0 && !blocks.contains(b)) blocks << b;
+        }
+        d.key = key.join(',');
+        d.size = records * 128;
+        d.sizeExact = false;
+        const int bc = quint8(m_dir[lastEntry][13]);       // the last record's byte count, where it was kept
+        if (bc > 0 && bc < 128 && records > 0) { d.size -= 128 - bc; d.sizeExact = true; }
+        d.units = blocks.size();
+        d.why = c.why;
+        if (d.why.isEmpty()) {
+            // the blocks that are gone, in runs of one reason
+            QStringList parts;
+            QVector<QPair<int, QString>> gone;
+            std::sort(blocks.begin(), blocks.end());
+            for (int b : blocks) {
+                QString r;
+                if (b < f.dirBlocks || b > f.dsm) r = "outside the data area";
+                else if (used[b]) r = live.contains(b) ? "now part of " + live.value(b) : QString("in use");
+                else if (claims.value(b).size() > 1) {
+                    for (int other : claims.value(b))
+                        if (other != ci) { r = "also named by the deleted file " + nameFrom11(cands[other].n11); break; }
+                }
+                if (!r.isEmpty()) gone << qMakePair(b, r);
+            }
+            for (int k = 0; k < gone.size();) {
+                int j = k;
+                while (j + 1 < gone.size() && gone[j + 1].first == gone[j].first + 1 && gone[j + 1].second == gone[k].second) ++j;
+                parts << (j == k ? QString("block %1 is %2").arg(gone[k].first).arg(gone[k].second)
+                                 : QString("blocks %1 to %2 are %3").arg(gone[k].first).arg(gone[j].first).arg(gone[k].second));
+                k = j + 1;
+            }
+            d.why = parts.join("; ");
+        }
+        d.restorable = d.why.isEmpty();
+        out << d;
+    }
+    return out;
+}
+
+bool Volume::undelete(const QString &key, int user, const QString &nameIn, QString *err) {
+    if (!m_img) { *err = "no disc"; return false; }
+    const QString name = m_extraNameChars.contains('a') ? nameIn : nameIn.toUpper();
+    QString why;
+    if (!validName(name, &why, m_extraNameChars)) { *err = name + ": " + why; return false; }
+    const int maxUser = m_fmt.os == Os::V3 ? 15 : 31;
+    if (user < 0 || user > maxUser) { *err = QString("user number %1 is out of range (0-%2)").arg(user).arg(maxUser); return false; }
+    QVector<int> entries;
+    for (const QString &part : key.split(',')) {
+        bool ok = false;
+        const int ei = part.section('=', 0, 0).toInt(&ok);
+        if (!ok || ei < 0 || ei >= m_dir.size() || m_dir[ei] != QByteArray::fromHex(part.section('=', 1).toLatin1())) {
+            *err = "its directory entries have changed since it was listed";
+            return false;
+        }
+        entries << ei;
+    }
+    dw::fs::Deleted d;
+    for (const dw::fs::Deleted &x : deletedFiles()) if (x.key == key) d = x;
+    if (d.key.isEmpty()) { *err = "it is no longer a deleted file of this disc"; return false; }
+    if (!d.restorable) { *err = "it can't be restored whole: " + d.why; return false; }
+    if (indexOf(user, name) >= 0) { *err = QString("%1 already exists in user %2").arg(name).arg(user); return false; }
+    const QByteArray n11 = name11(name);
+    for (int ei : entries) {
+        QByteArray e = m_dir[ei];
+        e[0] = char(user);
+        for (int k = 0; k < 11; ++k) e[1 + k] = char((quint8(e[1 + k]) & 0x80) | (quint8(n11[k]) & 0x7F));
+        if (!writeEntry(ei, e, err)) return false;
+    }
+    QString e;
+    if (!reload(&e)) { *err = e; return false; }
+    return true;
+}
+
 bool Volume::eraseDeleted(int *entries, QString *err) {
     if (!m_img) { *err = "no disc"; return false; }
     const QByteArray blank(32, char(0xE5));

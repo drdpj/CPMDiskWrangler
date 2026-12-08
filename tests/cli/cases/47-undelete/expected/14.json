@@ -1,0 +1,92 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_t.dsd",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:README.TXT",
+                "kind": "file",
+                "modified": null,
+                "name": "README.TXT",
+                "path": [
+                    "user 0",
+                    "README.TXT"
+                ],
+                "problem": null,
+                "size": 1408,
+                "sizeExact": false
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:B.DAT",
+                "kind": "file",
+                "modified": null,
+                "name": "B.DAT",
+                "path": [
+                    "user 0",
+                    "B.DAT"
+                ],
+                "problem": null,
+                "size": 40064,
+                "sizeExact": false
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "3:GAME.COM",
+                "kind": "file",
+                "modified": null,
+                "name": "GAME.COM",
+                "path": [
+                    "user 3",
+                    "GAME.COM"
+                ],
+                "problem": null,
+                "size": 5120,
+                "sizeExact": false
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

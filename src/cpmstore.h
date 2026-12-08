@@ -112,6 +112,15 @@ public:
     // Clearing unused space: erase what deleted files left in the directory, counting the entries changed in *entries.
     // Free space itself is filled by dw::fs::Disc::wipe.
     virtual bool eraseDeleted(int *entries, QString *err) = 0;
+
+    // ----- undelete (core v1.8.0; series undelete)
+    // The deleted files the directory still holds, each with whether it can be restored (every sector it needs still
+    // free and claimed by nothing else) or why not; dir, name, owner (the map's path for it), size and the key are the
+    // filesystem's, text is CpmVolume's to fill. CP/M loses the user number (askUser); Torch keeps it.
+    virtual QVector<dw::fs::Deleted> deletedFiles() const = 0;
+    // Restores the file key names (refused if its entries changed, or it can't be restored whole) as name in user (CP/M:
+    // the user given; Torch: its own, which user names).
+    virtual bool undelete(const QString &key, int user, const QString &name, QString *err) = 0;
 };
 
 // A user area's level in a file's path ("user 3"): CpmVolume's namespace levels.

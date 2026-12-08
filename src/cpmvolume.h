@@ -95,6 +95,13 @@ public:
     bool hasUsage() const override { return true; }
     bool usage(dw::fs::UsageSink *sink, QString *err) const override;
     bool eraseDeleted(dw::fs::WipeResult *r, QString *err) override { return m_v->eraseDeleted(&r->entries, err); }
+    // Undelete (core v1.8.0): the Store's deleted files, named as a command line names them ("?:WS.COM": the user number
+    // is lost; Torch "0:WS.COM"; a second of one name "?:WS.COM (2)"); undelete takes "user" from attrs where it was
+    // asked for (CP/M), else keeps the file's own (Torch).
+    bool canUndelete(QString *) const override { return true; }
+    QVector<dw::fs::Deleted> deleted() const override;
+    bool undelete(const dw::fs::Deleted &d, const QString &name, const dw::fs::AttrValues &attrs, QString *err,
+                  dw::fs::Path *where = nullptr) override;
     // an inverted format (sds400) stores what CP/M reads as E5 as 1A
     quint8 storedFill(quint8 fill) const override { return m_v->format().complement ? quint8(~fill) : fill; }
 

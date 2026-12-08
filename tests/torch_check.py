@@ -16,6 +16,13 @@
 # FFFF; an entry with address FFFF is a deleted file (its
 # sectors free in the map; noted, not extracted).
 #
+# torch_check.py <image> <outdir> --undeleted <before> (series undelete): <image> is <before> with deleted files
+# restored. Besides the checks above: only the directory and the map changed; each changed entry was a deleted one
+# (FFFF) and now names an index sector, its record count and attribute bits the same; that index sector is, by this
+# reader's own search, the only free sector of <before> that leads (as an L3, or an L2 past 128 data sectors) to a
+# whole file of that record count over free sectors, no other deleted entry has that record count, and the map
+# gained exactly the sectors it reaches. Prints "undeleted: USER:NAME from index sector (c, h, s)" for each.
+#
 # torch_check.py <image> <outdir> --map <map.json> (series map-cpm): also every sector of `cpmdw map --json` against
 # this reader's own: the directory (D), the map (M), side 1 sectors 8-9 (B, the formatter's), each file's index and
 # data sectors (#, owner "USER:NAME"), sectors the map frees (. blank, o holding data, by its own look at the bytes)
@@ -26,6 +33,7 @@ import json, os, sys
 img = open(sys.argv[1], 'rb').read()
 out = sys.argv[2]
 mapjson = sys.argv[4] if len(sys.argv) > 4 and sys.argv[3] == '--map' else None
+before = open(sys.argv[4], 'rb').read() if len(sys.argv) > 4 and sys.argv[3] == '--undeleted' else None
 problems = []
 notes = []
 deleted = {}                                # "USER:NAME" -> records
@@ -159,6 +167,89 @@ if mapjson:
         if n != need: problems.append(f"map: {' or '.join(names)}: {n} sectors shown as deleted, their records need {need}")
     if r['conflicts']: problems.append(f"map: {r['conflicts']} conflicts")
     print(f"map: {len(seen)} sectors, {sum(n for n, _ in xs.values())} of them deleted files' ({len(xs)} owners)")
+
+if before is not None:
+    def bsector(a):
+        o = ((a[0] * 2 + a[1]) * 10 + a[2]) * 256
+        return before[o:o + 256]
+    if len(before) != len(img): problems.append("undeleted: the image changed size")
+    for k in range(0, len(img), 256):
+        c, h, s = k // 256 // 20, k // 256 // 10 % 2, k // 256 % 10
+        if img[k:k + 256] != before[k:k + 256] and c != 0:
+            problems.append(f"undeleted: sector {(c, h, s)} changed (only the directory and the map may)")
+    bdir = b''.join(bsector((0, 0, s)) for s in range(10)) + b''.join(bsector((0, 1, s)) for s in range(6))
+    bmap = words(bsector((0, 1, 6)) + bsector((0, 1, 7)))
+    # what is free in <before>: not reached by its live files, not marked in its map
+    reached = set()
+    def chain(rd, first, records):           # (index sectors, data sectors) or None if not a whole sound file
+        top = addr(first)
+        if top[0] == 0 or top[0] >= 80 or top[2] >= 10: return None
+        l3s, idx = [top], [top]
+        if first & 0x8000:
+            l3s = []
+            for p in words(rd(top)):
+                if not p: break
+                a = addr(p)
+                if p & 0xC000 or a[0] == 0 or a[0] >= 80 or a[2] >= 10: return None
+                l3s.append(a); idx.append(a)
+        ptrs = []
+        for l3 in l3s:
+            for p in words(rd(l3)):
+                if not p: break
+                ptrs.append(p)
+        if len(ptrs) != (records + 1) // 2: return None
+        data = []
+        for k, p in enumerate(ptrs):
+            want = 0x4000 if k == len(ptrs) - 1 and records % 2 else 0xC000
+            a = addr(p)
+            if p & 0xC000 != want or a[0] == 0 or a[0] >= 80 or a[2] >= 10: return None
+            data.append(a)
+        return idx, data
+    bdel = {}
+    for i in range(256):
+        e = bdir[i * 16:(i + 1) * 16]
+        first = e[0] | e[1] << 8
+        if e == bytes(16): continue
+        if first == 0xFFFF: bdel[i] = (e[2] | e[3] << 8) + 1; continue
+        c = chain(bsector, first, (e[2] | e[3] << 8) + 1)
+        if c: reached.update(c[0] + c[1])
+    free = lambda a: a[0] > 0 and a not in reached and not (bmap[a[0] * 2 + a[1]] >> a[2] & 1)
+    gained = set()
+    for i in range(256):
+        e0, e1 = bdir[i * 16:(i + 1) * 16], directory[i * 16:(i + 1) * 16]
+        if e0 == e1: continue
+        w = e1[0] | e1[1] << 8
+        if i not in bdel or w == 0xFFFF:
+            problems.append(f"undeleted: directory entry {i} changed and was not a deleted file's"); continue
+        records = bdel[i]
+        if e1[2:4] != e0[2:4] or any((x ^ y) & 0x80 for x, y in zip(e0[5:16], e1[5:16])):
+            problems.append(f"undeleted: entry {i}: record count or attribute bits changed"); continue
+        cands = []
+        for c in range(1, 80):
+            for h in range(2):
+                for s in range(10):
+                    a = (c, h, s)
+                    if not free(a): continue
+                    for l2 in (0, 0x8000):
+                        if l2 and (records + 1) // 2 <= 128: continue
+                        r = chain(bsector, (c << 5 | h << 4 | s) | l2, records)
+                        if not r: continue
+                        secs = r[0] + r[1]
+                        if len(set(secs)) == len(secs) and all(free(x) for x in secs): cands.append(((c << 5 | h << 4 | s) | l2, secs))
+        others = sum(1 for j, n in bdel.items() if n == records and j != i)
+        if len(cands) != 1 or others:
+            problems.append(f"undeleted: entry {i}: {len(cands)} candidate index sectors and {others} other deleted entries of {records} records: it should not have been restored")
+            continue
+        if w != cands[0][0]: problems.append(f"undeleted: entry {i} names {w:04x}, the candidate is {cands[0][0]:04x}"); continue
+        gained.update(cands[0][1])
+        name = bytes(x & 0x7F for x in e1[5:13]).decode('latin1').strip()
+        ext = bytes(x & 0x7F for x in e1[13:16]).decode('latin1').strip()
+        print(f"undeleted: {e1[4]}:{name}{'.' + ext if ext else ''} from index sector {addr(w)}")
+    for t in range(160):
+        for s in range(10):
+            a = (t >> 1, t & 1, s)
+            if (mw[t] >> s & 1) != ((bmap[t] >> s & 1) or a in gained):
+                problems.append(f"undeleted: map bit for {a} is not as before plus the restored files' sectors")
 
 for n in notes: print('note:', n)
 for p in problems[:30]: print(p)

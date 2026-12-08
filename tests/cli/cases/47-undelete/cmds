@@ -1,0 +1,22 @@
+# the deleted files: their user numbers lost ("?:"), each can be undeleted
+$TOOL ls img.img --format=ibm-3740 --deleted --json
+# a PATH with --deleted: a usage error
+$TOOL ls img.img 0: --format=ibm-3740 --deleted --json
+# no such deleted file; a user number out of range; a name that is already a file's
+$TOOL undelete img.img NOSUCH.COM --format=ibm-3740 --json
+$TOOL undelete img.img GAME.COM --user=40 --format=ibm-3740 --json
+$TOOL undelete img.img BIG.DAT --as=README.TXT --format=ibm-3740 --json
+# restored: GAME.COM to user 3 (its own), BIG.DAT with no --user to user 0, under another name
+$TOOL undelete img.img ?:GAME.COM --user=3 --format=ibm-3740 --json
+$TOOL undelete img.img BIG.DAT --as=BIG2.DAT --format=ibm-3740 --json
+$TOOL ls img.img --format=ibm-3740 --deleted --json
+$TOOL ls img.img --format=ibm-3740 -R --json
+# Torch CP/N: the user number kept; --user is not asked, so refused
+$TOOL ls img_t.dsd --format=torch-cpn --deleted --json
+$TOOL undelete img_t.dsd 3:GAME.COM --user=2 --format=torch-cpn --json
+$TOOL undelete img_t.dsd 3:GAME.COM --format=torch-cpn --json
+$TOOL undelete img_t.dsd BIG.DAT --as=B.DAT --format=torch-cpn --json
+$TOOL ls img_t.dsd --format=torch-cpn -R --json
+# CP/M 3: users 0-15
+$TOOL undelete img_3.img GAME.COM --user=16 --format=pcw --json
+$TOOL undelete img_3.img GAME.COM --user=15 --format=pcw --json

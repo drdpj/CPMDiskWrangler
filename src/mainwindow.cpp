@@ -76,6 +76,7 @@ QMimeData *DropTree::makeMime(const QList<QTreeWidgetItem *> &items) const {
     for (QTreeWidgetItem *it : items) {
         int kind = it->data(0, RoleKind).toInt();
         int side = it->data(0, RoleSide).toInt();
+        if (kind == RowDeleted) continue;                  // a deleted file: nothing to drag
         if (kind == RowFile) refs << FileRef(side, it->data(0, RoleUser).toInt(), it->data(0, RoleName).toString());
         else                    // a user group or a side's root: every file in it
             for (const Cpm::File &f : win->vol(side).files())
@@ -186,6 +187,9 @@ dw::ui::DiscWindow::ActionSpec MainWindow::actionSpec(Act a) const {
     case Act::Rename: return {"Re&name...", {QKeySequence("F2")}, "Rename", QString()};
     case Act::Properties: return {"P&roperties (attributes, user)...", {QKeySequence("Alt+Return")}, "Properties", QString()};
     case Act::Delete: return {"&Delete", dw::deleteKeys(), "Delete", QString()};
+    case Act::Undelete: return {"&Undelete...", {}, QString(), "Restore the deleted file chosen (View > Show deleted files)"};
+    case Act::ShowDeleted: return {"Show &deleted files", {}, QString(),
+                                   "List the deleted files the directory still holds, greyed, and whether each can be undeleted"};
     case Act::DiscMap: return {"Disc &map...", {}, QString(), "What every sector of the disc holds"};
     case Act::ClearUnused: return {"Clear &unused space...", {}, QString(),
                                    "Fill the blocks no file uses, and erase what deleted files left in the directory"};
@@ -209,7 +213,8 @@ dw::ui::VolumePane *MainWindow::createPane(const QString &) {
 }
 
 QList<QAction *> MainWindow::contextActions() const {     // the Edit menu's order, as Acorn Disk Wrangler's
-    return {m_actView, m_actExtract, nullptr, m_actAdd, nullptr, m_actCopy, m_actPaste, nullptr, m_actRename, m_actProps, m_actDelete};
+    return {m_actView, m_actExtract, nullptr, m_actAdd, nullptr, m_actCopy, m_actPaste, nullptr, m_actRename, m_actProps, m_actDelete,
+            action(Act::Undelete)};
 }
 
 MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
@@ -258,9 +263,11 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     edit->addSeparator();
     edit->addActions({m_actCopy, m_actPaste});
     edit->addSeparator();
-    edit->addActions({m_actRename, m_actProps, m_actDelete});
+    edit->addActions({m_actRename, m_actProps, m_actDelete, action(Act::Undelete)});
     edit->addSeparator();
     m_actLabel = edit->addAction("Disc &label...", this, &MainWindow::setLabelDialog);
+    QMenu *view = menuBar()->addMenu("&View");          // (core v1.8.0: the three programs' View menus are the same)
+    view->addAction(action(Act::ShowDeleted));
     QMenu *tools = menuBar()->addMenu("&Tools");
     m_actCheck = tools->addAction("&Check disc", this, &MainWindow::checkDisc);
     m_actCheck->setShortcut(QKeySequence("Ctrl+K"));
@@ -687,6 +694,16 @@ void MainWindow::decorateRow(QTreeWidgetItem *it, int side, const dw::fs::Path &
     QDateTime d = f->updated.isValid() ? f->updated : f->created;
     if (d.isValid()) it->setText(4, d.toString("yyyy-MM-dd HH:mm"));
     if (!f->problem.isEmpty()) { it->setToolTip(0, f->problem); it->setForeground(0, QColor("#b00000")); }
+}
+
+// A deleted file's row (View > Show deleted files), under the disc: named with its user ("?:" where CP/M lost it, as
+// `cpmdw ls --deleted` names it); neither a file nor a user area to the window's own code; a drop on it goes where a
+// drop on the disc would.
+void MainWindow::decorateDeletedRow(QTreeWidgetItem *it, int side, const dw::fs::Deleted &d) const {
+    it->setData(0, RoleSide, side);
+    it->setData(0, RoleKind, RowDeleted);
+    it->setData(0, RoleUser, -1);
+    it->setText(0, d.text + "  (deleted)");
 }
 
 // A side's root stands for its files in directory order (as the window has always copied, extracted and deleted

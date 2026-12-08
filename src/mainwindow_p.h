@@ -41,7 +41,7 @@
 
 // Tree item roles. Every row carries what it is; nothing is ever parsed back from the cell text.
 enum Roles { RoleKind = Qt::UserRole, RoleUser, RoleName, RoleSide };
-enum RowKind { RowRoot = 0, RowUser = 1, RowFile = 2 };
+enum RowKind { RowRoot = 0, RowUser = 1, RowFile = 2, RowDeleted = 3 };   // RowDeleted: View > Show deleted files
 
 // The status line: one line that never makes the window wider. It is given several versions of the text, longest first,
 // shows the longest that fits, and cuts the last with "..." if even that doesn't; the longest is always in the tooltip.

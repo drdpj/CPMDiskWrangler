@@ -293,6 +293,34 @@ bool CpmVolume::usage(dw::fs::UsageSink *sink, QString *) const {
     return true;
 }
 
+QVector<dw::fs::Deleted> CpmVolume::deleted() const {
+    QVector<dw::fs::Deleted> l = m_v->deletedFiles();
+    QHash<QString, int> seen;
+    for (dw::fs::Deleted &d : l) {
+        const QString p = displayPath(d.owner);
+        const int n = ++seen[p];
+        d.text = n == 1 ? p : QString("%1 (%2)").arg(p).arg(n);
+        d.name = displayPath(dw::fs::Path({userName(0), d.name})).section(':', 1);   // in the disc's character set
+    }
+    return l;
+}
+
+bool CpmVolume::undelete(const dw::fs::Deleted &d, const QString &name, const dw::fs::AttrValues &attrs, QString *err,
+                         dw::fs::Path *where) {
+    const int user = d.askUser ? attrs.value("user", d.user).toInt() : d.user;
+    const int maxUser = m_v->format().os == Cpm::Os::V3 ? 15 : 31;    // as Cpm::Volume::addFile allows
+    if (user < 0 || user > maxUser) { *err = QString("user number %1 is out of range (0-%2)").arg(user).arg(maxUser); return false; }
+    // the name as typed (the disc's character set) to the stored one, as a command line's path is read
+    dw::fs::Path p;
+    if (name.contains(':') || !parsePath(QString("%1:%2").arg(user).arg(name), &p, err) || p.parts.size() != 2) {
+        if (err->isEmpty()) *err = name + ": not a file name";
+        return false;
+    }
+    if (!m_v->undelete(d.key, user, p.name(), err)) return false;
+    if (where) *where = dw::fs::Path({userName(user), m_lower ? p.name() : p.name().toUpper()});   // as the Store keeps it
+    return true;
+}
+
 dw::fs::Report CpmVolume::check() const {
     const Report r = m_v->check();
     dw::fs::Report o;

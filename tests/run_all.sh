@@ -86,6 +86,9 @@ nd=$(grep -c 'verdict: none' "$W/foreign.log"); echo "handed to Acorn Disk Wrang
 [ $((nh + nd)) -eq "$nf" ] && [ "$nh" -ge 1 ] || { grep 'verdict:' "$W/foreign.log"; fail=1; }
 step "DiskWranglerCore's filesystem interface: Volume, Disc, detection by tiers (voltest)"
 "$b/voltest/voltest" "$W/voltest" > "$W/voltest.log" 2>&1 && tail -1 "$W/voltest.log" | grep -q "all ok" && echo "voltest: ok" || { grep FAIL "$W/voltest.log"; echo "FAIL voltest"; fail=1; }
+step "undelete (series undelete): files deleted by cpmtools' cpmrm, restored, read back by the independent reader and cpmtools; WordStar.dsd's (Torch CP/N)"
+timeout 600 "$src/tests/undelete_real.sh" "$b/cpmdw/cpmdw" "$W/undelete" "$real" > "$W/undelete.log" 2>&1 || fail=1
+grep -E "^FAIL|^undelete_real" "$W/undelete.log"
 step "dragging out to other programs on a real X server (xdragtest: Xvfb, xdotool)"
 # X11 on Xvfb, even when run from a Wayland desktop (Qt would otherwise open its windows there)
 mkdir -p "$W/xd"; (export QT_QPA_PLATFORM=xcb; unset WAYLAND_DISPLAY; timeout 300 xvfb-run -a -s "-screen 0 1280x800x24" "$b/xdragtest/xdragtest" "$W/xd" > "$W/xdrag.log" 2>&1)

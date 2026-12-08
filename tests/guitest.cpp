@@ -499,7 +499,10 @@ int main(int argc, char **argv) {
         for (QToolBar *tb : A.findChildren<QToolBar *>()) for (QPushButton *b : tb->findChildren<QPushButton *>()) buttons << b->text();
         printf("  Edit: %s\n  buttons: %s\n", qPrintable(edit.join(" | ")), qPrintable(buttons.join(" | ")));
         CHECK(edit == QStringList({"View (text / hex)", "Extract to folder...", "-", "Add files...", "-", "Copy", "Paste", "-",
-                                   "Rename...", "Properties (attributes, user)...", "Delete", "-", "Disc label..."}), "the Edit menu's order");
+                                   "Rename...", "Properties (attributes, user)...", "Delete", "Undelete...", "-", "Disc label..."}), "the Edit menu's order");
+        QStringList bar;
+        for (QAction *mm : A.menuBar()->actions()) if (mm->menu()) bar << mm->text().remove('&');
+        CHECK(bar == QStringList({"File", "Edit", "View", "Tools", "Help"}), "the menu bar: File, Edit, View, Tools, Help (core v1.8.0): " + bar.join(" "));
         CHECK(buttons == QStringList({"View", "Extract", "Add files", "Rename", "Properties", "Delete", "Format"}), "the buttons' order");
         for (const QString &b : buttons) if (b != "Format") common << b;
         CHECK(common == QStringList({"View", "Extract", "Add files", "Rename", "Properties", "Delete"}), "the buttons both programs have, in the same order");
@@ -640,6 +643,128 @@ int main(int argc, char **argv) {
                   fileData(V(T), 0, "README.TXT") == treadme && V(T).check().ok(), "cleared: every free sector E5, the deleted entry never used, README.TXT the same");
             m->close();
             pump();
+        }
+    }
+
+    printf("== undelete (series undelete): View > Show deleted files, Edit > Undelete, the map's button\n");
+    {
+        using Act = dw::ui::DiscWindow::Act;
+        QString e;
+        auto deletedRows = [](MainWindow &w) {
+            QVector<QTreeWidgetItem *> out;
+            QList<QTreeWidgetItem *> q;
+            for (int i = 0; i < Tree(w)->topLevelItemCount(); ++i) q << Tree(w)->topLevelItem(i);
+            while (!q.isEmpty()) {
+                QTreeWidgetItem *it = q.takeFirst();
+                if (it->data(0, RoleKind).toInt() == RowDeleted) out << it;
+                for (int i = 0; i < it->childCount(); ++i) q << it->child(i);
+            }
+            return out;
+        };
+        auto choose = [](MainWindow &w, QTreeWidgetItem *it) {
+            Tree(w)->clearSelection();
+            it->setSelected(true);
+            Tree(w)->setCurrentItem(it);
+            pump();
+        };
+        QStringList view;
+        for (QAction *mm : A.menuBar()->actions())
+            if (mm->menu() && mm->text() == "&View")
+                for (QAction *x : mm->menu()->actions()) view << x->text().remove('&');
+        CHECK(view == QStringList({"Show deleted files"}), "View: Show deleted files");
+        MainWindow U;
+        U.show();
+        CHECK(U.newImage(wd + "/undel.imd", dw::device::Kind::Imd, *Cpm::findFormat("ibm-3740"), false, QString()), "new IBM 3740 disc for undelete");
+        U.importPaths({wd + "/host/readme.txt", wd + "/host/user3"}, -1);
+        CHECK(U.save(), "saved with README.TXT and 3:GAME.COM");
+        const QByteArray game = fileData(V(U), 3, "GAME.COM"), readme = fileData(V(U), 0, "README.TXT");
+        CHECK(U.deleteFiles({ItemOf(0, 3, "GAME.COM")}, &e) && U.save(), "3:GAME.COM deleted, saved: " + e);
+        QAction *show = U.action(Act::ShowDeleted), *und = U.action(Act::Undelete);
+        CHECK(show && und && show->isEnabled() && !show->isChecked() && !und->isEnabled() && deletedRows(U).isEmpty(),
+              "Show deleted files off: no deleted rows; Undelete greyed");
+        if (show && und) {
+            show->trigger();
+            pump();
+            QVector<QTreeWidgetItem *> rows = deletedRows(U);
+            CHECK(rows.size() == 1 && rows[0]->text(0) == "?:GAME.COM  (deleted)" && rows[0]->parent() && rows[0]->parent()->data(0, RoleKind).toInt() == RowRoot &&
+                      rows[0]->toolTip(0) == "Deleted: it can be undeleted" && rows[0]->font(0).italic(),
+                  QString("on: GAME.COM greyed under the disc (its user number is lost), %1").arg(rows.size() ? rows[0]->toolTip(0) : QString()));
+            shot(&U, wd + "/shots/undelete_rows.png");
+            if (!rows.isEmpty()) {
+                choose(U, rows[0]);
+                CHECK(und->isEnabled() && !U.action(Act::Delete)->isEnabled() && !U.action(Act::Extract)->isEnabled(),
+                      "chosen: Undelete enabled; Delete and Extract not (it is no file)");
+                und->trigger();          // autoAnswer: the dialog's offer, user 0
+                pump();
+                CHECK(V(U).indexOf(0, "GAME.COM") >= 0 && fileData(V(U), 0, "GAME.COM").left(game.size()) == game && V(U).check().ok() &&
+                          U.document()->dirty(), "restored as 0:GAME.COM (user 0 offered), the same bytes, staged");
+                CHECK(deletedRows(U).isEmpty(), "no deleted row left");
+                U.action(Act::Revert)->trigger();
+                pump();
+                CHECK(V(U).indexOf(0, "GAME.COM") < 0 && !U.document()->dirty() && deletedRows(U).size() == 1, "Revert: deleted again");
+            }
+            // the map: a deleted file's sector offers Undelete
+            U.action(Act::DiscMap)->trigger();
+            pump();
+            dw::ui::DiscMapWindow *m = U.discMapWindow();
+            int cell = -1;
+            if (m)
+                for (int i = 0; i < m->map().cells.size() && cell < 0; ++i) {
+                    const int o = m->map().cells[i].owner;
+                    if (o >= 0 && m->map().owners[o].path == dw::fs::Path({"?", "GAME.COM"})) cell = i;
+                }
+            CHECK(m && cell >= 0, "the map shows ?:GAME.COM");
+            if (m && cell >= 0) {
+                m->showCell(cell);
+                CHECK(m->undeleteShown(), "its sector: an Undelete button");
+                m->requestUndelete();
+                pump();
+                CHECK(V(U).indexOf(0, "GAME.COM") >= 0 && fileData(V(U), 0, "GAME.COM").left(game.size()) == game, "undeleted from the map");
+                m->close();
+                pump();
+            }
+            CHECK(U.save(), "saved");
+            MainWindow U2;
+            CHECK(U2.openFile(wd + "/undel.imd") && fileData(V(U2), 0, "GAME.COM").left(game.size()) == game &&
+                      fileData(V(U2), 0, "README.TXT") == readme && V(U2).check().ok(), "reopened: GAME.COM and README.TXT read the same");
+            // one whose blocks have been used again: refused, why said, nothing changed
+            // (a new file takes the first free slot: README.TXT's, before GAME.COM's, so GAME.COM's entry stays)
+            CHECK(U.deleteFiles({ItemOf(0, 0, "README.TXT"), ItemOf(0, 0, "GAME.COM")}, &e), "README.TXT and GAME.COM deleted: " + e);
+            CHECK(V(U).addFile(1, "TAKER.BIN", QByteArray(2000, 't'), 0, QDateTime(), false, &e), "a new file takes README.TXT's slot and their blocks: " + e);
+            U.refresh();
+            rows = deletedRows(U);
+            CHECK(rows.size() == 1 && rows[0]->toolTip(0).startsWith("Deleted: it can't be undeleted: ") && rows[0]->toolTip(0).contains("now part of 1:TAKER.BIN"),
+                  "its row says why: " + (rows.isEmpty() ? QString() : rows[0]->toolTip(0)));
+            if (!rows.isEmpty()) {
+                const dw::device::Container::Snapshot snap = U.document()->disc().container()->snapshot();
+                choose(U, rows[0]);
+                und->trigger();
+                pump();
+                CHECK(U.document()->disc().container()->snapshot() == snap && V(U).indexOf(0, "GAME.COM") < 0, "Undelete refused it; nothing changed");
+            }
+            show->trigger();
+            pump();
+            CHECK(deletedRows(U).isEmpty(), "Show deleted files off again: the rows go");
+        }
+
+        // Torch CP/N: the user number is kept; offered when one old index sector fits
+        MainWindow T;
+        T.show();
+        CHECK(T.newImage(wd + "/undel.dsd", dw::device::Kind::Raw, *Cpm::findFormat("torch-cpn"), false, QString()), "new Torch CP/N disc for undelete");
+        T.importPaths({wd + "/host/readme.txt", wd + "/host/user3"}, -1);
+        const QByteArray tgame = fileData(V(T), 3, "GAME.COM");
+        CHECK(T.deleteFiles({ItemOf(0, 3, "GAME.COM")}, &e), "3:GAME.COM deleted: " + e);
+        T.action(Act::ShowDeleted)->trigger();
+        pump();
+        QVector<QTreeWidgetItem *> trows = deletedRows(T);
+        CHECK(trows.size() == 1 && trows[0]->text(0) == "3:GAME.COM  (deleted)" && trows[0]->parent() &&
+                  trows[0]->parent()->data(0, RoleKind).toInt() == RowRoot && trows[0]->toolTip(0) == "Deleted: it can be undeleted",
+              "Torch: 3:GAME.COM under the disc (its user kept), can be undeleted");
+        if (!trows.isEmpty()) {
+            choose(T, trows[0]);
+            T.action(Act::Undelete)->trigger();
+            pump();
+            CHECK(fileData(V(T), 3, "GAME.COM") == tgame && V(T).check().ok(), "Torch: restored as 3:GAME.COM, the same bytes, the disc checks");
         }
     }
 

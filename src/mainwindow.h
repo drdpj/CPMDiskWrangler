@@ -124,6 +124,7 @@ protected:
     QList<QAction *> contextActions() const override;
     QString rootLabel(int mount) const override;
     void decorateRow(QTreeWidgetItem *row, int mount, const dw::fs::Path &path, const dw::fs::Entry *entry) const override;
+    void decorateDeletedRow(QTreeWidgetItem *row, int mount, const dw::fs::Deleted &d) const override;
     void filesUnder(int mount, const dw::fs::Path &dir, QVector<dw::fs::Path> *out) const override;
     QStringList statusVariants() const override;
     void presentStatus(const QStringList &variants) override;

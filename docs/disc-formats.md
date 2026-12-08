@@ -199,8 +199,10 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
     programs; the map marks none of it. `SHOW.C` on `SIG0.dsd` is another. Torch MCP 1.22 writes FFFF into a word
     in its map-handling code (around $9649), not traced further. So, as with CP/M's E5: deleted entries are not
     listed, a new file takes the first all-zero or deleted slot, and Delete here writes FFFF over word 0 and keeps
-    the rest, as CP/N does (`fstest` checks both; `run_all.sh` checks the slot on the real discs). An undelete
-    would be possible (find a free L3 whose sectors are free and match the record count) but isn't written. The disc
+    the rest, as CP/N does (`fstest` checks both; `run_all.sh` checks the slot on the real discs). Undelete (series
+    undelete) does that search: a deleted file is restored only where exactly one free index sector leads to a whole
+    file of its record count and no other deleted entry has that count; on `WordStar.dsd` four are, and the restored
+    files are Microsoft's M80 and L80 3.44, CREF80 and the TEN.MAC source. The disc
     map (series map-cpm) does that search to show a deleted file's data: on `WordStar.dsd` it finds all six (194
     sectors), `LIB.COM` and `LIB80.COM` (both 37 records) only as "one or the other", since nothing tells their two
     index sectors apart; `SHOW.C` on `SIG0.dsd` has no such sector left. Clearing makes a deleted entry after the last

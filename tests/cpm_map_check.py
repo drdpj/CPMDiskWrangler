@@ -12,6 +12,15 @@
 #       what `cpmdw wipe` changed: only sectors the map called free (. o x), and directory entries that were deleted
 #       (and their CP/M 3 time stamp slots); every such sector is FILL afterwards; every file reads the same; without
 #       --keep-deleted every deleted entry is E5 throughout, with it the directory is unchanged.
+#   cpm_map_check.py deleted IMAGE DISKDEF
+#       (series undelete) this reader's own list of deleted files, one per line, "NAME yes" or "NAME no": deleted
+#       extents put together by name; restorable when their extents run from the first without repeat or gap and every
+#       block they name is in the data area, used by no live file and named by no other deleted file. Several deleted
+#       one-extent files of one name are each their own.
+#   cpm_map_check.py undelete BEFORE AFTER DISKDEF NAME USER NEWNAME [ORIGINAL]
+#       what `cpmdw undelete` changed: only the deleted extents of NAME (this reader's restorable file), and in them
+#       only byte 0 (now USER) and the name (now NEWNAME, attribute bits kept); every other file reads the same; the
+#       restored file reads as ORIGINAL (to its last record, the rest of which may be anything).
 #
 # DISKDEF: a file holding one cpmtools diskdef (as `cpmdw info --json` gives it). Raw images only, sides alternating
 # (cylinder by cylinder); a format with a track 0 of its own shape, separate sides or inverted data is not checked
@@ -187,6 +196,90 @@ class Disc:
         return want
 
 
+def deleted_files(disc):
+    """[(name, [entries], restorable, why)] as this reader decides"""
+    d = disc.directory()
+    used = [False] * (disc.dsm + 1)
+    for b in range(min(disc.dirblks, disc.dsm + 1)): used[b] = True
+    for ents in disc.files().values():
+        for _, i in ents:
+            for b in disc.pointers(d[i]):
+                if 0 < b <= disc.dsm: used[b] = True
+    groups = {}
+    for i, e in enumerate(d):
+        if disc.deleted(e): groups.setdefault(disc.name(e), []).append(((e[14] & 0x3F) * 32 + (e[12] & 0x1F), i))
+    cands = []
+    for n, l in sorted(groups.items()):
+        l.sort()
+        nums = [x // (disc.exm + 1) for x, _ in l]
+        if len(set(nums)) != len(nums) and set(nums) == {0}:
+            cands += [(n, [i], '') for _, i in l]
+        elif len(set(nums)) != len(nums):
+            cands.append((n, [i for _, i in l], 'repeated extents'))
+        else:
+            cands.append((n, [i for _, i in l], '' if nums == list(range(len(nums))) else 'an extent is gone'))
+    claims = {}
+    for k, (n, ents, _) in enumerate(cands):
+        for b in {b for i in ents for b in disc.pointers(d[i]) if b}: claims.setdefault(b, set()).add(k)
+    out = []
+    for k, (n, ents, why) in enumerate(cands):
+        if not why:
+            for i in ents:
+                for b in disc.pointers(d[i]):
+                    if not b: continue
+                    if b < disc.dirblks or b > disc.dsm or used[b] or len(claims[b]) > 1: why = 'block %d' % b
+        out.append((n, ents, not why, why))
+    return out
+
+
+def list_deleted(image, dd):
+    for n, _, ok, why in deleted_files(Disc(image, diskdef(dd))):
+        print(n, 'yes' if ok else 'no')
+    return 0
+
+
+def check_undelete(before, after, dd, name, user, newname, original=None):
+    d = diskdef(dd)
+    a, b = Disc(before, d), Disc(after, d)
+    bad = []
+    mine = [x for x in deleted_files(a) if x[0] == name.upper()]
+    if len(mine) != 1 or not mine[0][2]:
+        print('%s: this reader finds %d deleted files of that name, restorable: %s' % (name, len(mine), [x[2] for x in mine]))
+        return 1
+    ents = set(mine[0][1])
+    if len(a.b) != len(b.b): bad.append('the image changed size')
+    da, db = a.directory(), b.directory()
+    dir_bytes = a.dirblks * a.bs
+    for k in range(0, len(a.b), a.seclen):
+        if a.b[k:k + a.seclen] == b.b[k:k + a.seclen]: continue
+        lsec = None
+        for s in range(dir_bytes // a.seclen):
+            c, h, i = a.place(a.data_start + s)
+            if ((c * a.heads + h) * a.sectrk + i) * a.seclen == k: lsec = s
+        if lsec is None: bad.append('byte %d: a sector outside the directory changed' % k)
+    n11 = (newname.split('.')[0].upper().ljust(8) + (newname.split('.')[1].upper() if '.' in newname else '').ljust(3)).encode('latin-1')
+    for i in range(len(da)):
+        if da[i] == db[i]: continue
+        if i not in ents: bad.append('directory entry %d changed and is not one of %s\'s' % (i, name)); continue
+        want = bytes([user]) + bytes((da[i][1 + k] & 0x80) | n11[k] for k in range(11)) + da[i][12:]
+        if db[i] != want: bad.append('entry %d: %s, expected %s' % (i, db[i].hex(), want.hex()))
+    for i in ents:
+        if da[i] == db[i]: bad.append('entry %d did not change' % i)
+    fa, fb = a.files(), b.files()
+    key = (user, Disc.name(bytes([0]) + n11))
+    if set(fb) != set(fa) | {key}: bad.append('the files after: %s' % sorted(set(fb) ^ set(fa)))
+    for k in fa:
+        if k in fb and a.read_file(fa[k]) != b.read_file(fb[k]): bad.append('%d:%s reads differently' % k)
+    if original and key in fb:
+        want, got = open(original, 'rb').read(), b.read_file(fb[key])
+        if got[:len(want)] != want or len(got) != -(-len(want) // 128) * 128:
+            bad.append('%d:%s does not read as %s (%d bytes, %d)' % (key + (original, len(got), len(want))))
+    if bad:
+        print('\n'.join(bad[:20])); print('%d problems' % len(bad)); return 1
+    print('ok undelete: %s restored as %d:%s (%d entries)%s' % (name, user, key[1], len(ents), ', reads as the original' if original else ''))
+    return 0
+
+
 def cells(mapjson):
     r = json.load(open(mapjson))['result']
     out = {}
@@ -263,4 +356,6 @@ if __name__ == '__main__':
     if a[:1] == ['map'] and len(a) == 4: sys.exit(check_map(*a[1:]))
     if a[:1] == ['wipe'] and len(a) in (6, 7):
         sys.exit(check_wipe(a[1], a[2], a[3], a[4], int(a[5], 16), a[6:] == ['--keep-deleted']))
+    if a[:1] == ['deleted'] and len(a) == 3: sys.exit(list_deleted(a[1], a[2]))
+    if a[:1] == ['undelete'] and len(a) in (7, 8): sys.exit(check_undelete(a[1], a[2], a[3], a[4], int(a[5]), a[6], *a[7:]))
     print(__doc__ if __doc__ else 'usage: see the head of this file'); sys.exit(2)

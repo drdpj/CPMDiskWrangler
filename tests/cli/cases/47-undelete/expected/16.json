@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "?:GAME.COM",
+            "note": null,
+            "op": "undelete",
+            "path": "15:GAME.COM",
+            "vol": "CP/M"
+        }
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_3.img",
+    "ok": true,
+    "result": {
+        "from": "?:GAME.COM",
+        "path": "15:GAME.COM"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

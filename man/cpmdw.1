@@ -177,6 +177,7 @@ counts warnings as failures too.
 .RI [ path ]
 .RB [ \-R ]
 .RB [ \-d ]
+.RB [ \-\-deleted ]
 .PP
 List the files, by user number, then name: name, attributes
 .RB ( R
@@ -189,6 +190,15 @@ archive), size, and the date on a CP/M 3 disc with time stamps.
 lists every level below the path;
 .BR \-d ", " \-\-directory
 shows the path itself.
+.B \-\-deleted
+lists instead the deleted files the directory still holds (no
+.I path
+with it), each as
+.B undelete
+names it, its size, and whether it can be undeleted or why not.
+A deleted CP/M file has lost its user number, so it is named
+.BR ?:NAME ;
+a Torch CP/N one keeps it.
 .SS get
 .B cpmdw get
 .I image path... hostdir
@@ -264,6 +274,34 @@ deletes a whole user area
 .RB ( 3: );
 .B \-\-force
 deletes read-only files too.
+.SS undelete
+.B cpmdw undelete
+.I image
+.I path
+.RB [ \-\-as= \fINAME\fR]
+.RB [ \-\-user= \fIN\fR]
+.PP
+Restore a deleted file, named as
+.B ls \-\-deleted
+names it
+.RB ( ?:GAME.COM ,
+or just
+.B GAME.COM
+when only one deleted file has that name; a second of one name is
+.BR "?:GAME.COM (2)" ).
+A CP/M file is restored when every block its entries name is still free and named by no other deleted file, and its
+extents run from the first without a gap; it goes in user
+.I N
+.RB ( \-\-user ,
+0 if not given; 0\(en15 on CP/M 3).
+A Torch CP/N file keeps its user number
+.RB ( \-\-user
+is refused); it is restored only when exactly one free index sector leads to a whole file of its record count and no
+other deleted file has that record count, so two deleted files of one size are never guessed between.
+.B \-\-as
+gives it another name.
+A file any of whose space has been used again is refused, naming the blocks (or sectors) that are gone, and nothing
+is changed.
 .SS mkdir
 .B cpmdw mkdir
 .I image path...
@@ -611,6 +649,10 @@ cpmdw convert games.img games.dsk \-\-container=dsk
 
 # see what a delete would do, without doing it
 cpmdw \-\-dry\-run rm games.img 0:HELLO.TXT
+
+# the deleted files, and one restored to user 3
+cpmdw ls games.img \-\-deleted
+cpmdw undelete games.img ?:GAME.COM \-\-user=3
 
 # what each sector holds, then fill the free space with E5
 cpmdw map games.img

@@ -35,6 +35,8 @@
 #pragma once
 
 #include <QByteArray>
+#include <QMap>
+#include <QPair>
 #include <QString>
 #include <QStringList>
 #include <QVector>
@@ -130,12 +132,31 @@ public:
     // Deleted entries after the last live one become never used (all zero); one before a live entry keeps its FFFF and
     // has the rest zeroed, so a search that stopped at a zero entry would still find every file.
     bool eraseDeleted(int *entries, QString *err) override;
+    // Undelete: each deleted entry (in directory order), restorable only when exactly one free index sector leads to a
+    // whole file of its record count, no other deleted entry has that record count, and no sector it leads to is
+    // reached from another record count's candidates (WordStar.dsd's LIB.COM and LIB80.COM, 37 records each, have two:
+    // neither is offered). The user number is kept (dir the root, as CP/M's: its user area may have no file left; owner
+    // as on the map). key: the entry, its
+    // bytes and the index sector's address.
+    QVector<dw::fs::Deleted> deletedFiles() const override;
+    // The entry's index address given back, its sectors marked in use in the map; name and user as given.
+    bool undelete(const QString &key, int user, const QString &name, QString *err) override;
 
     // An empty disc: a zeroed directory, the map of a disc with no files, and the formatter's two sectors.
     bool initDirectory(QString *err);
     const QVector<QByteArray> &directory() const { return m_dir; }   // the 16-byte entries
 
 private:
+    struct Candidate { quint16 addr; QVector<int> sectors; };   // an index sector's address (L2 flag), what it reaches
+    struct DeletedSearch {
+        QVector<QPair<int, qint64>> dels;                        // deleted entries and their record counts
+        QMap<qint64, QVector<Candidate>> byRecords;              // record count -> the candidates
+        QMap<int, int> claims;                                   // sector -> how many record counts' candidates reach it
+    };
+    DeletedSearch findDeleted(const SectorReader &read, const QVector<bool> &free) const;
+    // Every sector read once into secs (readable says which could be); returns which are free (no file reaches them and
+    // the map frees them).
+    QVector<bool> freeSectors(QVector<QByteArray> *secs, QVector<bool> *readable) const;
     bool parse(QString *err);
     QVector<bool> inUse(QStringList *errors = nullptr, QStringList *warnings = nullptr) const;
     bool sector(int lsec, QByteArray *out, QString *err) const;

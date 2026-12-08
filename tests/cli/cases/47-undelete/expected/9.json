@@ -1,0 +1,92 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:BIG2.DAT",
+                "kind": "file",
+                "modified": null,
+                "name": "BIG2.DAT",
+                "path": [
+                    "user 0",
+                    "BIG2.DAT"
+                ],
+                "problem": null,
+                "size": 40000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:README.TXT",
+                "kind": "file",
+                "modified": null,
+                "name": "README.TXT",
+                "path": [
+                    "user 0",
+                    "README.TXT"
+                ],
+                "problem": null,
+                "size": 1370,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "3:GAME.COM",
+                "kind": "file",
+                "modified": null,
+                "name": "GAME.COM",
+                "path": [
+                    "user 3",
+                    "GAME.COM"
+                ],
+                "problem": null,
+                "size": 5000,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

@@ -147,6 +147,24 @@ starts on the filter for the kind the image already is, and the kind saved is th
   runs. An inverted (`complement`, sds400) format's fill is stored inverted (`CpmVolume::storedFill`: E5 as 1A), so
   CP/M reads E5. A raw file holds no sector IDs: `OpenedDisc::attach` numbers its sectors from the format's `secbase`
   where it has one (Torch CP/N, Acorn Z80, Kaypro from 0), which the map shows and Save As writes.
+- **Undelete** (series undelete; core v1.8.0, `fs::Deleted`, `Volume::deleted` / `undelete`): View > *Show deleted
+  files* (the kit's `Act::ShowDeleted`, a View menu of its own between Edit and Tools, as in Acorn and FLEX Disk
+  Wrangler) and Edit > *Undelete...* (`Act::Undelete`, after Delete, and in the context menu); the map's Undelete
+  button on a deleted owner's sector. Each `Cpm::Store` lists its deleted files (`Store::deletedFiles`) and restores
+  one by its key (`Store::undelete`); `CpmVolume` names them as `cpmdw` does (`?:NAME`, Torch `20:NAME`, a second of
+  one name `... (2)`), converts the typed name through `parsePath`, checks the user range and asks for the user only
+  where it was lost. Every deleted file is listed under the disc's root (a Torch user area may have no file left);
+  `MainWindow::decorateDeletedRow` gives the row `RowDeleted` and its name with the user, and drags skip it.
+  `Cpm::Volume`: deleted extents grouped by name as the map groups them; a name whose extents repeat a number is
+  several files only when each is a lone first extent, else "can't be told"; restorable when the extents run from
+  the first without a gap and every block they name is in the data area, free, and named by no other deleted file
+  (the reason names the blocks: "block 3 is now part of 1:TAKER.BIN"); restoring writes the user into byte 0 and the
+  new name over bits 0-6 of the name bytes (the attribute bits, the byte count, everything else kept). `Torch::Fs`:
+  the map's candidate search (`findDeleted`, shared with `usage`), restorable only when its record count has exactly
+  one candidate and one deleted entry (WordStar's LIB.COM and LIB80.COM have two each: neither); restoring gives the
+  entry its index address back and marks its sectors in the map. Tests: `voltest`, `guitest`, golden case 47,
+  `undelete_real.sh` (cpmtools' `cpmrm`, five formats; WordStar.dsd), `cpm_map_check.py deleted` / `undelete`,
+  `torch_check.py --undeleted`.
 
 ## Names and character sets
 * Imports (step 5e): every one - Add files, drops, Paste, retro-files, drops from another window - ends in `importInto` (a user area or -1, a side), which runs the kit's `importItems` (an `ImportSession` on the core's `Importer`: the conflict question, errors collected and the rest imported, one `Disc::transact` per file). CP/M's rules are the session's hooks in `MainWindow::importHooks`: the clash suffixes taken off (`RetroFiles::withoutClashSuffixes`, shared with `cpmdw`), the character-set question, `userN` folders as user areas (`RetroFiles::userFromFolderName`), `placeIncoming` (the drop target's user wins over the item's; names as below; each name made valid is listed in the summary), the attributes the item brings (none from the host, so a replaced file's SYS / ARC aren't kept, unlike `cpmdw`), a file existing only under exactly its name (`exactNames`: the directory's bytes, as `Store::indexOf` compares them), and a name made twice in one import asked about as a file that exists (`renameRepeats` off). The question (`askReplace`) and the summary (`importSummary`) keep their texts. Host files are read by the core's one host reader with this program's rules (`RetroFiles::cpmHostRead()`, shared with `cpmdw`: folders first, then files, names ignoring case; links met inside a folder skipped; any depth; over 16 MB refused before reading; an `.inf` sidecar beside its file left out). The window reports what it can't read and adds the rest; `cpmdw` stops at the first problem.

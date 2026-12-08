@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "?:BIG.DAT",
+            "note": null,
+            "op": "undelete",
+            "path": "0:BIG2.DAT",
+            "vol": "CP/M"
+        }
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "from": "?:BIG.DAT",
+        "path": "0:BIG2.DAT"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

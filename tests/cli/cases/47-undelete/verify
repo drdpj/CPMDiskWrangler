@@ -1,0 +1,16 @@
+# the files read back as they went in (to their last record), and every disc checks clean
+set -e
+mkdir -p out
+"$TOOL" get img.img 3:GAME.COM 0:BIG2.DAT out/ --user-folders=off --format=ibm-3740 > /dev/null
+"$TOOL" get img_t.dsd 3:GAME.COM 0:B.DAT out/t/ --user-folders=off --format=torch-cpn > /dev/null
+"$TOOL" get img_3.img 15:GAME.COM out/3/ --user-folders=off --format=pcw > /dev/null
+python3 -I - <<'PY'
+import sys
+for got, want in [('out/game.com', 'host/GAME.COM'), ('out/big2.dat', 'host/BIG.DAT'), ('out/t/game.com', 'host/GAME.COM'),
+                  ('out/t/b.dat', 'host/BIG.DAT'), ('out/3/game.com', 'host/GAME.COM')]:
+    g, w = open(got, 'rb').read(), open(want, 'rb').read()
+    if g[:len(w)] != w or len(g) - len(w) >= 128: sys.exit('%s differs from %s' % (got, want))
+PY
+"$TOOL" check img.img --format=ibm-3740 > /dev/null
+"$TOOL" check img_t.dsd --format=torch-cpn > /dev/null
+"$TOOL" check img_3.img --format=pcw > /dev/null

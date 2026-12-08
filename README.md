@@ -100,6 +100,12 @@ status bar says why.
 * **Clear unused space** (Tools menu, or the map's button): fills every free block with one byte (E5 unless you say
   otherwise) and erases what deleted files left in the directory, so nothing of them is left on the disc. Files
   are never touched; the change is made when you save.
+* **Undelete**: **View > Show deleted files** lists, greyed, the deleted files the directory still holds; choose one
+  and **Edit > Undelete** (or the button on the disc map, on a deleted file's sector) brings it back. CP/M forgets a
+  deleted file's user number, so you say which user it goes to (0 unless you change it); a Torch CP/N file keeps
+  its own. A file is restored only while all of its space is still free: if something has used any of it since, the
+  row says which blocks are gone and nothing is changed. Like any other change, it is made when you save (Revert
+  takes it back).
 * **File > New disc image** makes a disc in any format in the library, as ImageDisk, extended or standard DSK, or
   raw, optionally with CP/M 3 time stamps and a label. Tick *Double-sided* for a Research Machines disc with a
   separate filesystem on each side (single, double or quad density; `cpmdw new --separate-sides`). A single-density
@@ -187,7 +193,8 @@ that name in every user area.
 
 `cpmdw map games.img` shows what each sector holds, a line per track (a hard disc, or `--runs`: a line per run of
 sectors of one kind and file); `cpmdw wipe games.img` clears unused space (`--fill=00` for another byte,
-`--keep-deleted` to leave the directory alone).
+`--keep-deleted` to leave the directory alone). `cpmdw ls games.img --deleted` lists the deleted files and whether
+each can be undeleted; `cpmdw undelete games.img ?:GAME.COM --user=3` restores one (`--as=NAME` for another name).
 
 `cpmdw new --list` lists the formats, and `--format` (or `-f`) takes the name of one of them.
 

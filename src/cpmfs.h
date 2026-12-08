@@ -77,6 +77,14 @@ public:
     // Every entry with E5 in byte 0 that isn't E5 throughout becomes E5 throughout (CP/M reads every entry, so none
     // ends the directory), and its CP/M 3 / P2DOS time stamps are cleared.
     bool eraseDeleted(int *entries, QString *err) override;
+    // Undelete: deleted extents (as the map takes them: E5 in byte 0, a printable name) put together by name, in the
+    // order of their extents; a name whose extents repeat a number is several deleted files, each on its own when every
+    // one is a single first extent, else they can't be told apart. One can be restored when its extents run from the
+    // first without a gap and every block they name is in the data area, free, and named by no other deleted file.
+    // dir the root (the user number is lost: askUser), owner {"?", NAME} as on the map. key: the entries and their bytes.
+    QVector<dw::fs::Deleted> deletedFiles() const override;
+    // Byte 0 of each entry becomes the user number, its name name (the attribute bits kept).
+    bool undelete(const QString &key, int user, const QString &name, QString *err) override;
     // An empty directory (E5 everywhere); with stamps, CP/M 3 style SFCB entries in every fourth slot and a
     // label (name may be empty) that turns on create and update stamps.
     bool initDirectory(bool stamps, const QString &labelName, QString *err);

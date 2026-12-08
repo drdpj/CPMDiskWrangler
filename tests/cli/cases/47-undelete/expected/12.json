@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": "3:GAME.COM",
+            "note": null,
+            "op": "undelete",
+            "path": "3:GAME.COM",
+            "vol": "CP/M"
+        }
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_t.dsd",
+    "ok": true,
+    "result": {
+        "from": "3:GAME.COM",
+        "path": "3:GAME.COM"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

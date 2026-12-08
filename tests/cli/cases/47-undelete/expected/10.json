@@ -1,0 +1,38 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_t.dsd",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "ask": [
+                ],
+                "name": "BIG.DAT",
+                "path": "0:BIG.DAT",
+                "restorable": true,
+                "size": 40064,
+                "sizeExact": false
+            },
+            {
+                "ask": [
+                ],
+                "name": "GAME.COM",
+                "path": "3:GAME.COM",
+                "restorable": true,
+                "size": 5120,
+                "sizeExact": false
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

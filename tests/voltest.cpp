@@ -369,6 +369,123 @@ int main(int argc, char **argv) {
         CHECK(verdictOf(W + "/junk.img").action == dw::fs::Verdict::None, "junk: nothing");
     }
 
+    printf("undelete (series undelete): CpmVolume / TorchVolume deleted() and undelete()\n");
+    {
+        // a disc of the format, opened as that format (no detection: a blank disc has nothing to find)
+        auto openAs = [&](Cpm::OpenedDisc *o, const QString &p, const char *fmt, dw::device::Kind kind) {
+            if (!blank(p, fmt, kind, &err)) return false;
+            dw::device::Container img;
+            if (!img.open(p, &err)) return false;
+            Cpm::Format f = *Cpm::findFormat(fmt);
+            if (!f.derive(&err)) return false;
+            return o->open(p, Detect::evaluate(img, f, false), &err);
+        };
+        auto find = [](const QVector<dw::fs::Deleted> &l, const QString &text) {
+            for (const dw::fs::Deleted &d : l) if (d.text == text) return d;
+            return dw::fs::Deleted();
+        };
+        auto bytes = [](int n, int seed) { QByteArray b(n, 0); for (int i = 0; i < n; ++i) b[i] = char((i * 7 + seed) & 0xFF); return b; };
+        Cpm::OpenedDisc o;
+        CHECK(openAs(&o, W + "/undel.imd", "ibm-3740", dw::device::Kind::Imd), "a blank ibm-3740 disc: " + err);
+        dw::fs::Volume *v = o.disc().volume(0);
+        if (!v) { printf("\n%d FAILED\n", fails); return 1; }
+        QString why;
+        CHECK(v && v->canUndelete(&why) && v->deleted().isEmpty(), "CP/M can undelete; nothing deleted yet");
+        const QByteArray big = bytes(40000, 1), dup1 = bytes(900, 2), dup2 = bytes(1500, 3), gap = bytes(35000, 4);
+        CHECK(o.disc().transact([&](QString *x) {
+                  return v->write(Path({"user 0"}), "BIG.DAT", big, {{"readonly", true}}, QDateTime(), false, x) &&
+                         v->write(Path({"user 1"}), "DUP.TXT", dup1, {}, QDateTime(), false, x) &&
+                         v->write(Path({"user 2"}), "DUP.TXT", dup2, {}, QDateTime(), false, x) &&
+                         v->remove(Path({"user 0", "BIG.DAT"}), x) && v->remove(Path({"user 1", "DUP.TXT"}), x) &&
+                         v->remove(Path({"user 2", "DUP.TXT"}), x);
+              }, &err), "BIG.DAT (3 extents, R/O) and two DUP.TXT written and deleted: " + err);
+        QVector<dw::fs::Deleted> l = v->deleted();
+        for (const dw::fs::Deleted &d : l) printf("  %s %lld %s %s\n", qPrintable(d.text), d.size, d.restorable ? "yes" : "no", qPrintable(d.why));
+        dw::fs::Deleted b = find(l, "?:BIG.DAT"), d1 = find(l, "?:DUP.TXT"), d2 = find(l, "?:DUP.TXT (2)");
+        CHECK(l.size() == 3 && b.restorable && b.askUser && !b.askName && b.size == 40000 && b.sizeExact && b.units == 40 &&
+                  b.owner == Path({"?", "BIG.DAT"}) && b.dir.isRoot(), "?:BIG.DAT: one file of its 3 extents, 40000 bytes (the byte count kept), 40 blocks, the user asked");
+        CHECK(d1.restorable && d2.restorable, "two deleted one-extent DUP.TXT: each its own (\"?:DUP.TXT\", \"?:DUP.TXT (2)\")");
+        Path where;
+        auto snap = o.container().snapshot();
+        CHECK(!o.disc().transact([&](QString *x) { return v->undelete(b, "BIG.DAT", {{"user", 32}}, x); }, &err) &&
+                  err.contains("out of range (0-31)") && o.container().snapshot() == snap, "user 32 refused on CP/M 2.2, nothing changed: " + err);
+        CHECK(o.disc().transact([&](QString *x) { return v->undelete(b, "big.dat", {{"user", 7}}, x, &where); }, &err) &&
+                  where == Path({"user 7", "BIG.DAT"}), "?:BIG.DAT restored as 7:BIG.DAT: " + err);
+        QByteArray got;
+        dw::fs::Entry e;
+        CHECK(v->read(Path({"user 7", "BIG.DAT"}), &got, &err) && got == big &&
+                  v->stat(Path({"user 7", "BIG.DAT"}), &e, &err) && e.attrs["readonly"].toBool() && v->check().ok(),
+              "reads the same (its last record's byte count kept), still R/O, the disc checks");
+        CHECK(o.disc().transact([&](QString *x) { return v->undelete(d1, "DUP.TXT", {{"user", 1}}, x); }, &err), "the first DUP.TXT to user 1: " + err);
+        snap = o.container().snapshot();
+        l = v->deleted();
+        d2 = find(l, "?:DUP.TXT");
+        CHECK(l.size() == 1 && d2.restorable, "one left, named ?:DUP.TXT now");
+        CHECK(!o.disc().transact([&](QString *x) { return v->undelete(d2, "DUP.TXT", {{"user", 1}}, x); }, &err) &&
+                  err.contains("already exists") && o.container().snapshot() == snap, "the second to user 1 too: refused: " + err);
+        CHECK(o.disc().transact([&](QString *x) { return v->undelete(d2, "DUP.TXT", {{"user", 2}}, x); }, &err) &&
+                  v->read(Path({"user 1", "DUP.TXT"}), &got, &err) && got == dup1 &&
+                  v->read(Path({"user 2", "DUP.TXT"}), &got, &err) && got == dup2, "to user 2: both read as written");
+        // a later extent's slot taken: "extent N is gone"; a block taken: named; a stale listing: refused
+        CHECK(o.disc().transact([&](QString *x) {
+                  return v->write(Path({"user 0"}), "GAP.DAT", gap, {}, QDateTime(), false, x) && v->write(Path({"user 0"}), "LAST.TXT", "z", {}, QDateTime(), false, x);
+              }, &err), "GAP.DAT (3 extents) and LAST.TXT written: " + err);
+        const dw::fs::Deleted stale = [&] {
+            o.disc().transact([&](QString *x) { return v->remove(Path({"user 0", "GAP.DAT"}), x); }, &err);
+            return find(v->deleted(), "?:GAP.DAT");
+        }();
+        CHECK(stale.restorable, "?:GAP.DAT deleted, can be undeleted: " + stale.why);
+        CHECK(o.disc().transact([&](QString *x) { return v->write(Path({"user 0"}), "TAKER.TXT", "t", {}, QDateTime(), false, x); }, &err),
+              "a one-record file takes its first slot and its first block: " + err);
+        const dw::fs::Deleted g = find(v->deleted(), "?:GAP.DAT");
+        CHECK(!g.restorable && g.why.contains("first extent is gone"), "?:GAP.DAT: " + g.why);
+        snap = o.container().snapshot();
+        CHECK(!o.disc().transact([&](QString *x) { return v->undelete(stale, "GAP.DAT", {}, x); }, &err) &&
+                  err.contains("changed since it was listed") && o.container().snapshot() == snap, "undelete from the stale listing: refused: " + err);
+
+        // CP/M 3: users 0-15
+        Cpm::OpenedDisc o3;
+        CHECK(openAs(&o3, W + "/undel3.dsk", "pcw", dw::device::Kind::Edsk), "a blank PCW (CP/M 3) disc: " + err);
+        dw::fs::Volume *v3 = o3.disc().volume(0);
+        if (!v3) { printf("\n%d FAILED\n", fails); return 1; }
+        CHECK(o3.disc().transact([&](QString *x) {
+                  return v3->write(Path({"user 0"}), "A.TXT", "a", {}, QDateTime(), false, x) && v3->remove(Path({"user 0", "A.TXT"}), x);
+              }, &err), "a file written and deleted: " + err);
+        l = v3->deleted();
+        CHECK(l.size() == 1 && !o3.disc().transact([&](QString *x) { return v3->undelete(l[0], "A.TXT", {{"user", 16}}, x); }, &err) &&
+                  err.contains("out of range (0-15)"), "user 16 refused on CP/M 3: " + err);
+
+        // Torch CP/N: the user kept; two deleted files of one record count can't be told apart
+        Cpm::OpenedDisc ot;
+        CHECK(blank(W + "/undel.dsd", "torch-cpn", dw::device::Kind::Raw, &err) && ot.open(W + "/undel.dsd", &err), "a blank Torch CP/N disc, by detection: " + err);
+        dw::fs::Volume *vt = ot.disc().volume(0);
+        if (!vt) { printf("\n%d FAILED\n", fails); return 1; }
+        const QByteArray one = bytes(4736, 5), two = bytes(4736, 6), three = bytes(3200, 7);
+        CHECK(vt && vt->fsId() == "torch" && ot.disc().transact([&](QString *x) {
+                  return vt->write(Path({"user 20"}), "LIB.COM", one, {}, QDateTime(), false, x) &&
+                         vt->write(Path({"user 20"}), "LIB80.COM", two, {}, QDateTime(), false, x) &&
+                         vt->write(Path({"user 20"}), "TEN.MAC", three, {{"system", true}}, QDateTime(), false, x) &&
+                         vt->remove(Path({"user 20", "LIB.COM"}), x) && vt->remove(Path({"user 20", "LIB80.COM"}), x) &&
+                         vt->remove(Path({"user 20", "TEN.MAC"}), x);
+              }, &err), "WordStar's case: LIB.COM and LIB80.COM (37 records each) and TEN.MAC deleted: " + err);
+        l = vt->deleted();
+        for (const dw::fs::Deleted &d : l) printf("  %s %lld %s %s\n", qPrintable(d.text), d.size, d.restorable ? "yes" : "no", qPrintable(d.why));
+        const dw::fs::Deleted lib = find(l, "20:LIB.COM"), lib80 = find(l, "20:LIB80.COM"), ten = find(l, "20:TEN.MAC");
+        CHECK(l.size() == 3 && !lib.restorable && !lib80.restorable && lib.why.contains("can't be told") && ten.restorable && !ten.askUser &&
+                  ten.user == 20 && ten.owner == Path({"user 20", "TEN.MAC"}), "LIB.COM and LIB80.COM not offered; TEN.MAC is, its user kept");
+        snap = ot.container().snapshot();
+        CHECK(!ot.disc().transact([&](QString *x) { return vt->undelete(lib, "LIB.COM", {}, x); }, &err) && ot.container().snapshot() == snap,
+              "LIB.COM refused: " + err);
+        CHECK(ot.disc().transact([&](QString *x) { return vt->undelete(ten, "TEN.MAC", {{"user", 3}}, x, &where); }, &err) &&
+                  where == Path({"user 20", "TEN.MAC"}) && vt->read(where, &got, &err) && got.left(three.size()) == three &&
+                  vt->stat(where, &e, &err) && e.attrs["system"].toBool() && vt->check().ok(),
+              "TEN.MAC restored in user 20 (a user given is ignored: it wasn't asked), SYS kept, the disc checks: " + err);
+        CHECK(ot.save(&err), "saved: " + err);
+        Cpm::OpenedDisc ot2;
+        CHECK(ot2.open(W + "/undel.dsd", &err) && ot2.disc().volume(0)->read(Path({"user 20", "TEN.MAC"}), &got, &err) && got.left(three.size()) == three,
+              "reopened by detection: TEN.MAC reads the same");
+    }
+
     printf(fails ? "\n%d FAILED\n" : "\nall ok\n", fails);
     return fails ? 1 : 0;
 }

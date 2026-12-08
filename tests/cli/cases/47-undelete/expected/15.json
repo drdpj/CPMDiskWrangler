@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "undelete",
+    "dryRun": false,
+    "error": {
+        "code": 1,
+        "kind": "failed",
+        "message": "?:GAME.COM: user number 16 is out of range (0-15)",
+        "path": "?:GAME.COM"
+    },
+    "exit": 1,
+    "image": "img_3.img",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}
