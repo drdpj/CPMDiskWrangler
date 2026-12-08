@@ -6,7 +6,7 @@
     "error": {
         "code": 2,
         "kind": "usage",
-        "message": "usage: cpmdw ls IMAGE [PATH] [-R] [-d]",
+        "message": "usage: cpmdw ls IMAGE [PATH] [-R] [-d] [--deleted]",
         "path": null
     },
     "exit": 2,
