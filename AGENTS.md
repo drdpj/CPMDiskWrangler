@@ -206,8 +206,8 @@ tests/run_all.sh <build dir> [<real image dir from tests/fetch_real_images.sh>] 
 ```
 builds every test and runs them all, with the independent checks; it needs **cpmtools**, **libdsk-utils** (Ubuntu
 packages) and Python 3, and ends "ALL PASSED". [docs/testing.md](docs/testing.md) lists each test. For a UI change,
-`guitest` is the one that matters (menus, buttons, drops, drags, the format dialog, Copy / Paste; screenshots in
-`<dir>/shots`).
+`guitest` is the one that matters (menus, buttons, drops, drags, the format dialog, Copy / Paste). `tests/screenshot`
+is built but not run by `run_all.sh`: run it by hand to show the owner a new or changed element.
 
 ## Pitfalls (things that bit us)
 - **The format dialog's form must keep what was typed.** Deriving a format normalises it (one side forces side
