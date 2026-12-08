@@ -245,6 +245,13 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   `cpm13`, `cpm14`, ...) by `tests/cpm_map_check.py`. Clearing makes every such entry E5 throughout: CP/M reads the
   whole directory, so an E5 entry never ends it. On an inverted format (sds400) the fill is stored inverted, so CP/M
   reads the byte asked for (E5 stored as 1A; golden case 46 checks it on an inverted copy of a disc).
+* **A track of another sector size in the data area** (8 Dec 2026, from a Sharp MZ-80B / MZ-2000 CP/M disc,
+  `MZ-2Z047`). Read outback, its last logical track lands on cylinder 0 side 1, which the MZ formats as 16 x 256-byte
+  sectors holding its IPL loader (stored inverted; it reads `IPLPROP-CP/M80`), not 8 x 512 like the rest. Any block
+  with a sector of another size than the format's is not the filesystem's: never free (the disc's free space leaves
+  it out, so a file that would need it finds the disc full), never written (a write there is refused), and its whole
+  track is boot / system on the map, so Clear unused space leaves it alone. Golden case 48 checks it on a disc of that
+  shape.
 * **Sector IDs of a raw file.** A raw file holds none. Once the format is known its sectors are numbered as the
   format numbers them (`secbase`: Torch CP/N, Acorn Z80, Kaypro and Einstein from 0, CPC from 65 or 193; others from
   1): the disc map shows them, and Save As to ImageDisk or DSK writes them (owner, 7 Dec 2026: "if we know we have

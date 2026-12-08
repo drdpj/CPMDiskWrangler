@@ -149,6 +149,13 @@ bool writeLogical(dw::device::Container *img, const Format &fmt, qint64 off, con
         int c, h, i;
         if (!fmt.locate(lsec, &c, &h, &i)) { *err = "write beyond the end of the disc"; return false; }
         int n = qMin(data.size() - pos, sl - within);
+        // a sector of another size is not one the filesystem can hold (a Sharp MZ's 256-byte boot track among 512-byte
+        // ones): writing a whole sector there would change what isn't ours (and a part one fails to read below)
+        if (const dw::device::Sector *ps = img->sector(c, h, i); ps && ps->size != sl) {
+            *err = QString("logical sector %1 (cylinder %2 head %3, sector %4 on the track) is %5 bytes, not %6: it is not the filesystem's")
+                       .arg(lsec).arg(c).arg(h).arg(i + 1).arg(ps->size).arg(sl);
+            return false;
+        }
         if (n < sl) {
             if (!img->read(c, h, i, &s) || s.size() != sl) { *err = QString("cannot read logical sector %1").arg(lsec); return false; }
             if (fmt.complement) invertBytes(&s);
@@ -235,6 +242,7 @@ bool Volume::parse(QString *err) {
     m_dir.clear();
     m_label = Label();
     m_stamps = false;
+    m_misfit = misfitBlocks();
     QByteArray raw;
     if (!readBytes(0, m_fmt.maxdir * 32, &raw, err)) return false;
     for (int i = 0; i < m_fmt.maxdir; ++i) m_dir.append(raw.mid(i * 32, 32));
@@ -357,8 +365,24 @@ bool Volume::readFile(const File &f, QByteArray *out, QString *err) const {
 
 // ------------------------------------------------------------------------------------------- free space
 
+QVector<bool> Volume::misfitBlocks() const {
+    const Format &f = m_fmt;
+    QVector<bool> out(f.dsm + 1, false);
+    if (!m_img || f.dsm < 0) return out;
+    const int sl = f.seclen, bs = f.blocksize;
+    for (int b = 0; b <= f.dsm; ++b)
+        for (int s = int(qint64(b) * bs / sl); s <= int((qint64(b + 1) * bs - 1) / sl) && !out[b]; ++s) {
+            int c, h, i;
+            if (!f.locate(f.dataStart + s, &c, &h, &i)) continue;
+            const dw::device::Sector *ps = m_img->sector(c, h, i);
+            if (ps && ps->size != sl) out[b] = true;
+        }
+    return out;
+}
+
 QVector<bool> Volume::allocation() const {
     QVector<bool> used(m_fmt.dsm + 1, false);
+    for (int b = 0; b < m_misfit.size() && b <= m_fmt.dsm; ++b) if (m_misfit[b]) used[b] = true;
     for (int b = 0; b < m_fmt.dirBlocks && b <= m_fmt.dsm; ++b) used[b] = true;
     for (const QByteArray &e : m_dir) {
         if (!isFileEntry(quint8(e[0]))) continue;
@@ -425,13 +449,30 @@ void Volume::usage(dw::fs::UsageSink *sink) const {
     const int sl = f.seclen, bs = f.blocksize;
     sink->setUnitName("block");
     markReserved(sink, f, m_img);
+    // A track the data area falls on whose sectors are of another size is not the filesystem's (CP/M couldn't read
+    // or write it): the whole track is system, never free (a Sharp MZ-80B / MZ-2000 disc read outback puts its last
+    // logical track on cylinder 0 side 1, the 256-byte IPL boot track), and none of its sectors is a block's.
+    QSet<quint64> odd;
+    auto trackKey = [](int c, int h) { return quint64(quint32(c)) << 8 | quint64(h & 0xFF); };
+    for (int b = 0; b <= f.dsm && b < m_misfit.size(); ++b) {
+        if (!m_misfit[b]) continue;
+        for (int s = int(qint64(b) * bs / sl); s <= int((qint64(b + 1) * bs - 1) / sl); ++s) {
+            int c, h, i;
+            if (!f.locate(f.dataStart + s, &c, &h, &i)) continue;
+            const dw::device::Sector *ps = m_img->sector(c, h, i);
+            if (!ps || ps->size == sl || odd.contains(trackKey(c, h))) continue;
+            odd.insert(trackKey(c, h));
+            for (int k = 0; k < m_img->sectorCount(c, h); ++k) sink->markSector(c, h, k, Use::System);
+        }
+    }
+    auto ours = [&](int c, int h, int) { return !odd.contains(trackKey(c, h)); };
     // block b covers the data area's sectors first(b) to last(b) (a sector may hold more than one block)
     auto firstSec = [&](int b) { return int(qint64(b) * bs / sl); };
     auto lastSec = [&](int b) { return int((qint64(b + 1) * bs - 1) / sl); };
     auto markBlock = [&](int b, Use u, int owner) {
         for (int s = firstSec(b); s <= lastSec(b); ++s) {
             int c, h, i;
-            if (f.locate(f.dataStart + s, &c, &h, &i)) sink->markSector(c, h, i, u, owner, b);
+            if (f.locate(f.dataStart + s, &c, &h, &i) && ours(c, h, i)) sink->markSector(c, h, i, u, owner, b);
         }
     };
     const QVector<bool> used = allocation();
@@ -443,7 +484,7 @@ void Volume::usage(dw::fs::UsageSink *sink) const {
     auto markFreeBlock = [&](int b, int deleted) {
         for (int s = firstSec(b); s <= lastSec(b); ++s) {
             int c, h, i;
-            if (secFree[s] && f.locate(f.dataStart + s, &c, &h, &i)) sink->markFreeSector(c, h, i, {}, deleted, b);
+            if (secFree[s] && f.locate(f.dataStart + s, &c, &h, &i) && ours(c, h, i)) sink->markFreeSector(c, h, i, {}, deleted, b);
         }
     };
     for (int b = 0; b < f.dirBlocks && b <= f.dsm; ++b) markBlock(b, Use::Directory, -1);

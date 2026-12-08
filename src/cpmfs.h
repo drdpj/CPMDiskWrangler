@@ -107,7 +107,11 @@ private:
     QVector<int> entryBlocks(const QByteArray &e) const;
     int recordsIn(const QByteArray &e) const;
     int logicalExtent(const QByteArray &e) const;
-    QVector<bool> allocation() const;
+    QVector<bool> allocation() const;               // in use: the directory's blocks, files' blocks, and misfit ones
+    // Blocks with a sector on a track of another sector size (a Sharp MZ disc read outback has its 256-byte IPL track
+    // where the last logical track would be): never free, never written, system in the map. Found by parse().
+    QVector<bool> misfitBlocks() const;
+    QVector<bool> m_misfit;
     bool stampSlot(int entry, QByteArray *sfcb, int *slotOffset) const;
     bool writeStamps(int entry, const QDateTime &first, const QDateTime &update, QString *err);
     bool freeSlot(int index) const;

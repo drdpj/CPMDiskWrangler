@@ -1,0 +1,31 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "3 sector(s) filled with E5, 1 deleted entry erased",
+            "op": "wipe",
+            "path": "",
+            "vol": ""
+        }
+    ],
+    "command": "wipe",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.dsk",
+    "ok": true,
+    "result": {
+        "bytes": 1408,
+        "entries": 1,
+        "fill": "E5",
+        "sectors": 3,
+        "skipped": [
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

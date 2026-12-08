@@ -1,0 +1,52 @@
+#!/bin/bash
+# A Sharp MZ-80B / MZ-2000 shape (series odd-track): 40 cylinders, two sides read outback (80 tracks), 8 x 512-byte sectors, one boot
+# track; but cylinder 0 side 1 is formatted 16 x 256 and holds the IPL loader (stored inverted, as the MZ's ROM reads
+# it). Outback puts the last logical track (blocks 156, 157) there: those sectors are not the filesystem's and must
+# never be counted free, cleared or written.
+mkdir -p host
+python3 -c "import sys; open('host/README.TXT', 'w').write(''.join('line %d of the readme\r\n' % i for i in range(60)))"
+python3 -c "import sys; open('host/BIG.DAT', 'wb').write(bytes((i * 7 + 3) & 0xFF for i in range(156 * 2048)))"
+touch -d '2000-01-01 00:00:00' host/*
+python3 - <<'PY'
+import struct
+hdr = bytearray(256)
+hdr[0:34] = b'EXTENDED CPC DSK File\r\nDisk-Info\r\n'
+hdr[0x22:0x30] = b'odd-track test'.ljust(14, b'\0')
+hdr[0x30], hdr[0x31] = 40, 2
+tracks = []
+for c in range(40):
+    for h in range(2):
+        odd = (c, h) == (0, 1)
+        n, size, code = (16, 256, 1) if odd else (8, 512, 2)
+        ids = [1, 9, 2, 10, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15, 8, 16] if odd else list(range(1, 9))
+        t = bytearray(256)
+        t[0:12] = b'Track-Info\r\n'
+        t[0x10], t[0x11], t[0x14], t[0x15], t[0x16], t[0x17] = c, h, code, n, 0x4E, 0xE5
+        data = b''
+        for k, r in enumerate(ids):
+            t[0x18 + 8 * k:0x20 + 8 * k] = bytes([c, h, r, code, 0, 0]) + struct.pack('<H', size)
+            if odd and r <= 8:      # the loader: "IPLPRO..." inverted, then code-like bytes
+                body = (b'\x03IPLPROTEST-CP/M ' + bytes((r * 31 + i) & 0xFF for i in range(size)))[:size]
+                data += bytes(255 - b for b in body)
+            else:
+                data += b'\xe5' * size
+        tracks.append(bytes(t) + data)
+for i, t in enumerate(tracks): hdr[0x34 + i] = len(t) // 256
+open('img.dsk', 'wb').write(bytes(hdr) + b''.join(tracks))
+PY
+cat > mz.diskdefs <<'DEF'
+diskdef mz-test
+  seclen 512
+  tracks 80
+  sides outback
+  sectrk 8
+  blocksize 2048
+  maxdir 64
+  skew 1
+  boottrk 1
+  os 2.2
+end
+DEF
+"$TOOL" --diskdefs=mz.diskdefs put img.dsk host/README.TXT 0: --format=mz-test > /dev/null
+"$TOOL" --diskdefs=mz.diskdefs rm img.dsk 0:README.TXT --format=mz-test > /dev/null
+cp img.dsk before.dsk

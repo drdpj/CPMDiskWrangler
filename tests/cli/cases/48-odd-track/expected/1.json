@@ -1,0 +1,96 @@
+{
+    "changes": [
+    ],
+    "command": "map",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.dsk",
+    "ok": true,
+    "result": {
+        "conflicts": 0,
+        "notes": [
+        ],
+        "owners": [
+            {
+                "deleted": true,
+                "label": "README.TXT (deleted)",
+                "path": "?:README.TXT",
+                "vol": "cpm"
+            }
+        ],
+        "runs": [
+            {
+                "count": 24,
+                "first": 0,
+                "from": "0/0/1",
+                "owner": -1,
+                "to": "0/1/16",
+                "use": "system",
+                "vol": "cpm"
+            },
+            {
+                "count": 4,
+                "first": 24,
+                "from": "1/0/1",
+                "owner": -1,
+                "to": "1/0/4",
+                "unit": 0,
+                "use": "directory",
+                "vol": "cpm"
+            },
+            {
+                "count": 4,
+                "first": 28,
+                "from": "1/0/5",
+                "owner": 0,
+                "to": "1/0/8",
+                "unit": 1,
+                "use": "deleted",
+                "vol": "cpm"
+            },
+            {
+                "count": 616,
+                "first": 32,
+                "from": "1/1/1",
+                "owner": -1,
+                "to": "39/1/8",
+                "unit": 154,
+                "use": "free",
+                "vol": "cpm"
+            }
+        ],
+        "sectors": 648,
+        "synthetic": false,
+        "totals": {
+            "deleted": {
+                "bytes": 2048,
+                "sectors": 4
+            },
+            "directory": {
+                "bytes": 2048,
+                "sectors": 4
+            },
+            "free": {
+                "bytes": 315392,
+                "sectors": 616
+            },
+            "system": {
+                "bytes": 8192,
+                "sectors": 24
+            }
+        },
+        "units": [
+            {
+                "unit": "block",
+                "vol": "cpm"
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

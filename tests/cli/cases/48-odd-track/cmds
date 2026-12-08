@@ -1,0 +1,7 @@
+# the map: cylinder 0 side 1 (16 x 256) is system, all of it; the deleted README.TXT and free space elsewhere
+$TOOL --diskdefs=mz.diskdefs map img.dsk --format=mz-test --runs --json
+# cleared: the loader is untouched
+$TOOL --diskdefs=mz.diskdefs wipe img.dsk --format=mz-test --json
+# a file that needs every block, the last two on the loader's track: refused (the disc is full without them), nothing written
+$TOOL --diskdefs=mz.diskdefs put img.dsk host/BIG.DAT 0: --format=mz-test --json
+$TOOL --diskdefs=mz.diskdefs ls img.dsk --format=mz-test --json
