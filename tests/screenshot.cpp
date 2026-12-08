@@ -21,10 +21,17 @@
 // <image file name>_narrow.png at the default window size, so both the column stretch and the narrow-window
 // case can be checked. For the first image, every dialog the main window opens is also saved, as
 // <outdir>/dialog_<slot>.png, and every image's disc map window as <image file name>_map.png (series map-cpm).
+// For the first image the Edit and View menus are saved as menu_edit.png and menu_view.png. An image whose name starts "deleted" (series
+// undelete) has its first file deleted in the window (not saved), and is saved with View > Show deleted files on and
+// the deleted row chosen (<name>_deleted.png), the Undelete dialog (dialog_undelete.png), its map with the deleted
+// file's sector shown (<name>_map_deleted.png), and its map with a blank free sector shown in a light and a dark
+// palette (the outline of the sector shown must show on any colour: <name>_map_free_light.png, _map_free_dark.png).
 #include "../src/mainwindow.h"
 #include <diskwrangler/ui/discmap.h>
 #include <QAction>
 #include <QApplication>
+#include <QMenuBar>
+#include <QMenu>
 #include <QDialog>
 #include <QFileInfo>
 #include <QMetaObject>
@@ -101,6 +108,114 @@ static bool mapShot(MainWindow &w, const QString &file) {
     return true;
 }
 
+// The menu bar's menu titled title, open, saved.
+static void menuShot(MainWindow &w, const QString &title, const QString &file) {
+    for (QAction *a : w.menuBar()->actions())
+        if (a->menu() && a->text() == title) {
+            QMenu *m = a->menu();
+            m->popup(w.mapToGlobal(QPoint(20, 20)));
+            pump();
+            m->grab().save(file);
+            printf("wrote %s\n", qPrintable(file));
+            m->hide();
+            pump();
+        }
+}
+
+// The deleted row, chosen; the window, the Undelete dialog, the map at its sector; then the outline on a blank free
+// sector in a light palette and a dark one.
+static bool deletedShots(MainWindow &w, const QString &base, const QString &outdir) {
+    using Act = dw::ui::DiscWindow::Act;
+    QTreeWidget *t = w.currentPane();
+    auto rows = [t] {
+        QList<QTreeWidgetItem *> all, q;
+        for (int i = 0; i < t->topLevelItemCount(); ++i) q << t->topLevelItem(i);
+        while (!q.isEmpty()) {
+            QTreeWidgetItem *it = q.takeFirst();
+            all << it;
+            for (int i = 0; i < it->childCount(); ++i) q << it->child(i);
+        }
+        return all;
+    };
+    QTreeWidgetItem *file = nullptr;              // the first file with something in it
+    for (QTreeWidgetItem *it : rows()) {
+        const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(it);
+        const dw::fs::Volume *v = r.isFile() && !file ? w.document()->disc().volume(r.mount) : nullptr;
+        QVector<dw::fs::Entry> l;
+        QString e;
+        if (v && v->list(r.path.parent(), &l, &e))
+            for (const dw::fs::Entry &x : l) if (x.name == r.path.name() && x.size > 0) file = it;
+    }
+    if (!file) { printf("FAIL: no file to delete\n"); return false; }
+    const dw::ui::PaneRow r = dw::ui::VolumePane::rowOf(file);
+    QString err;
+    if (!w.deleteFiles({dw::ui::DiscWindow::Item(r.mount, r.path)}, &err)) { printf("FAIL: delete: %s\n", qPrintable(err)); return false; }
+    w.action(Act::ShowDeleted)->trigger();
+    pump();
+    QTreeWidgetItem *del = nullptr;              // the file just deleted (its name less what the filesystem lost)
+    for (QTreeWidgetItem *it : rows()) {
+        const dw::ui::PaneRow d = dw::ui::VolumePane::rowOf(it);
+        if (!del && d.isDeleted() && d.path.name().endsWith(r.path.name().mid(1)) && it->toolTip(0) == "Deleted: it can be undeleted") del = it;
+    }
+    if (!del) { printf("FAIL: no deleted row that can be undeleted\n"); return false; }
+    t->clearSelection();
+    t->setCurrentItem(del, 0, QItemSelectionModel::NoUpdate);
+    del->setSelected(true);
+    shoot(&w, base + "_deleted.png");
+    {
+        QTimer tm;
+        tm.setInterval(20);
+        bool taken = false;
+        QObject::connect(&tm, &QTimer::timeout, [&] {
+            QWidget *d = QApplication::activeModalWidget();
+            if (!d || taken) return;
+            taken = true;
+            pump();
+            d->grab().save(outdir + "/dialog_undelete.png");
+            printf("wrote %s\n", qPrintable(outdir + "/dialog_undelete.png"));
+            if (QDialog *dlg = qobject_cast<QDialog *>(d)) dlg->reject(); else d->close();
+        });
+        tm.start();
+        w.action(Act::Undelete)->trigger();
+        tm.stop();
+        if (!taken) { printf("FAIL: Undelete opened no dialog\n"); return false; }
+    }
+    w.action(Act::DiscMap)->trigger();
+    pump();
+    dw::ui::DiscMapWindow *m = w.discMapWindow();
+    if (!m) { printf("FAIL: no disc map window\n"); return false; }
+    m->resize(1100, 640);
+    int dcell = -1, fcell = -1;
+    for (int i = 0; i < m->map().cells.size(); ++i) {
+        if (dcell < 0 && m->map().cells[i].use == dw::fs::Use::Deleted) dcell = i;
+        if (fcell < 0 && m->map().cells[i].use == dw::fs::Use::FreeBlank) fcell = i;
+    }
+    bool ok = dcell >= 0 && fcell >= 0;
+    if (dcell >= 0) { m->showCell(dcell); shoot(m, base + "_map_deleted.png"); }
+    if (fcell >= 0) {
+        m->showCell(fcell);
+        shoot(m, base + "_map_free_light.png");
+        const QPalette light = QApplication::palette();
+        QPalette dark;
+        dark.setColor(QPalette::Window, QColor(45, 45, 45));
+        dark.setColor(QPalette::WindowText, Qt::white);
+        dark.setColor(QPalette::Base, QColor(30, 30, 30));
+        dark.setColor(QPalette::AlternateBase, QColor(45, 45, 45));
+        dark.setColor(QPalette::Text, Qt::white);
+        dark.setColor(QPalette::Button, QColor(45, 45, 45));
+        dark.setColor(QPalette::ButtonText, Qt::white);
+        dark.setColor(QPalette::Highlight, QColor(42, 130, 218));
+        dark.setColor(QPalette::HighlightedText, Qt::black);
+        QApplication::setPalette(dark);
+        shoot(m, base + "_map_free_dark.png");
+        QApplication::setPalette(light);
+    }
+    if (!ok) printf("FAIL: the map has no deleted or no blank free sector\n");
+    m->close();
+    pump();
+    return ok;
+}
+
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QApplication::setOrganizationName("cpmdiskwrangler-shots"); QApplication::setApplicationName("s");
@@ -118,7 +233,10 @@ int main(int argc, char **argv) {
             selectFirstFile(w.pane());
             for (const char *slot : {"newImageDialog", "formatDialog", "natDialog", "setLabelDialog", "viewSelected", "editProperties", "about", "clearUnused"})
                 ok = dialogShot(w, slot, out) && ok;
+            menuShot(w, "&Edit", out + "/menu_edit.png");
+            menuShot(w, "&View", out + "/menu_view.png");
         }
+        if (QFileInfo(argv[i]).fileName().startsWith("deleted")) ok = deletedShots(w, base, out) && ok;
         ok = mapShot(w, base + "_map.png") && ok;
         MainWindow n; n.show();                  // default size, clamped to the minimum width
         n.openFile(argv[i]); pump();
