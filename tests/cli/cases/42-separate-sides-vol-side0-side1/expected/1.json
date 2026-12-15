@@ -18,7 +18,8 @@
         "file": "img_sep.img",
         "format": "rm-qd",
         "volumes": [
-            "cpm"
+            "side0",
+            "side1"
         ]
     },
     "saved": true,

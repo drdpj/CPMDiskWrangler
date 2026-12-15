@@ -18,7 +18,8 @@
         "file": "img_rmsdds.imd",
         "format": "rm-sd",
         "volumes": [
-            "cpm"
+            "side0",
+            "side1"
         ]
     },
     "saved": true,

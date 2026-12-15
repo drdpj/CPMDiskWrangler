@@ -18,7 +18,8 @@
         "file": "d.img",
         "format": "rm-dd",
         "volumes": [
-            "cpm"
+            "side0",
+            "side1"
         ]
     },
     "saved": true,
