@@ -80,6 +80,10 @@ bool Format::derive(QString *err) {
     qint64 dataBytes = qint64(tracks * sectrk - reserved) * seclen;
     dsm = int(dataBytes / blocksize) - 1;
     if (dsm < 1 || dsm > 65535) { *err = "block count out of range"; return false; }
+    if (dsmGiven > 0) {
+        if (dsmGiven > dsm) { *err = QString("dsm %1 is past the end of the disc (its data tracks hold blocks 0-%2)").arg(dsmGiven).arg(dsm); return false; }
+        dsm = dsmGiven;
+    }
     ptr16 = dsm > 255 || ptr16Forced;
     ptrsPerEntry = ptr16 ? 8 : 16;
     int ext = logicalExtents > 0 ? logicalExtents : ptrsPerEntry * blocksize / 16384;
@@ -179,6 +183,7 @@ QString Format::summary() const {
         .arg(sectrk).arg(seclen).arg(tracks).arg(sideText, skewText, boot + t0, kb(blocksize)).arg(maxdir)
         .arg(osName(os), kb(capacityBytes()));
     if (ptr16Forced) r += ", two-byte block pointers";
+    if (dsmGiven > 0) r += QString(", blocks 0-%1 (dsm %1)").arg(dsm);
     return r;
 }
 
@@ -198,6 +203,7 @@ QString Format::toDiskdef() const {
     else if (physHeads == 2) l << "  sides " + sideOrderName(sides);
     l << QString("  sectrk %1").arg(sectrk) << QString("  blocksize %1").arg(blocksize) << QString("  maxdir %1").arg(maxdir);
     if (dirblks > 0) l << QString("  dirblks %1").arg(dirblks);
+    if (dsmGiven > 0) l << QString("  dsm %1").arg(dsmGiven);
     if (!skewtab.isEmpty()) {
         QStringList s;
         for (int v : skewtab) s << QString::number(v);
@@ -283,6 +289,7 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
         else if (key == "blocksize") num(&f.blocksize);
         else if (key == "maxdir") num(&f.maxdir);
         else if (key == "dirblks") num(&f.dirblks);
+        else if (key == "dsm") { num(&f.dsmGiven); if (ok && f.dsmGiven < 0) ok = false; }   // 0: from the tracks (as some files write it)
         else if (key == "boottrk") num(&f.boottrk);
         else if (key == "bootsec") num(&f.bootsec);
         else if (key == "skew") num(&f.skew);
@@ -344,8 +351,9 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
             f.source = unq(val);
         } else if (key.startsWith("libdsk:")) {
             // libdsk's own format names: not needed here
-        } else {
-            ok = true;           // unknown keys are ignored, as cpmtools does with keys it doesn't know
+        } else if (warnings) {
+            // a keyword this program doesn't know: the definition is kept, without it, and that is said (issue #8)
+            *warnings << QString("%1: diskdef %2: line %3: unknown keyword '%4' ignored").arg(origin, f.name).arg(lineNo).arg(key);
         }
         if (!ok && !bad) { bad = true; badWhy = QString("line %1: '%2' not understood").arg(lineNo).arg(line); }
     }

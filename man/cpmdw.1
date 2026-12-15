@@ -80,6 +80,15 @@ to say which format it is; without it the change fails with exit status 6.
 .B info
 says which format was found and how sure it is.
 Once a disc has files on it, detection usually confirms its format on its own.
+A Research Machines format named for a disc with a separate CP/M disc on each side
+.RB ( rm\-sd ,
+.BR rm\-dd ,
+.BR rm\-qd )
+reads it that way, so
+.B \-\-vol=side0
+and
+.B \-\-vol=side1
+can both be changed.
 .SH GLOBAL OPTIONS
 .TP
 .B \-\-json
@@ -129,7 +138,14 @@ the format to make.
 .BI \-\-diskdefs= FILE
 Read more formats from a diskdefs file (written in cpmtools' syntax); may be given more than once.
 A format from such a file is known only in runs that name the file.
-A definition in it that can't be used is left out, with a warning that says why.
+A definition in it that can't be used is left out, with a warning that says why;
+a keyword this program doesn't know is ignored, with a warning.
+Besides cpmtools' keywords, a definition may say (an optional extension; a definition without it works as before)
+.BI dsm " N"\fR,
+the last block number (as in the disc parameter block), for a system that used fewer blocks than its data tracks
+hold; free space, adding files and
+.B check
+keep to it.
 A format with 256 or more sectors to a track (a hard disc's) is kept only as a raw image.
 .TP
 .BI \-\-charset= NAME

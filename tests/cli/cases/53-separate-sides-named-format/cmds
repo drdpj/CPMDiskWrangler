@@ -1,0 +1,24 @@
+# a new disc with a separate CP/M disc on each side may open read-only (its empty directories can't confirm the
+# format); naming the format reads it with a disc on each side, so both sides can be written (issue #10). Every
+# Research Machines format: rm-sd as raw, rm-dd as ImageDisk and extended DSK, rm-qd as raw.
+$TOOL new img_sd.img --format=rm-sd --separate-sides --container=raw --json
+$TOOL new img_dd.imd --format=rm-dd --separate-sides --json
+$TOOL new img_dd.edsk --format=rm-dd --separate-sides --container=edsk --json
+$TOOL new img_qd.img --format=rm-qd --separate-sides --container=raw --json
+$TOOL new img_ss.imd --format=rm-dd --json
+$TOOL put img_dd.imd host/GAME.COM 0: --vol=side0 --json
+$TOOL put img_sd.img host/GAME.COM 0: --vol=side0 --format=rm-sd --json
+$TOOL put img_sd.img host/GAME.COM 2: --vol=side1 --format=rm-sd --json
+$TOOL ls img_sd.img --vol=all --format=rm-sd --json
+$TOOL put img_dd.imd host/GAME.COM 0: --vol=side0 --format=rm-dd --json
+$TOOL put img_dd.imd host/GAME.COM 3: --vol=side1 --format=rm-dd --json
+$TOOL ls img_dd.imd --vol=all --format=rm-dd --json
+$TOOL put img_dd.edsk host/GAME.COM 0: --vol=side0 --format=rm-dd --json
+$TOOL put img_dd.edsk host/GAME.COM 4: --vol=side1 --format=rm-dd --json
+$TOOL put img_qd.img host/GAME.COM 0: --vol=side0 --format=rm-qd --json
+$TOOL put img_qd.img host/GAME.COM 5: --vol=side1 --format=rm-qd --json
+$TOOL ls img_qd.img --vol=all --format=rm-qd --json
+$TOOL info img_dd.imd --format=rm-dd --json
+# a one-sided disc of the same format is still one volume
+$TOOL put img_ss.imd host/GAME.COM 0: --format=rm-dd --json
+$TOOL ls img_ss.imd --vol=all --format=rm-dd --json

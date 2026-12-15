@@ -246,7 +246,9 @@ bool CpmVolume::write(const Path &dir, const QString &name, const QByteArray &da
 
 bool CpmVolume::mkdir(const Path &dir, const QString &name, QString *err) {
     const int maxUser = m_v->format().os == Os::V3 ? 15 : 31;      // as Cpm::Volume::addFile allows
-    if (!dir.isRoot() || userOf(name) < 0 || userOf(name) > maxUser) { *err = QString("CP/M has only user areas 0-%1").arg(maxUser); return false; }
+    // inside a user area: put's destination named as a file (issue #9), or mkdir 0:NAME
+    if (!dir.isRoot()) { *err = "a user area holds files, not folders: the destination is a user area such as 0:, and a file keeps its own name"; return false; }
+    if (userOf(name) < 0 || userOf(name) > maxUser) { *err = QString("CP/M has only user areas 0-%1").arg(maxUser); return false; }
     return true;                         // a user area exists as soon as a file is in it
 }
 

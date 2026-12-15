@@ -540,7 +540,7 @@ QString Candidate::key() const {
     for (int v : f.xlat) sk += QString::number(v) + ",";
     return QString(f.complement ? "inv|" : "") + QString("%1x%2x%3x%4x%5|").arg(raw.seclen).arg(raw.sectrk).arg(raw.heads).arg(raw.t0sectrk).arg(raw.sideBySide) +
            QString("%1|%2|%3|%4|%5|").arg(f.seclen).arg(f.sectrk).arg(f.tracks).arg(f.separateSides ? 9 : f.physHeads == 1 ? 0 : int(f.sides)).arg(f.dataStart) +
-           QString("%1|%2|%3|%4%5").arg(f.blocksize).arg(f.maxdir).arg(f.dirBlocks).arg(sk).arg(f.torch ? "|torch" : "");
+           QString("%1|%2|%3|%4%5|%6").arg(f.blocksize).arg(f.maxdir).arg(f.dirBlocks).arg(sk).arg(f.torch ? "|torch" : "").arg(f.dsm);
 }
 
 Candidate evaluate(const dw::device::Container &img, const Cpm::Format &fIn, bool deep) {

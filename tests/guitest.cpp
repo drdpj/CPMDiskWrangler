@@ -390,6 +390,30 @@ int main(int argc, char **argv) {
         CHECK(D.useFormat(wrong, false) && !D.writable(0), "reading with an unconfirmed format is read-only");
         CHECK(D.useFormat(D.detection().ranked.first(), true) && D.writable(0), "back to the detected format");
         shot(&fd, wd + "/shots/formatdialog.png");
+        // the form's "Last block (DSM)" (issue #8): a reading's dsm fills it, trying the form keeps it, and empty
+        // ("from the tracks") gives the tracks' count again. 40 tracks x 10 x 256, 3 boot tracks, 2K blocks: DSM 45.
+        CHECK(fd.tryDiskdef("diskdef short\n seclen 256\n tracks 40\n sectrk 10\n blocksize 2048\n maxdir 64\n skew 0\n boottrk 3\n dsm 40\nend\n", &err)
+                  && fd.chosen().fmt.dsm == 40, "a hand-made diskdef with dsm 40 is read with 41 blocks");
+        QSpinBox *dsm = nullptr;
+        QPushButton *tryBtn = nullptr;
+        for (QFormLayout *fl : fd.findChildren<QFormLayout *>())
+            for (int r = 0; r < fl->rowCount(); ++r) {
+                QLayoutItem *li = fl->itemAt(r, QFormLayout::LabelRole), *fi = fl->itemAt(r, QFormLayout::FieldRole);
+                auto *lab = li ? qobject_cast<QLabel *>(li->widget()) : nullptr;
+                if (lab && lab->text() == "Last block (DSM)" && fi) dsm = qobject_cast<QSpinBox *>(fi->widget());
+            }
+        for (QPushButton *b : fd.findChildren<QPushButton *>()) if (b->text() == "Try these settings") tryBtn = b;
+        CHECK(dsm && tryBtn, "the hand-made format form has a Last block (DSM) field");
+        if (dsm && tryBtn) {
+            CHECK(dsm->value() == 40, QString("the reading's dsm fills the field (%1)").arg(dsm->value()));
+            shot(&fd, wd + "/shots/formatdialog-dsm.png");
+            tryBtn->click();
+            CHECK(fd.chosen().fmt.dsm == 40, QString("trying the form keeps it (dsm %1)").arg(fd.chosen().fmt.dsm));
+            dsm->setValue(0);
+            CHECK(dsm->text() == "from the tracks", "empty reads \"from the tracks\": " + dsm->text());
+            tryBtn->click();
+            CHECK(fd.chosen().fmt.dsm == 45, QString("empty: the tracks' count (dsm %1)").arg(fd.chosen().fmt.dsm));
+        }
     }
     if (a.size() >= 3) {
         MainWindow T;

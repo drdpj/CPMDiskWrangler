@@ -1,0 +1,31 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "rm-sd",
+            "op": "new",
+            "path": "img_sd.img",
+            "vol": ""
+        }
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_sd.img",
+    "ok": true,
+    "result": {
+        "file": "img_sd.img",
+        "format": "rm-sd",
+        "volumes": [
+            "side0",
+            "side1"
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

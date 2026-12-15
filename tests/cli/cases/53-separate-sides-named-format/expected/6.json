@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "put",
+    "dryRun": false,
+    "error": {
+        "code": 6,
+        "kind": "unsupported",
+        "message": "read-only: the format is not confirmed; use --format=rm-dd",
+        "path": null
+    },
+    "exit": 6,
+    "image": "img_dd.imd",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "side 0",
+    "warnings": [
+    ]
+}

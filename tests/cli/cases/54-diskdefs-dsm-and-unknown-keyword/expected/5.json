@@ -1,0 +1,46 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:FULL.TXT",
+                "kind": "file",
+                "modified": null,
+                "name": "FULL.TXT",
+                "path": [
+                    "user 0",
+                    "FULL.TXT"
+                ],
+                "problem": null,
+                "size": 51200,
+                "sizeExact": false
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+        "host/dsm.diskdefs: diskdef short: line 12: unknown keyword 'bogus' ignored",
+        "host/dsm.diskdefs: diskdef toobig skipped: dsm 58 is past the end of the disc (its data tracks hold blocks 0-57)"
+    ]
+}

@@ -1,0 +1,31 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "rm-dd",
+            "op": "new",
+            "path": "img_dd.imd",
+            "vol": ""
+        }
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_dd.imd",
+    "ok": true,
+    "result": {
+        "file": "img_dd.imd",
+        "format": "rm-dd",
+        "volumes": [
+            "side0",
+            "side1"
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

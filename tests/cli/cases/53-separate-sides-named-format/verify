@@ -1,0 +1,10 @@
+#!/bin/bash
+# every file written to either side reads back exactly
+for v in "img_sd.img rm-sd side0 0" "img_sd.img rm-sd side1 2" "img_dd.imd rm-dd side0 0" "img_dd.imd rm-dd side1 3" \
+         "img_dd.edsk rm-dd side0 0" "img_dd.edsk rm-dd side1 4" "img_qd.img rm-qd side0 0" "img_qd.img rm-qd side1 5"; do
+  set -- $v
+  rm -rf chk && mkdir chk
+  $TOOL -q get "$1" "$4:GAME.COM" chk --format=$2 --vol=$3
+  cmp host/GAME.COM chk/*
+done
+rm -rf chk

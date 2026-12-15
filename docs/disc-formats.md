@@ -148,6 +148,15 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   Checked on `JSWSHOW_SHOWJUMPER.dsk` and `JSWSHOW_JETSETWILLY.dsk` (the latter has a CRC-error sector on the last
   track, so it opens read-only, and a file whose name is eleven spaces: `blankNamedFile` in `detect.cpp` accepts one
   with blocks instead of calling it nonsense).
+- **Fewer blocks than the tracks hold** (`dsm N`, `Format::dsmGiven`; issue #8): RM's MP/M II Winchester volume has DSM
+  2013 where its 252 data tracks hold 2016 4K blocks, and no track count gives 2013. `dsm N` (the DPB's figure, at
+  most what the tracks hold; more and the definition is skipped with the reason; `dsm 0`, which some files have, means from the tracks) replaces the worked-out `dsm`, which
+  free space, allocation, the map and `check` all read; the summary line says "blocks 0-N (dsm N)". cpmtools has no
+  such key: it is an optional extension (as `twosided` and `ptr16` are), and a definition without it works as before. A keyword the parser doesn't know is a warning (`<file>: diskdef NAME: line N: unknown keyword 'K'
+  ignored`), in the text and `--json`; the bundled files give none. Tools > Disc format's form has a "Last block (DSM)"
+  field (0 = "from the tracks"), filled from the reading selected, so a library `dsm` survives a change to another
+  field; it also covers a system with DSM 255 or less on tracks that hold more blocks (one-byte pointers, which the
+  form could not otherwise give). guitest checks it. Console case `54-diskdefs-dsm-and-unknown-keyword`.
 - **National character sets**: names on Danish / Norwegian / Swedish discs use `[ \ ] { | }` for ÆØÅ æøå (German: ÄÖÜ äöü),
   so detection's name check allows `[`, `]` and `|` (`<>,;:=?*` are still refused). The RC Piccolo COMAL discs have
   nine such names (`brøkregning`, `årsløn_1`, ...) that used to count as nonsense entries. Names are shown and
@@ -162,6 +171,10 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   then attaches one `Cpm::Volume` per side (`m_vols[2]`), and every row, `FileRef`, drag payload and import
   carries the side. Drags between the two sides of one window are allowed; drags back onto the same side are not.
   Not yet: generic search for separate sides (only library formats).
+  `cpmdw --format=NAME` for such a format (`twosided yes`) takes detection's separate-sides reading of NAME when
+  there is one and side 1 reads as a disc of that format (`evaluate` > -5, detection's own test), so both sides can be
+  written (issue #10: a new `--separate-sides` disc opened read-only, and naming the format reached only side 0).
+  Console case `53-separate-sides-named-format`.
   **New discs of this kind**: a single-sided definition with `twosided yes` (`rm-sd`, `rm-dd`, `rm-qd`) gets a
   "Double-sided: a separate disc on each side" box in File > New disc image (`cpmdw new --separate-sides`); ticking it
   gives `separateSides` + 2 heads, and `makeBlank` formats both sides (each side its own directory, stamps and label if

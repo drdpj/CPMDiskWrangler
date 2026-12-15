@@ -1,0 +1,70 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_sd.img",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:GAME.COM",
+                "kind": "file",
+                "modified": null,
+                "name": "GAME.COM",
+                "path": [
+                    "user 0",
+                    "GAME.COM"
+                ],
+                "problem": null,
+                "size": 9,
+                "sizeExact": true,
+                "vol": "side0"
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "2:GAME.COM",
+                "kind": "file",
+                "modified": null,
+                "name": "GAME.COM",
+                "path": [
+                    "user 2",
+                    "GAME.COM"
+                ],
+                "problem": null,
+                "size": 9,
+                "sizeExact": true,
+                "vol": "side1"
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "side 0",
+    "warnings": [
+    ]
+}

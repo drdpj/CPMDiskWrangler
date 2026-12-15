@@ -1,0 +1,31 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "rm-dd",
+            "op": "new",
+            "path": "img_dd.edsk",
+            "vol": ""
+        }
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_dd.edsk",
+    "ok": true,
+    "result": {
+        "file": "img_dd.edsk",
+        "format": "rm-dd",
+        "volumes": [
+            "side0",
+            "side1"
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

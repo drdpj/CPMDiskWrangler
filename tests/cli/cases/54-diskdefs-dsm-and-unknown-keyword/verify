@@ -1,0 +1,7 @@
+#!/bin/bash
+# blocks 51-57, which the system never allocates, were not written (still E5)
+python3 -I -c "
+import sys
+b = open('img.img', 'rb').read()
+start = 2 * 26 * 128 + 51 * 1024
+sys.exit(0 if len(b) == 20 * 26 * 128 and b[start:] == b'\xe5' * (len(b) - start) else 'blocks past DSM were written')"

@@ -1,0 +1,27 @@
+# 18 data tracks of 26 x 128 bytes hold 58 1K blocks (DSM 57); this system used 51 (DSM 50), as RM's MP/M II
+# Winchester used 2014 of its 2016 (issue #8)
+diskdef short
+  seclen 128
+  tracks 20
+  sectrk 26
+  blocksize 1024
+  maxdir 32
+  skew 0
+  boottrk 2
+  dsm 50
+  bogus 7
+  os 2.2
+end
+
+# the same with a DSM the tracks don't hold: left out, with the reason
+diskdef toobig
+  seclen 128
+  tracks 20
+  sectrk 26
+  blocksize 1024
+  maxdir 32
+  skew 0
+  boottrk 2
+  dsm 58
+  os 2.2
+end

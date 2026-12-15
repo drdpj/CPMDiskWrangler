@@ -1,0 +1,6 @@
+# put's destination is a user area; a file name there says so (issue #9: it said "CP/M has only user areas 0-31")
+$TOOL new img.img --format=rm-dd --container=raw --json
+$TOOL put img.img host/NOTES.TXT copy.txt --format=rm-dd --json
+$TOOL put img.img host/NOTES.TXT 0:COPY.TXT --format=rm-dd --json
+$TOOL put img.img host/NOTES.TXT 0: --format=rm-dd --json
+$TOOL ls img.img --format=rm-dd --json

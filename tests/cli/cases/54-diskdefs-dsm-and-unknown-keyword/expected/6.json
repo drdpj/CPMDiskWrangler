@@ -1,0 +1,26 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.img",
+    "ok": true,
+    "result": {
+        "errors": [
+        ],
+        "info": [
+        ],
+        "warnings": [
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+        "host/dsm.diskdefs: diskdef short: line 12: unknown keyword 'bogus' ignored",
+        "host/dsm.diskdefs: diskdef toobig skipped: dsm 58 is past the end of the disc (its data tracks hold blocks 0-57)"
+    ]
+}

@@ -179,6 +179,11 @@ FormatDialog::FormatDialog(dw::device::Container *img, const Detect::Result &det
     m_bls = new QComboBox; m_bls->addItems({"1024", "2048", "4096", "8192", "16384"});
     m_maxdir = new QSpinBox; m_maxdir->setRange(16, 8192);
     m_dirblks = new QSpinBox; m_dirblks->setRange(0, 64); m_dirblks->setSpecialValueText("auto");
+    m_dsm = new QSpinBox; m_dsm->setRange(0, 65535); m_dsm->setSpecialValueText("from the tracks");
+    m_dsm->setToolTip("The last block number (DSM in the disc parameter block). Normally worked out from the tracks.\n"
+                      "Set it for a system that used fewer blocks than its tracks hold (Research Machines' MP/M II hard disc: "
+                      "DSM 2013 where the tracks hold 2016 blocks): new files then stay inside the system's blocks.\n"
+                      "It also sets the pointer width: one-byte block numbers up to DSM 255, two-byte above.");
     m_os = new QComboBox; m_os->addItems({"2.2", "3", "p2dos", "zsys"});
     m_ptr16 = new QCheckBox("Two-byte block pointers");
     m_ptr16->setToolTip("A directory entry holds block numbers: normally sixteen one-byte numbers, or eight two-byte numbers "
@@ -222,6 +227,7 @@ FormatDialog::FormatDialog(dw::device::Container *img, const Detect::Result &det
     fl->addRow("Block size", m_bls);
     fl->addRow("Directory entries", m_maxdir);
     fl->addRow("Directory blocks", m_dirblks);
+    fl->addRow("Last block (DSM)", m_dsm);
     fl->addRow("CP/M version", m_os);
     fl->addRow(QString(), m_ptr16);
     fl->addRow(QString(), m_complement);
@@ -335,6 +341,7 @@ void FormatDialog::fillForm(const Cpm::Format &f) {
     m_bls->setCurrentText(QString::number(f.blocksize));
     m_maxdir->setValue(f.maxdir);
     m_dirblks->setValue(f.dirblks);
+    m_dsm->setValue(f.dsmGiven);
     m_os->setCurrentIndex(int(f.os));
     m_ptr16->setChecked(f.ptr16Forced);
     m_complement->setChecked(f.complement);
@@ -366,6 +373,7 @@ bool FormatDialog::formFormat(Cpm::Format *f, QString *err) const {
     x.blocksize = m_bls->currentText().toInt();
     x.maxdir = m_maxdir->value();
     x.dirblks = m_dirblks->value();
+    x.dsmGiven = m_dsm->value();
     x.os = Cpm::Os(m_os->currentIndex());
     x.ptr16Forced = m_ptr16->isChecked();
     x.complement = m_complement->isChecked();

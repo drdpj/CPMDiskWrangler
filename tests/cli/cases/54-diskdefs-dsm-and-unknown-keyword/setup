@@ -1,0 +1,5 @@
+#!/bin/bash
+# a file of 50K fills the 50 data blocks (block 0 is the directory); another 1K doesn't fit
+head -c 51200 /dev/zero | tr '\0' 'A' > host/FULL.TXT
+head -c 1024 /dev/zero | tr '\0' 'B' > host/MORE.TXT
+touch -d '2000-01-01 00:00:00' host/FULL.TXT host/MORE.TXT

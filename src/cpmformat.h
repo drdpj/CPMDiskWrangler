@@ -48,6 +48,10 @@ struct Format {
     int blocksize = 1024;
     int maxdir = 64;
     int dirblks = 0;              // 0 = enough blocks for maxdir entries
+    // "dsm N": the last block number, as in the DPB, when the system used fewer blocks than its data tracks hold (RM's
+    // MP/M II Winchester: DSM 2013 where the tracks hold 2016 blocks; issue #8). 0 = worked out from the tracks.
+    // cpmtools has no such key.
+    int dsmGiven = 0;
     int boottrk = 0;              // reserved tracks before the directory ...
     int bootsec = -1;             // ... or reserved sectors, when >= 0
     int offsetSectors = 0;        // cpmtools "offset": sectors to skip before logical track 0

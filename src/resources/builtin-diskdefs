@@ -7,6 +7,8 @@
 #   secbase N      first sector ID, used when making a new disc (default 1)
 #   ptr16 yes      two-byte block pointers although the disc has fewer than 257 blocks (the Tatung Einstein's DPB says
 #                  DSM 257 on a 40-track disc). Only the pointer width changes; the real block count still limits the disc
+#   dsm N          (optional) the last block number, as in the DPB, when the system used fewer blocks than its data tracks hold
+#                  (RM's MP/M II Winchester: DSM 2013, where the tracks hold 2016 blocks); at most what the tracks hold
 #   datasect N     first sector ID on the data tracks (those after the reserved ones) of a new disc (default: secbase).
 #                  The name and meaning are those of uBee's patched cpmtools (see THIRD-PARTY-NOTICES.md)
 #   imdmode N      ImageDisk mode for a new disc: 0/1/2 = FM 500/300/250 kbps, 3/4/5 = MFM 500/300/250 kbps

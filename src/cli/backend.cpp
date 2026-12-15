@@ -202,7 +202,26 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
         }
         Cpm::Format f = *lib;
         if (!f.derived && !f.derive(&err)) { out.status = OpenOutcome::Failed; out.message = err; return out; }
-        if (c.kind() == dw::device::Kind::Raw) {
+        // A format that also exists with a separate disc on each side (Research Machines'), named for a disc that
+        // detection reads that way with a sensible side 1: the reading is that one, so side 1 stays reachable (issue
+        // #10: a new --separate-sides disc opened read-only, and naming the format read only side 0).
+        Detect::Candidate perSide;
+        if (f.twoSidedOk && f.physHeads == 1) {
+            const Detect::Result d = Detect::detect(c);
+            for (const Detect::Candidate &k : d.ranked) {
+                if (!k.fromLibrary || !k.fmt.separateSides || k.fmt.name != f.name) continue;
+                if (c.kind() == dw::device::Kind::Raw && !c.setRawLayout(k.raw, &err)) break;
+                Cpm::Format s1 = k.fmt;
+                s1.fixedHead = 1;
+                s1.derived = false;
+                if (Detect::evaluate(c, s1, true).score > -5) perSide = k;   // (detection's own test of side 1)
+                break;
+            }
+            if (perSide.fmt.separateSides) f = perSide.fmt;
+        }
+        if (perSide.fmt.separateSides) {
+            // (a raw file keeps the layout detection read it with, set above)
+        } else if (c.kind() == dw::device::Kind::Raw) {
             // track 0 at its own size if the file is that size (as detection reads it), else every track alike
             const dw::device::RawLayout l = Cpm::rawLayoutFor(f, c.rawFileSize());
             if (!c.setRawLayout(l, &err)) { out.status = OpenOutcome::Failed; out.message = QString("--format %1: %2").arg(o.format, err); return out; }

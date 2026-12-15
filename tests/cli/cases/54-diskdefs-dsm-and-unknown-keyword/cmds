@@ -1,0 +1,9 @@
+# dsm N: the last block number, used in place of the one the tracks give; an unknown keyword is a warning (issue #8)
+$TOOL --diskdefs=host/dsm.diskdefs new img.img --format=short --container=raw --json
+$TOOL --diskdefs=host/dsm.diskdefs info img.img --format=short --json
+$TOOL --diskdefs=host/dsm.diskdefs put img.img host/FULL.TXT 0: --format=short --json
+$TOOL --diskdefs=host/dsm.diskdefs put img.img host/MORE.TXT 0: --format=short --json
+$TOOL --diskdefs=host/dsm.diskdefs ls img.img --format=short --json
+$TOOL --diskdefs=host/dsm.diskdefs check img.img --format=short --json
+# a DSM past the end of the disc: the definition is left out, and the error says why
+$TOOL --diskdefs=host/dsm.diskdefs new img_big.img --format=toobig --container=raw --json
