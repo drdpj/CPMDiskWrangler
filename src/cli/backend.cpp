@@ -337,6 +337,7 @@ bool Backend::create(const QString &file, const NewOptions &n, QString *err, int
     }
     const QString tmp = tempBeside(file);
     if (!img.saveAs(tmp, kind, err)) { QFile::remove(tmp); *exit = ExitSave; return false; }
+    img.close();                                // a raw container keeps the file it saved open: Windows can't rename an open file
     QFile::remove(file);
     if (!QFile::rename(tmp, file)) { *err = "cannot write " + file; QFile::remove(tmp); *exit = ExitSave; return false; }
     return true;
