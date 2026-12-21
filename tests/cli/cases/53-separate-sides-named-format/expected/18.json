@@ -73,7 +73,7 @@
             "kind": "imd",
             "name": "ImageDisk (.IMD)",
             "readOnly": false,
-            "size": 4750
+            "size": 5117
         },
         "owner": null,
         "verdict": "open",
