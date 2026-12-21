@@ -1,0 +1,17 @@
+# new and convert take the container from the file name when --container isn't given (issue #11): .img and the other
+# raw names raw, .imd ImageDisk; a .dsk name can be either DSK, so it is refused until --container says which; .td0 is
+# refused (TeleDisk is read only); any other name: new ImageDisk, convert the image's own; --container always wins
+$TOOL new img_a.img --format=ibm-3740 --json
+$TOOL new img_b.IMD --format=ibm-3740 --json
+$TOOL new img_c.dsk --format=ibm-3740 --json
+$TOOL new img_c.dsk --format=ibm-3740 --container=edsk --json
+$TOOL new img_d.td0 --format=ibm-3740 --json
+$TOOL new img_e.bin --format=ibm-3740 --json
+$TOOL new img_f.img --format=ibm-3740 --container=imd --json
+$TOOL new img_g.dsd --format=acorn-z80 --json
+$TOOL convert src.imd img_h.img --format=ibm-3740 --json
+$TOOL convert src.imd img_i.dsk --json
+$TOOL convert src.imd img_i.dsk --container=dsk --json
+$TOOL convert src.imd img_j.td0 --json
+$TOOL convert src.imd img_k.bin --json
+$TOOL convert img_a.img img_l.Imd --format=ibm-3740 --json

@@ -1,0 +1,28 @@
+{
+    "changes": [
+        {
+            "from": "img_a.img",
+            "note": null,
+            "op": "convert",
+            "path": "img_l.Imd",
+            "vol": ""
+        }
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_a.img",
+    "ok": true,
+    "result": {
+        "container": "ImageDisk (.IMD)",
+        "out": "img_l.Imd",
+        "size": 6423
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

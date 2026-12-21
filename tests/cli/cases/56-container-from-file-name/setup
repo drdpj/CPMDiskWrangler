@@ -1,0 +1,3 @@
+#!/bin/bash
+# a disc to convert: ImageDisk, made with its container named
+$TOOL new src.imd --format=ibm-3740 --container=imd --quiet

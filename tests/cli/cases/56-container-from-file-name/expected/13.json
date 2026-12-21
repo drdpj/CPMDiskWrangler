@@ -1,0 +1,28 @@
+{
+    "changes": [
+        {
+            "from": "src.imd",
+            "note": null,
+            "op": "convert",
+            "path": "img_k.bin",
+            "vol": ""
+        }
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "src.imd",
+    "ok": true,
+    "result": {
+        "container": "ImageDisk (.IMD)",
+        "out": "img_k.bin",
+        "size": 6468
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

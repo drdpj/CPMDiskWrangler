@@ -96,9 +96,9 @@ grep -v "^QStandardPaths" "$W/xdrag.log"; grep -q "^ALL OK" "$W/xdrag.log" || { 
 if [ -n "$real" ]; then
   O="$real/Myrcurial_o1next/research"; Z="$real/udo-munk_z80pack/cpmsim/disks/library"
   step "real images: round trip, detection, cpmtools comparison"
-  "$b/fstest/fstest" roundtrip "$O"/*/*.IMD "$O"/roms/OZROM-1E/*.IMD | grep -v "^same" && fail=1
+  "$b/fstest/fstest" roundtrip "$O"/*/*.IMD "$O"/roms/OZROM-1E/*.IMD $(ls "$real"/rm/*.IMD 2>/dev/null) | grep -v "^same" && fail=1
   "$b/detecttest/detecttest" "$O"/*/*.IMD "$O"/roms/OZROM-1E/*.IMD "$O"/copower88/*/*.td0 "$Z"/*.dsk \
-      "$real"/lesbird_H89/disks/*.H8D $(ls "$real"/rm/*.img 2>/dev/null) > "$W/detect.log" 2>&1
+      "$real"/lesbird_H89/disks/*.H8D $(ls "$real"/rm/*.img "$real"/rm/*.IMD 2>/dev/null) > "$W/detect.log" 2>&1
   echo "detection: $(grep -c 'confidence high; writable' "$W/detect.log") known and writable, \
 $(grep -c 'confidence high; read-only' "$W/detect.log") found by search (read-only until confirmed), \
 $(grep -c 'confidence none' "$W/detect.log") not CP/M; $(grep -c 'check: [1-9][0-9]* errors' "$W/detect.log") with check errors; \
@@ -129,6 +129,12 @@ $(grep -c 'verdict: ask' "$W/detect.log") would ask"
     k=rm-qd; [ "$(stat -c %s "$z")" = 363520 ] && k=rm-dd      # 40 cylinders a side, else 80
     rm -rf "$W/rmreal"; python3 -I "$src/tests/verify_rm_sides.py" "$z" "$W/fsds/raw/$k+ds.diskdef" $k "$W/rmreal" | tr '\n' ' ' | grep -q FAIL && { echo FAIL; fail=1; } || echo ok
   done
+  rmimd=$(ls "$real"/rm/*.IMD 2>/dev/null)                  # real two-sided RM ImageDisk files: side 1's IDs say head 0 (issue #11)
+  if [ -n "$rmimd" ]; then
+    python3 -I "$src/tests/rm_ids.py" "$b/cpmdw/cpmdw" "$W/rmids" $rmimd || fail=1
+  else
+    echo "FAIL: no Research Machines ImageDisk files in $real/rm (test-setup.md)"; fail=1
+  fi
   for z in $(ls "$real"/acorn/*.dsd 2>/dev/null); do
     n=$(basename "$z"); rm -rf "$W/az"; mkdir -p "$W/az/py"
     "$b/detecttest/detecttest" -x "$W/az" "$z" > "$W/az.log" 2>&1

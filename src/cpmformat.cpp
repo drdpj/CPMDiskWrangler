@@ -297,6 +297,7 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
         else if (key == "secbase") num(&f.secbase);
         else if (key == "datasect") num(&f.dataId);
         else if (key == "imdmode") num(&f.imdMode);
+        else if (key == "idhead") { num(&f.idHead); if (ok && (f.idHead < 0 || f.idHead > 255)) ok = false; }
         else if (key == "logicalextents") num(&f.logicalExtents);
         else if (key == "offset") offsetText = val;
         else if (key == "track0") {

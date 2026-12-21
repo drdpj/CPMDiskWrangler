@@ -1,0 +1,28 @@
+{
+    "changes": [
+        {
+            "from": "src.imd",
+            "note": null,
+            "op": "convert",
+            "path": "img_h.img",
+            "vol": ""
+        }
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "src.imd",
+    "ok": true,
+    "result": {
+        "container": "raw sector image",
+        "out": "img_h.img",
+        "size": 256256
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

@@ -55,6 +55,22 @@ static QString unconfirmedReason(const Detect::Result &r) {
     return QString("the format is not confirmed; use --diskdefs=%1 --format=%2").arg(origin, c.fmt.name);
 }
 
+// The container a file name asks for, when --container isn't given (issue #11): .imd ImageDisk, .td0 TeleDisk (which
+// can't be written: refused, as --container=td0 is), a raw image's usual names raw. A .dsk name can be either DSK, so it
+// needs --container=dsk or edsk (false, with the words). Any other name: "" (new: ImageDisk; convert: the image's own).
+static bool containerFromName(const QString &file, QString *container, QString *err, int *exit) {
+    const QString ext = QFileInfo(file).suffix().toLower();
+    if (ext == "imd") *container = "imd";
+    else if (ext == "td0") *container = "td0";
+    else if (ext == "img" || ext == "ima" || ext == "raw" || ext == "dsd" || ext == "ssd") *container = "raw";
+    else if (ext == "dsk") {
+        *err = "a .dsk file can be a standard or an extended DSK file: name --container=dsk or --container=edsk";
+        *exit = ExitUsage;
+        return false;
+    } else container->clear();
+    return true;
+}
+
 class Image : public OpenedImage {
 public:
     Cpm::OpenedDisc od;
@@ -114,12 +130,14 @@ public:
     bool convertTo(const QString &out, const ConvertOptions &o, QJsonObject *result, QString *err, int *exit) override {
         using dw::device::Kind;
         if (!o.toSides.isEmpty()) { *err = "a CP/M disc has no side order to change"; *exit = ExitUsage; return false; }
+        QString container = o.container;
+        if (container.isEmpty() && !containerFromName(out, &container, err, exit)) return false;
         Kind to = od.container().kind();
-        if (o.container == "raw") to = Kind::Raw;
-        else if (o.container == "imd") to = Kind::Imd;
-        else if (o.container == "dsk") to = Kind::Dsk;
-        else if (o.container == "edsk") to = Kind::Edsk;
-        else if (o.container == "td0") to = Kind::Td0;
+        if (container == "raw") to = Kind::Raw;
+        else if (container == "imd") to = Kind::Imd;
+        else if (container == "dsk") to = Kind::Dsk;
+        else if (container == "edsk") to = Kind::Edsk;
+        else if (container == "td0") to = Kind::Td0;
         if (to == Kind::Td0) { *err = "TeleDisk files can be read but not written: name --container=raw, imd, dsk or edsk"; *exit = ExitUnsupported; return false; }
         dw::device::Container x = od.container();
         x.discardPending();
@@ -287,20 +305,23 @@ bool Backend::create(const QString &file, const NewOptions &n, QString *err, int
         *exit = ExitUsage;
         return false;
     }
+    QString container = n.container;
+    if (container.isEmpty() && !containerFromName(file, &container, err, exit)) return false;
     Kind kind = Kind::Imd;
     if (lib->rawOnly()) {                       // a hard disc's layout: only a raw image holds it, so that is the default
-        if (!n.container.isEmpty() && n.container != "raw") {
+        if (!container.isEmpty() && container != "raw") {
             *err = QString("%1 has %2 sectors to a track: an ImageDisk or DSK file can't hold it, only a raw image (--container=raw)")
                        .arg(lib->name).arg(lib->sectrk);
             *exit = ExitUsage;
             return false;
         }
         kind = Kind::Raw;
-    } else if (n.container == "raw") kind = Kind::Raw;
-    else if (n.container == "imd" || n.container.isEmpty()) kind = Kind::Imd;
-    else if (n.container == "dsk") kind = Kind::Dsk;
-    else if (n.container == "edsk") kind = Kind::Edsk;
-    else { *err = "--container is raw, imd, dsk or edsk"; *exit = n.container == "td0" ? ExitUnsupported : ExitUsage; return false; }
+    } else if (container == "raw") kind = Kind::Raw;
+    else if (container == "imd" || container.isEmpty()) kind = Kind::Imd;
+    else if (container == "dsk") kind = Kind::Dsk;
+    else if (container == "edsk") kind = Kind::Edsk;
+    else if (container == "td0" && n.container.isEmpty()) { *err = "TeleDisk files can be read but not written: name --container=raw, imd, dsk or edsk"; *exit = ExitUnsupported; return false; }
+    else { *err = "--container is raw, imd, dsk or edsk"; *exit = container == "td0" ? ExitUnsupported : ExitUsage; return false; }
     Cpm::Format f = *lib;
     if (n.separateSides) {
         Cpm::Format g;

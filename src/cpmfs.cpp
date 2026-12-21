@@ -1017,6 +1017,7 @@ static bool shapeBlank(dw::device::Container *img, dw::device::Kind kind, const 
     l.cyls = cyls >= 0 ? cyls : f.cylinders;
     l.firstId = f.secbase >= 0 ? f.secbase : 1;
     l.mode = defaultImdMode(f);
+    l.idHead = f.idHead;                              // head 0 in side 1's IDs too (Research Machines; core v1.11.0)
     if (f.t0sectrk > 0 && kind == dw::device::Kind::Raw && !f.separateSides && !padded) {
         // one side: track 0 stored at its own size, as detection reads such a raw image (core v1.2.0). Two sides of
         // one disc give only cylinder 0 side 0 that shape, which a raw image (every side's cylinder 0 alike) can't hold.
@@ -1106,11 +1107,15 @@ bool makeBlank(dw::device::Container *img, dw::device::Kind kind, const Format &
 // how many cylinders: from an ImageDisk, DSK or TeleDisk file, its own tracks; from a raw file, its bytes cut up as a
 // raw image of the format holds them, track 0 at its own size or padded (*padded says which). False if the disc
 // isn't in the format's shape (a short or long raw file, other tracks): the caller then saves it as it always did.
+// A raw file of a disc on each side with no track 0 of its own (rm-sd) may hold the sides side after side (as a new
+// one is made) or cylinder by cylinder (as Save As from ImageDisk writes it): its tracks are read through the layout it
+// was opened with, which knows which.
 using Tracks = QVector<QVector<QByteArray>>;
 static bool formatTracks(const dw::device::Container &img, const Format &f, Tracks *out, int *cyls, bool *padded) {
     const int heads = qMax(1, f.physHeads);
     QString e;
-    if (img.kind() == dw::device::Kind::Raw) {
+    const bool ownLayout = f.separateSides && f.t0sectrk == 0 && img.rawLayout().valid();
+    if (img.kind() == dw::device::Kind::Raw && !ownLayout) {
         const qint64 size = img.rawFileSize();                       // a raw container's stored bytes are the file
         for (bool pad : {false, true}) {
             const QVector<RawSlot> v = rawSlots(f, f.cylinders, pad);
@@ -1158,7 +1163,8 @@ bool rawTrack0Padded(const dw::device::Container &img, const Format &f) {
 
 // Save As (and cpmdw convert) to any kind; on success img is the new file.
 // - A format that gives track 0 a shape of its own (Research Machines, Osborne 8" double density, Vector Graphic), or
-//   its data tracks sector IDs of their own (Microbee DS80): the disc is cut into its tracks as the format lays them
+//   its data tracks sector IDs of their own (Microbee DS80), or a raw disc whose format records a head of its own in
+//   the IDs (idhead: Research Machines, head 0 on side 1 too): the disc is cut into its tracks as the format lays them
 //   out (formatTracks) and written out as such. To ImageDisk or DSK, laid out as makeBlank lays out a new disc of it,
 //   so a raw disc's track 0 is FM again (a raw file can't say). To raw, track 0 at its own size (as such raw images are
 //   kept) or padded with zeros to a full track (track0; Keep: as the raw file it comes from was, else at its own size);
@@ -1172,7 +1178,9 @@ bool saveDiscAs(dw::device::Container *img, const Format &fIn, const QString &pa
     f.derived = false;
     QString e;
     const bool ownIds = f.dataId >= 0 && f.dataId != (f.secbase >= 0 ? f.secbase : 1);
-    const bool shaped = (f.t0sectrk > 0 || (ownIds && kind != Kind::Raw)) && !f.offsetSectors && !f.complement && f.derive(&e);
+    // a raw file records no sector IDs: to ImageDisk or DSK it gets its format's (idhead: head 0 on side 1 too)
+    const bool ownHead = f.idHead >= 0 && img->kind() == Kind::Raw && kind != Kind::Raw;
+    const bool shaped = (f.t0sectrk > 0 || ((ownIds || ownHead) && kind != Kind::Raw)) && !f.offsetSectors && !f.complement && f.derive(&e);
     Tracks tracks;
     int cyls = 0;
     bool wasPadded = false;

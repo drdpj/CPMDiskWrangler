@@ -2,7 +2,7 @@
 .\" Copyright (C) 2026 Daniel Jameson. GPL v3 or later.
 .\" Checked against the program by core/ci/check-manpage.sh (tests/run_all.sh): every command has a .SS of its own,
 .\" and every option the program takes, and only those, is named here.
-.TH CPMDW 1 2026-12-07 "CP/M Disk Wrangler" "User Commands"
+.TH CPMDW 1 2026-12-21 "CP/M Disk Wrangler" "User Commands"
 .\" left-aligned (no stretched spaces), one space after a full stop, no hyphenation
 .ds AD l
 .ad l
@@ -390,13 +390,33 @@ each one's description, layout and whether it exists double-sided).
 .TP
 .BI \-\-container= KIND
 .B raw
-(the default),
+(a raw sector image),
 .B imd
 (ImageDisk),
 .B dsk
 (the standard CPCEMU DSK, which older emulators read) or
 .B edsk
 (extended DSK).
+Without it, the file's name says:
+.BR .img ,
+.BR .ima ,
+.BR .raw ,
+.B .dsd
+and
+.B .ssd
+are raw,
+.B .imd
+is ImageDisk, and any other name is ImageDisk too.
+A
+.B .dsk
+name can be either DSK, so it needs
+.B \-\-container=dsk
+or
+.BR edsk ;
+a
+.B .td0
+name is refused (TeleDisk files are read, not written).
+A hard disc's layout is raw only.
 An ImageDisk file records each track's density as the real disc has it: single-density formats are FM, a
 double-density disc's single-density track 0 is FM.
 .TP
@@ -413,6 +433,7 @@ A double-sided disc with a separate CP/M disc on each side, as Research Machines
 .BR rm\-dd ,
 .BR rm\-qd ).
 A raw file holds all of side 0, then all of side 1.
+Side 1's sectors record head 0 in their IDs, as Research Machines' disc controller and FORMAT write them.
 .TP
 .BI \-\-track0= own | padded
 For a raw file of a format whose track 0 is smaller than the other tracks (a single-density track 0): keep it at its
@@ -440,6 +461,13 @@ or
 to
 .I out
 or over the image.
+Without
+.BR \-\-container ,
+the name of
+.I out
+says, as for
+.BR new ;
+any other name keeps the image's own container.
 A raw disc saved as ImageDisk or DSK gets the tracks a new disc of its format has (a single-density track 0 back,
 say).
 TeleDisk files can't be written, so convert one to change it.

@@ -12,6 +12,8 @@
 #   datasect N     first sector ID on the data tracks (those after the reserved ones) of a new disc (default: secbase).
 #                  The name and meaning are those of uBee's patched cpmtools (see THIRD-PARTY-NOTICES.md)
 #   imdmode N      ImageDisk mode for a new disc: 0/1/2 = FM 500/300/250 kbps, 3/4/5 = MFM 500/300/250 kbps
+#   idhead N       the head number recorded in every sector ID of a new disc, on both sides (default: the physical
+#                  head). Research Machines' IDC and FORMAT write 0 on side 1 too (issue #11)
 #   desc "text"    description shown in menus
 #   source "text"  where the definition comes from and how far it has been checked
 #   twosided yes   a single-sided definition that also exists as a two-sided disc with a separate filesystem on each side
@@ -446,6 +448,7 @@ diskdef rm-sd
   boottrk 3
   twosided yes
   imdmode 2
+  idhead 0
   os 2.2
 end
 
@@ -463,6 +466,7 @@ diskdef rm-dd
   track0 16 128 fm
   twosided yes
   imdmode 5
+  idhead 0
   os 2.2
 end
 
@@ -480,5 +484,6 @@ diskdef rm-qd
   track0 16 128 fm
   twosided yes
   imdmode 5
+  idhead 0
   os 2.2
 end

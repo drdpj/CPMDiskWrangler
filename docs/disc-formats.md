@@ -77,6 +77,16 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   density (the extended format's data-rate and encoding bytes are written 0, "unknown"). Tests: `fstest` checks every
   track's mode against a table written from the machines (`expectedImdMode`), and the console case
   `44-single-density-imd-fm` reads the mode bytes of `cpmdw new` images with `tests/imd_modes.py`.
+- **The head in the sector IDs** (issue #11, 21 Dec 2026, core v1.11.0): a new disc's sectors record the physical
+  head, except where a definition's `idhead N` says otherwise (`RawLayout::idHead`, opt-in in the core). Research
+  Machines' disc controller (the IDC, the 480Z's MD1 unit) and FORMAT write head 0 in the IDs on *both* sides: every
+  two-sided RM ImageDisk file the owner has (26 at first, about 90 380Z and 480Z discs on a later count) stores side 1
+  with the head byte 0x41 and a head map of zeros. So `rm-sd`, `rm-dd` and `rm-qd` have `idhead 0`, and their new
+  discs, and raw images of them saved as ImageDisk or DSK, are laid out the same way (before, side 1 had H = 1 and no
+  head map). An ImageDisk or DSK file keeps the IDs it has. Checked by `fstest` (`expectedIdHead`) and, against five
+  real discs in `testdata/real/rm`, by `tests/rm_ids.py`: the same tracks, sizes and IDs as the discs RM's FORMAT
+  made (`480ZDSDD`, `480ZDSQD`). Not copied from them: the data rate. Both real `rm-qd` discs were read at 300 kbps
+  (modes 1 and 4: a 360 rpm drive), and a new one is written at 250 kbps (`imdmode 5`).
 - **256 or more sectors to a track** (a hard disc's layout, CPMDiskWrangler issue #7, core v1.6.1): a definition may
   have up to 65,535 sectors to a track (cpmtools' own diskdefs have `nc200cf`, 256, and `z80pack-hdb`, 16,384; before,
   anything over 255 was skipped without a word). Only a raw image holds one: ImageDisk and DSK give a track's sector

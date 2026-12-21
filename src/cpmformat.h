@@ -63,6 +63,10 @@ struct Format {
                                   // "datasect": Microbee DS80 numbers its data tracks from 21, its reserved ones from 1
     bool complement = false;      // the sectors are stored with every bit inverted (some Sharp formats: libdsk "complement"); empty sectors read 1A, not E5
     int imdMode = -1;             // ImageDisk mode for a new disc (-1: from fm/datarate or the geometry)
+    // "idhead N": the head number recorded in every sector ID of a new disc, on both sides (-1: the physical head).
+    // Research Machines' IDC and FORMAT write head 0 on side 1 too, so every real two-sided RM disc has H = 0 there
+    // (issue #11). cpmtools has no such key; it changes no layout.
+    int idHead = -1;
     bool fm = false;              // single density (cpmtools "fm yes")
     QString datarate;             // cpmtools "datarate" (SD, DD, HD, ED)
     int logicalExtents = 0;       // cpmtools "logicalextents" (rarely needed)
@@ -122,7 +126,7 @@ struct Format {
 };
 
 // Parses diskdefs text (cpmtools syntax, case-insensitive keys, '#' comments, plus this program's extras:
-// heads, secbase, desc, source, imdmode). Bad definitions are skipped with a message in *warnings.
+// heads, secbase, desc, source, imdmode, idhead, ...). Bad definitions are skipped with a message in *warnings.
 QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStringList *warnings);
 QStringList withdrawnFormats();   // cpmtools definitions the built-in file withdraws (lower case)
 

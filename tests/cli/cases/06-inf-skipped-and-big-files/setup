@@ -1,2 +1,2 @@
 #!/bin/bash
-$TOOL new img.img --format=ibm-3740 --quiet
+$TOOL new img.img --container=imd --format=ibm-3740 --quiet

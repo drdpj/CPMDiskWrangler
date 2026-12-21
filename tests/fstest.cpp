@@ -91,6 +91,14 @@ static int expectedImdMode(const QString &name) {
     return m.value(name, -1);
 }
 
+// The head number every sector ID of a new disc must hold, written down from the machines' discs: Research Machines'
+// IDC and FORMAT record head 0 on side 1 too (every one of the owner's two-sided RM discs has it; issue #11). Every
+// other format: the physical head (-1).
+static int expectedIdHead(const QString &name) {
+    static const QHash<QString, int> m = {{"rm-sd", 0}, {"rm-dd", 0}, {"rm-qd", 0}};
+    return m.value(name, -1);
+}
+
 static dw::device::Kind kindOf(const QString &k) {
     if (k == "imd") return dw::device::Kind::Imd;
     if (k == "edsk") return dw::device::Kind::Edsk;
@@ -163,6 +171,23 @@ static int formatTest(const QString &outdir, const QString &fname, const QString
             }
         CHECK(tracks > 0 && wrong == 0, QString("ImageDisk mode %1 expected on every track: %2 of %3 differ (first %4)").arg(want).arg(wrong).arg(tracks).arg(first));
         if (!wrong) printf("  ImageDisk mode %d on all %d tracks%s\n", want, tracks, want <= 2 ? " (FM)" : " (MFM)");
+    }
+    if (kind != dw::device::Kind::Raw) {                                   // the head in the sector IDs (a raw file records none)
+        const int fixed = expectedIdHead(lf->name);
+        int secs = 0, wrong = 0;
+        QString first;
+        for (int h = 0; h < qMax(1, f.physHeads); ++h)
+            for (int c = 0; c < f.cylinders; ++c) {
+                const dw::device::Track *t = im2.track(c, h);
+                if (!t) continue;
+                for (const dw::device::Sector &s : t->secs) {
+                    ++secs;
+                    const int want = fixed >= 0 ? fixed : h;
+                    if (s.h != want && !wrong++) first = QString("cylinder %1 head %2 sector %3: H = %4, expected %5").arg(c).arg(h).arg(s.r).arg(s.h).arg(want);
+                }
+            }
+        CHECK(secs > 0 && wrong == 0, QString("the head in every sector ID: %1 of %2 differ (first %3)").arg(wrong).arg(secs).arg(first));
+        if (!wrong && f.physHeads > 1) printf("  H = %s in the sector IDs of both sides\n", fixed >= 0 ? qPrintable(QString::number(fixed) + " (as the machine writes it)") : "the physical head");
     }
     if (f.dataId >= 0 && kind != dw::device::Kind::Raw) {                // reserved tracks numbered from secbase, data tracks from datasect
         const int heads = qMax(1, f.physHeads);

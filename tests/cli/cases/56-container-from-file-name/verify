@@ -1,0 +1,14 @@
+# the containers by their first bytes: raw (E5), ImageDisk ("IMD "), extended / standard DSK; nothing where refused
+[ "$(head -c 4 img_a.img | od -An -tx1 | tr -d ' ')" = e5e5e5e5 ]
+[ "$(head -c 4 img_b.IMD)" = "IMD " ]
+head -c 8 img_c.dsk | grep -q '^EXTENDED'
+[ ! -e img_d.td0 ]
+[ "$(head -c 4 img_e.bin)" = "IMD " ]
+[ "$(head -c 4 img_f.img)" = "IMD " ]
+[ "$(stat -c %s img_g.dsd)" = 409600 ]                # raw: 80 cylinders x 2 sides x 10 x 256
+[ "$(stat -c %s img_h.img)" = 256256 ]
+head -c 8 img_i.dsk | grep -q '^MV - CPC'
+[ ! -e img_j.td0 ]
+[ "$(head -c 4 img_k.bin)" = "IMD " ]
+[ "$(head -c 4 img_l.Imd)" = "IMD " ]
+[ -z "$(ls -A | grep '^\.dw')" ]

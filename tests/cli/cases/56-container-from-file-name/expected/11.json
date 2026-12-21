@@ -1,0 +1,28 @@
+{
+    "changes": [
+        {
+            "from": "src.imd",
+            "note": "dsk",
+            "op": "convert",
+            "path": "img_i.dsk",
+            "vol": ""
+        }
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "src.imd",
+    "ok": true,
+    "result": {
+        "container": "standard DSK image",
+        "out": "img_i.dsk",
+        "size": 276224
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}
