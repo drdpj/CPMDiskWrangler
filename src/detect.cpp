@@ -825,10 +825,10 @@ static QVector<RawLayout> rawLayouts(qint64 size) {
 
 // ------------------------------------------------------------- detection, stage 2: the known formats
 
-// Reads a raw image with this layout, its sector IDs from 1.
-static bool useLayout(dw::device::Container &img, RawLayout l) {
+// Reads a raw image with this layout, its sector IDs from firstId.
+static bool useLayout(dw::device::Container &img, RawLayout l, int firstId = 1) {
     QString e;
-    l.firstId = 1;
+    l.firstId = firstId;
     return img.setRawLayout(l, &e);
 }
 
@@ -1060,6 +1060,132 @@ static void addBestFound(const Attempt &a, const QVector<Candidate> &found, QVec
     }
 }
 
+// ------------------------------------------------------------- detection, stage 4: ranking, one reading per layout
+
+// A reading of a disc whose track 0 has a shape of its own records that shape in its format, as the library's
+// track0 formats do (Tools > Disc format's form shows it; Save As gives it back): a raw layout's short track 0 (FM,
+// as such tracks are - a raw file can't say), or an ImageDisk or DSK file's own track 0 (its sectors all one size).
+// Any reading, a library format's too: amp1's layout read with a single-density track 0 is that disc's. Only when
+// track 0 lies in the boot area, where the filesystem never reads.
+static void recordOwnTrack0(const dw::device::Container &img, Candidate *c) {
+    Cpm::Format &f = c->fmt;
+    if (f.torch || f.t0sectrk > 0 || f.offsetSectors || f.separateSides || f.boottrk < 1) return;
+    int n = 0, len = 0;
+    bool fm = true;
+    if (img.kind() == dw::device::Kind::Raw) {
+        n = c->raw.t0sectrk;
+        len = c->raw.t0seclen;
+    } else if (const dw::device::Track *t0 = img.track(0, 0)) {
+        const dw::device::Shape sh = img.shape();
+        bool oneSize = !t0->secs.isEmpty();
+        for (const auto &x : t0->secs) oneSize = oneSize && x.size == t0->secs[0].size;
+        if (oneSize && (t0->secs.size() != sh.sectrk || t0->secs[0].size != sh.seclen)) {
+            n = t0->secs.size();
+            len = t0->secs[0].size;
+            fm = t0->mode >= 0 && t0->mode <= 2;
+        }
+    }
+    if (n <= 0) return;
+    Cpm::Format g = f;
+    g.t0sectrk = n;
+    g.t0seclen = len;
+    g.t0fm = fm;
+    g.derived = false;
+    QString e;
+    if (g.derive(&e)) f = g;
+}
+
+namespace {
+// The readings dropEmptyButUsed took out.
+struct Dropped {
+    int count = 0;
+    RawLayout layout;            // the best one's, to describe the disc if nothing is left
+};
+} // namespace
+
+// Takes out the empty readings of a disc that holds data: not this format (see emptyButUsed). A raw image is left
+// with the last layout looked at.
+static Dropped dropEmptyButUsed(dw::device::Container &img, QVector<Candidate> *all) {
+    const bool raw = img.kind() == dw::device::Kind::Raw;
+    auto usedButEmpty = [&](const Candidate &c) {
+        if (c.files != 0 || c.remembered || c.score < -1e8 || c.fmt.torch) return false;   // Torch: its map says
+        if (raw && !img.rawLayout().sameShape(c.raw) && !useLayout(img, c.raw)) return false;
+        return emptyButUsed(img, c.fmt);
+    };
+    Dropped dropped;
+    double bestScore = -1e9;
+    QVector<Candidate> kept;
+    for (const Candidate &c : std::as_const(*all)) {
+        if (!usedButEmpty(c)) { kept.append(c); continue; }
+        if (c.score > bestScore) { bestScore = c.score; dropped.layout = c.raw; }
+        ++dropped.count;
+    }
+    *all = kept;
+    return dropped;
+}
+
+// What tells apart readings that the directory and files score alike.
+static void adjustScore(const dw::device::Container &img, Candidate *c) {
+    if (img.kind() == dw::device::Kind::Raw) {
+        if (!c->fromLibrary) c->score += plausibleGeometry(c->raw);      // only breaks ties between readings that are the same bytes
+        if (c->raw.bytes() > img.rawFileSize()) {
+            c->score -= 3;
+            c->evidence << QString("needs the image to be %1 bytes; it is %2 (padded)").arg(c->raw.bytes()).arg(img.rawFileSize());
+        }
+    } else {
+        QString note;
+        const double pen = oddTrackPenalty(img, c->fmt, &note);
+        if (pen > 0) { c->score -= pen; c->evidence << note; }
+    }
+    if (c->fromLibrary) {
+        QStringList same;
+        for (const Cpm::Format &l : Cpm::library())
+            if (l.name != c->fmt.name && l.sameLayout(c->fmt)) same << l.name;
+        if (!same.isEmpty()) c->evidence << "the same layout is also defined as " + same.join(", ");
+    }
+}
+
+static bool ranksBefore(const Candidate &a, const Candidate &b) {
+    if (a.score != b.score) return a.score > b.score;
+    if (a.fromLibrary != b.fromLibrary) return a.fromLibrary;
+    if (a.fmt.desc.isEmpty() != b.fmt.desc.isEmpty()) return !a.fmt.desc.isEmpty();
+    return a.fmt.maxdir < b.fmt.maxdir;
+}
+
+static QString layoutInWords(const RawLayout &l) {
+    return QString("%1 x %2, %3 cylinder%4, %5").arg(l.sectrk).arg(l.seclen).arg(l.cyls)
+        .arg(l.cyls == 1 ? "" : "s", l.heads == 2 ? "two sides" : "one side");
+}
+
+// The best readings, at most keep, one per layout.
+static QVector<Candidate> rankReadings(QVector<Candidate> all, bool raw, int keep) {
+    std::stable_sort(all.begin(), all.end(), ranksBefore);
+    QVector<Candidate> ranked;
+    QSet<QString> seen;
+    QHash<QString, int> sigRow;
+    QHash<QString, QStringList> alsoReads;
+    for (const Candidate &c : std::as_const(all)) {
+        // a reading whose "directory" is mostly nonsense is no reading at all
+        if (c.badEntries > 0 && c.badEntries * 2 >= c.fileEntries) continue;
+        if (c.score < -5) continue;
+        const QString k = c.key();
+        if (seen.contains(k)) continue;
+        seen.insert(k);
+        // the same bytes described another way (16 x 256 on two sides, 32 x 128 on one ...): one row, the others in its notes
+        const QString sig = raw ? readingSignature(c) : QString();
+        if (!sig.isEmpty() && sigRow.contains(sig)) {
+            alsoReads[sig] << layoutInWords(c.raw);
+            continue;
+        }
+        if (!sig.isEmpty()) sigRow[sig] = ranked.size();
+        ranked.append(c);
+        if (ranked.size() >= keep) break;
+    }
+    for (auto it = alsoReads.constBegin(); it != alsoReads.constEnd(); ++it)
+        ranked[sigRow[it.key()]].evidence << "the same bytes also read as: " + it.value().join("; ") + " - a raw file can't say which";
+    return ranked;
+}
+
 Result detect(dw::device::Container &img, const QString &remembered, int keep) {
     Result res;
     QVector<Candidate> all;
@@ -1096,116 +1222,19 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
         addBestFound(a, searchLayouts(a, raw ? img.rawLayout() : RawLayout()), &all);
     }
 
-    // ----- rank, one per layout
-    int emptyButUsedCount = 0;
-    const dw::device::RawLayout lastLayout = raw ? img.rawLayout() : dw::device::RawLayout();
-    for (Candidate &c : all) c.raw = raw && !c.raw.valid() ? lastLayout : c.raw;
-    // A reading of a disc whose track 0 has a shape of its own records that shape in its format, as the library's
-    // track0 formats do (Tools > Disc format's form shows it; Save As gives it back): a raw layout's short track 0 (FM,
-    // as such tracks are - a raw file can't say), or an ImageDisk or DSK file's own track 0 (its sectors all one size).
-    // Any reading, a library format's too: amp1's layout read with a single-density track 0 is that disc's. Only when
-    // track 0 lies in the boot area, where the filesystem never reads.
+    const RawLayout lastLayout = raw ? img.rawLayout() : RawLayout();
     for (Candidate &c : all) {
-        Cpm::Format &f = c.fmt;
-        if (f.torch || f.t0sectrk > 0 || f.offsetSectors || f.separateSides || f.boottrk < 1) continue;
-        int n = 0, len = 0;
-        bool fm = true;
-        if (raw) {
-            n = c.raw.t0sectrk;
-            len = c.raw.t0seclen;
-        } else if (const dw::device::Track *t0 = img.track(0, 0)) {
-            const dw::device::Shape sh = img.shape();
-            bool oneSize = !t0->secs.isEmpty();
-            for (const auto &x : t0->secs) oneSize = oneSize && x.size == t0->secs[0].size;
-            if (oneSize && (t0->secs.size() != sh.sectrk || t0->secs[0].size != sh.seclen)) {
-                n = t0->secs.size();
-                len = t0->secs[0].size;
-                fm = t0->mode >= 0 && t0->mode <= 2;
-            }
-        }
-        if (n <= 0) continue;
-        Cpm::Format g = f;
-        g.t0sectrk = n;
-        g.t0seclen = len;
-        g.t0fm = fm;
-        g.derived = false;
-        QString e;
-        if (g.derive(&e)) f = g;
+        if (raw && !c.raw.valid()) c.raw = lastLayout;
+        recordOwnTrack0(img, &c);
     }
-    // an empty reading of a disc that holds data: not this format (see emptyButUsed)
-    auto usedButEmpty = [&](const Candidate &c) {
-        if (c.files != 0 || c.remembered || c.score < -1e8 || c.fmt.torch) return false;   // Torch: its map says
-        if (raw && !img.rawLayout().sameShape(c.raw)) {
-            QString e;
-            dw::device::RawLayout l = c.raw;
-            l.firstId = 1;
-            if (!img.setRawLayout(l, &e)) return false;
-        }
-        return emptyButUsed(img, c.fmt);
-    };
-    dw::device::RawLayout droppedLayout;       // the best dropped reading's, to describe the disc if nothing is left
-    double droppedScore = -1e9;
-    for (Candidate &c : all) {
-        if (usedButEmpty(c)) {
-            if (c.score > droppedScore) { droppedScore = c.score; droppedLayout = c.raw; }
-            c.score = -1e9;          // dropped below
-            ++emptyButUsedCount;
-            continue;
-        }
-        if (raw && !c.fromLibrary) c.score += plausibleGeometry(c.raw);      // only breaks ties between readings that are the same bytes
-        if (!raw) {
-            QString note;
-            const double pen = oddTrackPenalty(img, c.fmt, &note);
-            if (pen > 0) { c.score -= pen; c.evidence << note; }
-        }
-        if (raw && c.raw.bytes() > img.rawFileSize()) {
-            c.score -= 3;
-            c.evidence << QString("needs the image to be %1 bytes; it is %2 (padded)").arg(c.raw.bytes()).arg(img.rawFileSize());
-        }
-        if (c.fromLibrary) {
-            QStringList same;
-            for (const Cpm::Format &l : Cpm::library())
-                if (l.name != c.fmt.name && l.sameLayout(c.fmt)) same << l.name;
-            if (!same.isEmpty()) c.evidence << "the same layout is also defined as " + same.join(", ");
-        }
-    }
-    if (raw && !img.rawLayout().sameShape(lastLayout)) {
-        QString e;
-        img.setRawLayout(lastLayout, &e);
-    }
-    std::stable_sort(all.begin(), all.end(), [](const Candidate &a, const Candidate &b) {
-        if (a.score != b.score) return a.score > b.score;
-        if (a.fromLibrary != b.fromLibrary) return a.fromLibrary;
-        if (a.fmt.desc.isEmpty() != b.fmt.desc.isEmpty()) return !a.fmt.desc.isEmpty();
-        return a.fmt.maxdir < b.fmt.maxdir;
-    });
-    QSet<QString> seen;
-    QHash<QString, int> sigRow;
-    QHash<QString, QStringList> alsoReads;
-    for (const Candidate &c : all) {
-        // a reading whose "directory" is mostly nonsense is no reading at all
-        if (c.badEntries > 0 && c.badEntries * 2 >= c.fileEntries) continue;
-        if (c.score < -5) continue;
-        QString k = c.key();
-        if (seen.contains(k)) continue;
-        seen.insert(k);
-        // the same bytes described another way (16 x 256 on two sides, 32 x 128 on one ...): one row, the others in its notes
-        const QString sig = raw ? readingSignature(c) : QString();
-        if (!sig.isEmpty() && sigRow.contains(sig)) {
-            alsoReads[sig] << QString("%1 x %2, %3 cylinder%4, %5").arg(c.raw.sectrk).arg(c.raw.seclen).arg(c.raw.cyls)
-                                  .arg(c.raw.cyls == 1 ? "" : "s").arg(c.raw.heads == 2 ? "two sides" : "one side");
-            continue;
-        }
-        if (!sig.isEmpty()) sigRow[sig] = res.ranked.size();
-        res.ranked.append(c);
-        if (res.ranked.size() >= keep) break;
-    }
-    for (auto it = alsoReads.constBegin(); it != alsoReads.constEnd(); ++it)
-        res.ranked[sigRow[it.key()]].evidence << "the same bytes also read as: " + it.value().join("; ") + " - a raw file can't say which";
+    const Dropped dropped = dropEmptyButUsed(img, &all);
+    if (raw && !img.rawLayout().sameShape(lastLayout)) useLayout(img, lastLayout, lastLayout.firstId);
+    for (Candidate &c : all) adjustScore(img, &c);
+    res.ranked = rankReadings(all, raw, keep);
     // physical description
-    if (raw && (!res.ranked.isEmpty() || droppedLayout.valid())) {
-        QString e;
-        img.setRawLayout(res.ranked.isEmpty() ? droppedLayout : res.ranked.first().raw, &e);
+    if (raw && (!res.ranked.isEmpty() || dropped.layout.valid())) {
+        const RawLayout l = res.ranked.isEmpty() ? dropped.layout : res.ranked.first().raw;
+        useLayout(img, l, l.firstId);
     }
     dw::device::Shape sh = img.shape();
     res.physical = QString("%1: %2 cylinder%3, %4 side%5, %6 x %7-byte sectors per track")
@@ -1225,7 +1254,7 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
         res.confidence = "none";
         if (!foreign.isEmpty())
             res.why = foreignWhy;
-        else if (emptyButUsedCount)
+        else if (dropped.count)
             res.why = "No CP/M files were found: the layouts that fit read an empty directory, but the disc holds data "
                       "no directory entry accounts for, so it is probably not a CP/M disc (or its directory has been "
                       "wiped).";
