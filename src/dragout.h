@@ -18,8 +18,7 @@
 // dragout.h - dragging files out of a disc to the host or to another program, and the "retro-files" drag format
 // (docs/retro-files-format.md, shared with Acorn Disk Wrangler) in both directions. The format itself - the document,
 // the path checks, the drag data - is DiskWranglerCore's (diskwrangler/xfer, diskwrangler/ui/dragoutmime.h); this
-// file turns holds what is CP/M's: the "cpm"
-// attributes, a folder per user, the ^Z padding trim and the host names of CP/M files.
+// file holds what is CP/M's: the drag folders and how a drag is written out (dragSpec).
 #pragma once
 
 #include <QByteArray>
@@ -39,8 +38,6 @@ namespace RetroFiles {
 extern const char *const MimeType;          // "application/x-retro-files+json"
 extern const char *const Generator;         // "CP/M Disk Wrangler"
 
-// The CP/M ^Z (0x1A) padding after the end of a text file: everything from the first ^Z in the last record on,
-// if the rest of the record is ^Z too. Returns the data unchanged if it doesn't look like padded text.
 // trimCpmText (the ^Z padding trim) and CpmPolicy are in hostpolicy.h.
 
 // This program's drag folders (the core's, for the program id: <temp>/cpmdiskwrangler-drag-...; the window kit

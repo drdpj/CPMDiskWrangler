@@ -19,12 +19,9 @@
 
 #include "hostpolicy.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
-#include <QFileInfo>
 #include <QJsonObject>
-#include <QMap>
 #include <diskwrangler/xfer/hostname.h>
 #include <diskwrangler/xfer/retrofiles.h>
 
