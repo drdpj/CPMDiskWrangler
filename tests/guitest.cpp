@@ -22,6 +22,7 @@
 // out of this program) for interop_adw to read, and screenshots in <workdir>/shots.
 #include <QApplication>
 #include <QClipboard>
+#include <QFileDialog>
 #include <QFileInfo>
 #include <QMenuBar>
 #include <QTest>
@@ -36,6 +37,7 @@
 #include <QListWidget>
 #include <QScrollBar>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSpinBox>
 #include <QFile>
@@ -45,6 +47,7 @@
 #include <QMimeData>
 #include <QScreen>
 #include <QMessageBox>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QUrl>
 #include <cstdio>
@@ -116,6 +119,16 @@ static void shot(QWidget *w, const QString &path) {
     w->resize(w->inherits("QDialog") ? 1120 : 1000, 640);
     pump();
     w->grab().save(path);
+}
+
+// Answers the next folder question with dir.
+static void chooseFolder(const QString &dir) {
+    QTimer::singleShot(50, qApp, [dir] {
+        auto *f = qobject_cast<QFileDialog *>(QApplication::activeModalWidget());
+        if (!f) return;
+        f->findChild<QLineEdit *>("fileNameEdit")->setText(dir);
+        QMetaObject::invokeMethod(f, "accept");
+    });
 }
 
 int main(int argc, char **argv) {
@@ -745,8 +758,17 @@ int main(int argc, char **argv) {
             shot(&U, wd + "/shots/undelete_rows.png");
             if (!rows.isEmpty()) {
                 choose(U, rows[0]);
-                CHECK(und->isEnabled() && !U.action(Act::Delete)->isEnabled() && !U.action(Act::Extract)->isEnabled(),
-                      "chosen: Undelete enabled; Delete and Extract not (it is no file)");
+                CHECK(und->isEnabled() && !U.action(Act::Delete)->isEnabled() && U.action(Act::Extract)->isEnabled(),
+                      "chosen: Undelete and Extract enabled; Delete not (it is no file)");
+                QTemporaryDir td;            // Extract: that file alone, the disc unchanged (deliberate change 25)
+                chooseFolder(td.path());
+                U.action(Act::Extract)->trigger();
+                pump();
+                const QStringList got = QDir(td.path()).entryList(QDir::Files);
+                QFile f(td.path() + "/game.com");
+                CHECK(got == QStringList("game.com") && f.open(QIODevice::ReadOnly) && f.readAll() == game &&
+                          !U.document()->dirty() && V(U).indexOf(0, "GAME.COM") < 0,
+                      "Extract: the deleted file and no other, its bytes: " + got.join(","));
                 und->trigger();          // autoAnswer: the dialog's offer, user 0
                 pump();
                 CHECK(V(U).indexOf(0, "GAME.COM") >= 0 && fileData(V(U), 0, "GAME.COM").left(game.size()) == game && V(U).check().ok() &&
