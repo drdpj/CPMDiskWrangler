@@ -64,6 +64,7 @@ changing `mainwindow*`, a dialog, imports, names or a GUI test.
   one name `... (2)`), converts the typed name through `parsePath`, checks the user range and asks for the user only
   where it was lost. Every deleted file is listed under the disc's root (a Torch user area may have no file left);
   `MainWindow::decorateDeletedRow` gives the row `RowDeleted` and its name with the user, and drags skip it.
+  Extract takes one chosen by itself (`extractOneDeleted`, core v1.14.0: undeleted in memory, read, put back).
   `Cpm::Volume`: deleted extents grouped by name as the map groups them; a name whose extents repeat a number is
   several files only when each is a lone first extent, else "can't be told"; restorable when the extents run from
   the first without a gap and every block they name is in the data area, free, and named by no other deleted file

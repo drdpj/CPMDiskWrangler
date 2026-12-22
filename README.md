@@ -105,7 +105,8 @@ status bar says why.
   deleted file's user number, so you say which user it goes to (0 unless you change it); a Torch CP/N file keeps
   its own. A file is restored only while all of its space is still free: if something has used any of it since, the
   row says which blocks are gone and nothing is changed. Like any other change, it is made when you save (Revert
-  takes it back).
+  takes it back). To look at a deleted file first, choose it by itself and use **Extract**: it is copied out, and the
+  disc isn't changed.
 * **File > New disc image** makes a disc in any format in the library, as ImageDisk, extended or standard DSK, or
   raw, optionally with CP/M 3 time stamps and a label. Tick *Double-sided* for a Research Machines disc with a
   separate filesystem on each side (single, double or quad density; `cpmdw new --separate-sides`). A single-density
