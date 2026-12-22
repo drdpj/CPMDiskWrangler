@@ -31,7 +31,7 @@
 int main(int argc, char *argv[]) {
     dw::ui::beforeApplication("cpmdiskwrangler");
     QApplication app(argc, argv);
-    dw::ui::setUpApplication("cpmdiskwrangler", APP_VERSION, appIcon());
+    dw::ui::setUpApplication("cpmdiskwrangler", APP_VERSION, dw::ui::drawnIcon(floppyIconImage));
     QStringList warnings;
     Cpm::setExtraDiskdefFiles(AppSettings().value("diskdefFiles").toStringList(), &warnings);
     return dw::ui::runWindows<MainWindow>(app, argc, argv);

@@ -18,8 +18,6 @@
 // icon.h - the application icon: an 8-inch floppy disc (Acorn Disk Wrangler's is a 5.25-inch one), drawn with
 // QPainter so it is sharp at every size. icons/ holds PNG exports (tests/mkicon <dir>) and a matching SVG.
 #pragma once
-#include <QIcon>
 #include <QImage>
 
 QImage floppyIconImage(int size);
-QIcon appIcon();
