@@ -24,6 +24,7 @@
 #include <QFile>
 #include <cstdio>
 #include <memory>
+#include <diskwrangler/app/clock.h>
 #include <diskwrangler/fs/dfs/dfs.h>
 #include "../src/cpmvolume.h"
 
@@ -75,6 +76,8 @@ static QString describe(const Cpm::Store &st) {
 
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
+    // A fixed clock: an ImageDisk header holds the time to the second, and two images made in turn are compared.
+    dw::setNow(QDateTime(QDate(2026, 1, 2), QTime(3, 4, 5)));
     if (argc < 2) { printf("usage: voltest <work dir>\n"); return 2; }
     const QString W = argv[1];
     QDir().mkpath(W);
