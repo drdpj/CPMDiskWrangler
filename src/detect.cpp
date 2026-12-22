@@ -1186,42 +1186,176 @@ static QVector<Candidate> rankReadings(QVector<Candidate> all, bool raw, int kee
     return ranked;
 }
 
-Result detect(dw::device::Container &img, const QString &remembered, int keep) {
-    Result res;
-    QVector<Candidate> all;
-    QVector<dw::device::RawLayout> layouts;
+// Every reading any stage finds, unranked. A raw image is left with the last layout tried.
+static QVector<Candidate> findReadings(dw::device::Container &img, const QVector<RawLayout> &layouts, const QString &remembered) {
     const bool raw = img.kind() == dw::device::Kind::Raw;
-    const dw::device::Container::ReadAhead ahead(&img);      // every layout tried reads much the same sectors again
-
-    if (raw) {
-        layouts = rawLayouts(img.rawFileSize());
-        if (layouts.isEmpty()) {
-            res.physical = QString("raw image of %1 bytes, a size no known format or common geometry has").arg(img.rawFileSize());
-            res.confidence = "none";
-            res.next << Next::ChooseFormat;
-            return res;
-        }
-    } else {
-        layouts.append(dw::device::RawLayout());          // the container's own
-    }
-
-    Cpm::Format rememberedFmt;
-    bool haveRemembered = false;
-    if (!remembered.isEmpty()) {
-        QVector<Cpm::Format> r = Cpm::parseDiskdefs(remembered, "remembered", nullptr);
-        if (!r.isEmpty()) { rememberedFmt = r.first(); haveRemembered = true; }
-    }
-
-    for (const RawLayout &layout : std::as_const(layouts)) {
+    const QVector<Cpm::Format> chosenBefore = remembered.isEmpty() ? QVector<Cpm::Format>() : Cpm::parseDiskdefs(remembered, "remembered", nullptr);
+    QVector<Candidate> all;
+    for (const RawLayout &layout : layouts) {
         if (raw && !useLayout(img, layout)) continue;
         const Attempt a(img, layout);
         if (a.seclen <= 0 || a.sectrk <= 0) continue;
         tryKnownFormats(a, &all);
         tryBootSectorSpec(a, &all);
-        if (haveRemembered) tryRememberedFormat(a, rememberedFmt, &all);
+        if (!chosenBefore.isEmpty()) tryRememberedFormat(a, chosenBefore.first(), &all);
         addBestFound(a, searchLayouts(a, raw ? img.rawLayout() : RawLayout()), &all);
     }
+    return all;
+}
 
+// ------------------------------------------------------------- detection, stage 5: the report
+
+static QString physicalInWords(const dw::device::Container &img) {
+    const bool raw = img.kind() == dw::device::Kind::Raw;
+    const dw::device::Shape sh = img.shape();
+    QString s = QString("%1: %2 cylinder%3, %4 side%5, %6 x %7-byte sectors per track")
+                    .arg(dw::device::kindName(img.kind())).arg(sh.cyls).arg(sh.cyls == 1 ? "" : "s").arg(sh.heads)
+                    .arg(sh.heads == 1 ? "" : "s").arg(sh.sectrk).arg(sh.seclen);
+    if (!raw) s += QString(", sector IDs from %1").arg(sh.firstId);
+    if (sh.oddTracks) s += QString(", %1 track%2 of another shape").arg(sh.oddTracks).arg(sh.oddTracks == 1 ? "" : "s");
+    if (sh.allHeads > sh.heads) s += QString(" (side %1 has only odd tracks)").arg(sh.allHeads - 1);
+    if (sh.badSectors) s += QString(", %1 bad or missing sector%2").arg(sh.badSectors).arg(sh.badSectors == 1 ? "" : "s");
+    if (raw) s += QString(" (raw: %1 bytes%2)").arg(img.rawFileSize())
+                      .arg(img.rawLayout().sideBySide && sh.heads == 2 ? ", side 0 then side 1" : "");
+    return s;
+}
+
+static void noReading(Result *res, const QString &why) {
+    res->ranked.clear();
+    res->confidence = "none";
+    res->why = why;
+    res->next << Next::ChooseFormat;
+}
+
+namespace {
+// The readings that score nearly as well as the best: one that reads another directory, and a known format that reads
+// the same files.
+struct Rivals {
+    const Candidate *other = nullptr, *sameFiles = nullptr;
+};
+} // namespace
+
+static Rivals findRivals(const QVector<Candidate> &ranked) {
+    const Candidate &best = ranked.first();
+    Rivals r;
+    for (int i = 1; i < ranked.size(); ++i) {
+        const Candidate &o = ranked[i];
+        if (o.score < best.score - 6) break;
+        if (o.evidence.first() != best.evidence.first()) { if (!r.other) r.other = &o; }
+        else if (!r.sameFiles && o.fromLibrary) r.sameFiles = &o;
+    }
+    return r;
+}
+
+// block, 0, block, 0, ... in most entries: two-byte pointers read as one-byte ones (the Tatung Einstein's)
+static bool hasWidePointers(const Candidate &c) { return c.widePointers > 0 && c.widePointers * 2 >= c.fileEntries; }
+
+static bool isClean(const Candidate &c) {
+    // Pointers that don't add up to the records (more than a quarter of the file entries) mean the layout is wrong
+    // - block size, pointer width - even when nothing else is: a two-byte-pointer directory read with one-byte
+    // pointers lists every file at the right size with half its blocks missing. None of the real discs we test on has one.
+    const int unevenEntries = c.fileEntries - c.exactCounts;
+    return c.badEntries == 0 && c.badPointers == 0 && c.crossLinks == 0 && c.textBad * 4 <= c.textGood &&
+           unevenEntries * 4 <= c.fileEntries && !hasWidePointers(c);
+}
+
+// The best reading has no files: a known format's or the user's choice (report() has refused the others).
+static void reportEmptyDisc(const Rivals &rivals, bool badSectors, Result *res) {
+    const Candidate &best = res->ranked.first();
+    res->confidence = "low";
+    res->why = "The directory is empty, so the contents can't tell formats apart: " +
+               QString(best.fromLibrary ? "the known format " + best.fmt.name + " was chosen from the disc's shape."
+                                        : "no known format has this shape.");
+    res->safeToWrite = best.remembered || (best.fromLibrary && !rivals.other && !rivals.sameFiles && !badSectors);
+    if (!res->safeToWrite) res->next << Next::ConfirmFormat;
+}
+
+// How sure the best reading is, against its rivals.
+static void reportConfidence(const Rivals &rivals, Result *res) {
+    if (rivals.other) {
+        res->confidence = "low";
+        res->why = QString("Another layout (%1) reads a different directory and scores nearly as well.").arg(rivals.other->fmt.name);
+    } else if (rivals.sameFiles && !res->ranked.first().remembered) {
+        res->confidence = "medium";
+        res->why = QString("Other layouts (e.g. %1) list the same files; they differ in how new files would be written.").arg(rivals.sameFiles->fmt.summary());
+    } else {
+        res->confidence = "high";
+        res->why = "No other layout comes close.";
+    }
+}
+
+// The best reading has files. foreign: another filesystem the disc looks like too, or empty.
+static void reportFiles(const Rivals &rivals, bool badSectors, const QString &foreign, Result *res) {
+    const Candidate &best = res->ranked.first();
+    const bool clean = isClean(best);
+    reportConfidence(rivals, res);
+    if (!clean) {
+        if (res->confidence == "high") res->confidence = "medium";
+        res->why += " The best reading still has inconsistencies.";
+        res->next << Next::SeeCheck;
+    }
+    if (hasWidePointers(best)) {
+        res->why += " The directory's block pointers look two bytes wide.";
+        res->next << Next::TwoBytePointers;
+    }
+    // Writing needs a known (or confirmed) format that nothing else with a different layout competes with: a layout
+    // that lists the same files but would place new files differently (another directory size, say) is a risk too,
+    // unless it is only a search result and the known format is the sensible reading.
+    res->safeToWrite = clean && !badSectors && !rivals.other &&
+                       (best.remembered || (best.fromLibrary && !rivals.sameFiles));
+    if (!foreign.isEmpty() && !best.remembered) {
+        res->safeToWrite = false;
+        if (res->confidence == "high") res->confidence = "medium";
+        res->why += " The disc also looks like " + foreign + ".";
+    }
+    if (!res->safeToWrite) res->next << Next::ConfirmFormat;
+}
+
+// Fills in how sure the ranked readings are, whether the best is safe to write with, why, and what to do about it; takes
+// them out if this isn't a CP/M disc after all. emptyDropped: dropEmptyButUsed took some out.
+static void report(const dw::device::Container &img, bool emptyDropped, Result *res) {
+    // (a Torch CP/N reading has its own structures to go by; its directory could pass for something else's)
+    const QString foreign = !res->ranked.isEmpty() && res->ranked.first().fmt.torch ? QString() : foreignFilesystem(img);
+    const QString foreignWhy = "This looks like " + foreign + ", not a CP/M disc. (Acorn Disk Wrangler can open it.)";
+    if (res->ranked.isEmpty()) {
+        noReading(res, !foreign.isEmpty() ? foreignWhy
+                       : emptyDropped ? QString("No CP/M files were found: the layouts that fit read an empty directory, but the disc holds data "
+                                                "no directory entry accounts for, so it is probably not a CP/M disc (or its directory has been "
+                                                "wiped).")
+                                      : QString("No layout gives a readable CP/M directory."));
+        return;
+    }
+    const Candidate &best = res->ranked.first();
+    // Another filesystem's structures and no CP/M files: not a CP/M disc. With CP/M files as well (unlikely, but a
+    // boot sector can resemble a FAT), it is shown but never written until the user confirms the format.
+    if (!foreign.isEmpty() && best.files == 0 && !best.remembered) {
+        noReading(res, foreignWhy);
+        return;
+    }
+    if (best.files == 0 && !best.fromLibrary && !best.remembered) {
+        noReading(res, "No CP/M files were found with any layout, and no known CP/M format has this shape: it may not be a "
+                       "CP/M disc.");
+        return;
+    }
+    const Rivals rivals = findRivals(res->ranked);
+    const bool badSectors = img.shape().badSectors != 0;
+    if (best.files == 0) reportEmptyDisc(rivals, badSectors, res);
+    else reportFiles(rivals, badSectors, foreign, res);
+}
+
+Result detect(dw::device::Container &img, const QString &remembered, int keep) {
+    Result res;
+    const bool raw = img.kind() == dw::device::Kind::Raw;
+    const dw::device::Container::ReadAhead ahead(&img);      // every layout tried reads much the same sectors again
+
+    const QVector<RawLayout> layouts = raw ? rawLayouts(img.rawFileSize()) : QVector<RawLayout>{RawLayout()};   // (the container's own)
+    if (layouts.isEmpty()) {
+        res.physical = QString("raw image of %1 bytes, a size no known format or common geometry has").arg(img.rawFileSize());
+        noReading(&res, QString());
+        return res;
+    }
+
+    QVector<Candidate> all = findReadings(img, layouts, remembered);
     const RawLayout lastLayout = raw ? img.rawLayout() : RawLayout();
     for (Candidate &c : all) {
         if (raw && !c.raw.valid()) c.raw = lastLayout;
@@ -1231,111 +1365,13 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
     if (raw && !img.rawLayout().sameShape(lastLayout)) useLayout(img, lastLayout, lastLayout.firstId);
     for (Candidate &c : all) adjustScore(img, &c);
     res.ranked = rankReadings(all, raw, keep);
-    // physical description
+
     if (raw && (!res.ranked.isEmpty() || dropped.layout.valid())) {
         const RawLayout l = res.ranked.isEmpty() ? dropped.layout : res.ranked.first().raw;
         useLayout(img, l, l.firstId);
     }
-    dw::device::Shape sh = img.shape();
-    res.physical = QString("%1: %2 cylinder%3, %4 side%5, %6 x %7-byte sectors per track")
-                       .arg(dw::device::kindName(img.kind())).arg(sh.cyls).arg(sh.cyls == 1 ? "" : "s").arg(sh.heads)
-                       .arg(sh.heads == 1 ? "" : "s").arg(sh.sectrk).arg(sh.seclen);
-    if (!raw) res.physical += QString(", sector IDs from %1").arg(sh.firstId);
-    if (sh.oddTracks) res.physical += QString(", %1 track%2 of another shape").arg(sh.oddTracks).arg(sh.oddTracks == 1 ? "" : "s");
-    if (sh.allHeads > sh.heads) res.physical += QString(" (side %1 has only odd tracks)").arg(sh.allHeads - 1);
-    if (sh.badSectors) res.physical += QString(", %1 bad or missing sector%2").arg(sh.badSectors).arg(sh.badSectors == 1 ? "" : "s");
-    if (raw) res.physical += QString(" (raw: %1 bytes%2)").arg(img.rawFileSize())
-                                 .arg(img.rawLayout().sideBySide && sh.heads == 2 ? ", side 0 then side 1" : "");
-
-    // (a Torch CP/N reading has its own structures to go by; its directory could pass for something else's)
-    const QString foreign = !res.ranked.isEmpty() && res.ranked.first().fmt.torch ? QString() : foreignFilesystem(img);
-    const QString foreignWhy = "This looks like " + foreign + ", not a CP/M disc. (Acorn Disk Wrangler can open it.)";
-    if (res.ranked.isEmpty()) {
-        res.confidence = "none";
-        if (!foreign.isEmpty())
-            res.why = foreignWhy;
-        else if (dropped.count)
-            res.why = "No CP/M files were found: the layouts that fit read an empty directory, but the disc holds data "
-                      "no directory entry accounts for, so it is probably not a CP/M disc (or its directory has been "
-                      "wiped).";
-        else
-            res.why = "No layout gives a readable CP/M directory.";
-        res.next << Next::ChooseFormat;
-        return res;
-    }
-    const Candidate &best = res.ranked.first();
-    // Another filesystem's structures and no CP/M files: not a CP/M disc. With CP/M files as well (unlikely, but a
-    // boot sector can resemble a FAT), it is shown but never written until the user confirms the format.
-    if (!foreign.isEmpty() && best.files == 0 && !best.remembered) {
-        res.ranked.clear();
-        res.confidence = "none";
-        res.why = foreignWhy;
-        res.next << Next::ChooseFormat;
-        return res;
-    }
-    QString bestSig = best.evidence.first();
-    // Pointers that don't add up to the records (more than a quarter of the file entries) mean the layout is wrong
-    // - block size, pointer width - even when nothing else is: a two-byte-pointer directory read with one-byte
-    // pointers lists every file at the right size with half its blocks missing. None of the real discs we test on has one.
-    const int unevenEntries = best.fileEntries - best.exactCounts;
-    // block, 0, block, 0, ... in most entries: two-byte pointers read as one-byte ones (the Tatung Einstein's)
-    const bool widePointers = best.widePointers > 0 && best.widePointers * 2 >= best.fileEntries;
-    bool clean = best.badEntries == 0 && best.badPointers == 0 && best.crossLinks == 0 && best.textBad * 4 <= best.textGood &&
-                 unevenEntries * 4 <= best.fileEntries && !widePointers;
-    const Candidate *rival = nullptr, *sameReading = nullptr;
-    for (int i = 1; i < res.ranked.size(); ++i) {
-        const Candidate &o = res.ranked[i];
-        if (o.score < best.score - 6) break;
-        if (o.evidence.first() != bestSig) { if (!rival) rival = &o; }
-        else if (!sameReading && o.fromLibrary) sameReading = &o;
-    }
-    if (best.files == 0 && !best.fromLibrary && !best.remembered) {
-        res.ranked.clear();
-        res.confidence = "none";
-        res.why = "No CP/M files were found with any layout, and no known CP/M format has this shape: it may not be a "
-                  "CP/M disc.";
-        res.next << Next::ChooseFormat;
-        return res;
-    }
-    if (best.files == 0) {
-        res.confidence = "low";
-        res.why = "The directory is empty, so the contents can't tell formats apart: " +
-                  QString(best.fromLibrary ? "the known format " + best.fmt.name + " was chosen from the disc's shape."
-                                           : "no known format has this shape.");
-        res.safeToWrite = best.remembered || (best.fromLibrary && !rival && !sameReading && sh.badSectors == 0);
-        if (!res.safeToWrite) res.next << Next::ConfirmFormat;
-        return res;
-    }
-    if (rival) {
-        res.confidence = "low";
-        res.why = QString("Another layout (%1) reads a different directory and scores nearly as well.").arg(rival->fmt.name);
-    } else if (sameReading && !best.remembered) {
-        res.confidence = "medium";
-        res.why = QString("Other layouts (e.g. %1) list the same files; they differ in how new files would be written.").arg(sameReading->fmt.summary());
-    } else {
-        res.confidence = "high";
-        res.why = "No other layout comes close.";
-    }
-    if (!clean) {
-        if (res.confidence == "high") res.confidence = "medium";
-        res.why += " The best reading still has inconsistencies.";
-        res.next << Next::SeeCheck;
-    }
-    if (widePointers) {
-        res.why += " The directory's block pointers look two bytes wide.";
-        res.next << Next::TwoBytePointers;
-    }
-    // Writing needs a known (or confirmed) format that nothing else with a different layout competes with: a layout
-    // that lists the same files but would place new files differently (another directory size, say) is a risk too,
-    // unless it is only a search result and the known format is the sensible reading.
-    res.safeToWrite = clean && sh.badSectors == 0 && !rival &&
-                      (best.remembered || (best.fromLibrary && !sameReading));
-    if (!foreign.isEmpty() && !best.remembered) {
-        res.safeToWrite = false;
-        if (res.confidence == "high") res.confidence = "medium";
-        res.why += " The disc also looks like " + foreign + ".";
-    }
-    if (!res.safeToWrite) res.next << Next::ConfirmFormat;
+    res.physical = physicalInWords(img);
+    report(img, dropped.count > 0, &res);
     return res;
 }
 
