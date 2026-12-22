@@ -97,6 +97,8 @@ the program's sources and its compiled-in diskdefs are in `src/`. A new source f
   (`core/ci/installer.iss`; each program's AppId in it is fixed for good). A tag `vX.Y.Z` publishes a GitHub release
   whose notes are `release-notes/<tag>.md` when that file exists. The details for people are in `core/docs/building.md`;
   a 32-bit Windows 7 build (not tried yet) in `core/docs/building-windows-32bit.md`.
+* **Code checks.** `bash core/ci/lint.sh` (the workflow's `lint` job): no compiler warnings, nothing from clazy level 1, and
+  the functions over 100 lines listed. A hint that doesn't fit is silenced on its line, with the reason.
 * **Still identical copies in all three programs (Acorn, CP/M, FLEX) - change all three:** `.github/workflows/build.yml`, `src/licences.qrc`,
   `licences/`, `version.pri` and `version.cmake`. (The CI scripts, the building and retro-files documents, the settings
   helper, the button bar, the Finder-open filter, the licences viewer and `settingstest` are in the core.)
