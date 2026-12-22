@@ -943,6 +943,123 @@ static void tryRememberedFormat(const Attempt &a, const Cpm::Format &f, QVector<
     all->append(c);
 }
 
+// ------------------------------------------------------------- detection, stage 3: the search
+//
+// Reserved tracks x skew x side order (each a "locator": where the directory would start), then block size x directory size.
+
+static QVector<Cpm::SideOrder> ordersToTry(const Attempt &a) {
+    // none side after side: in side order outout that is the same bytes as alt cylinder by cylinder, and the
+    // other orders are no layout a disc was ever kept in
+    if (a.sideAfterSide) return {};
+    if (a.heads != 2) return {Cpm::SideOrder::Alt};
+    return {Cpm::SideOrder::Alt, Cpm::SideOrder::OutBack, Cpm::SideOrder::OutOut, Cpm::SideOrder::AltRev};
+}
+
+static QVector<int> skewsToTry(int sectrk) {
+    QVector<int> skews = {1};
+    if (sectrk <= 32)                         // hard disc tracks (and their images) are never skewed
+        for (int s = 2; s < sectrk; ++s) skews << s;
+    return skews;
+}
+
+// A format that only says where the directory is.
+static Cpm::Format directoryLocator(const Attempt &a, Cpm::SideOrder order, bool complement, int boot, int skew) {
+    Cpm::Format f;
+    f.complement = complement;
+    f.name = "detected";
+    f.origin = "detected";
+    f.seclen = a.seclen; f.sectrk = a.sectrk; f.tracks = a.cyls * a.heads; f.heads = a.heads;
+    f.sides = order; f.boottrk = boot; f.skew = skew;
+    f.blocksize = 16384; f.maxdir = 32;
+    return f;
+}
+
+// Nothing but blank entries and junk at the start: not a directory under this locator.
+static bool startsWithJunk(const QByteArray &dir) {
+    int firstBad = -1, filesSeen = 0;
+    const QVector<EInfo> start = classifyAll(dir.left(16 * 32));
+    for (int i = 0; i < start.size(); ++i) {
+        if (start[i].k == KBad && firstBad < 0) firstBad = i;
+        if (start[i].k == KFile) filesSeen++;
+    }
+    return firstBad == 0 && filesSeen == 0;
+}
+
+// Every block size and directory size for the directory dir, found by the locator base, scored on its entries alone.
+static void scoreDirectorySizes(const Cpm::Format &base, const QByteArray &dir, const RawLayout &layout, QVector<Candidate> *found) {
+    static const int blss[] = {1024, 2048, 4096, 8192, 16384};
+    const QVector<EInfo> ent = classifyAll(dir);
+    // directory sizes that fill whole blocks (DRM+1 = blocks * BLS / 32), as real formats do
+    for (int bls : blss)
+        for (int nb = 1; nb <= 16; nb = nb < 4 ? nb + 1 : nb * 2) {
+            const int md = nb * bls / 32;
+            if (md * 32 > dir.size() || md > 2048) break;
+            Cpm::Format f = base;
+            f.blocksize = bls;
+            f.maxdir = md;
+            QString e;
+            if (!f.derive(&e)) continue;
+            DirScore d = scoreDir(f, ent);
+            if (d.fileEntries == 0 && d.labels == 0) {
+                // an empty directory: keep only the plain readings (no skew); everything fits
+                if (base.skew != 1 || d.bad) continue;
+                d.score = -2;
+            }
+            Candidate c;
+            c.fmt = f;
+            c.score = d.score;
+            c.raw = layout;
+            found->append(c);
+        }
+}
+
+// What one locator finds.
+static void searchFrom(const Attempt &a, Cpm::Format base, const RawLayout &layout, QVector<Candidate> *found) {
+    QString e;
+    if (!base.derive(&e)) return;
+    const qint64 dataBytes = qint64(base.tracks - base.boottrk) * base.sectrk * base.seclen;
+    const int window = int(qMin<qint64>(2048 * 32, dataBytes / 4));
+    QByteArray dir;
+    if (!readLogical(a.img, base, 0, window, &dir) || startsWithJunk(dir)) return;
+    scoreDirectorySizes(base, dir, layout, found);
+}
+
+// Every layout found by searching, best first, by its directory alone. layout: the raw image's, recorded in each.
+static QVector<Candidate> searchLayouts(const Attempt &a, const RawLayout &layout) {
+    QVector<Candidate> found;
+    const int maxBoot = qMin(6, a.cyls * a.heads / 4);
+    const QVector<Cpm::SideOrder> orders = ordersToTry(a);
+    const QVector<int> skews = skewsToTry(a.sectrk);
+    QVector<bool> complements = {false};
+    if (looksInverted(a.img)) complements << true;
+    for (Cpm::SideOrder order : orders)
+        for (bool complement : std::as_const(complements))
+            for (int boot = 0; boot <= maxBoot; ++boot)
+                for (int skew : skews) searchFrom(a, directoryLocator(a, order, complement, boot, skew), layout, &found);
+    std::sort(found.begin(), found.end(), [](const Candidate &x, const Candidate &y) { return x.score > y.score; });
+    return found;
+}
+
+// The best 16 found by searching, scored on the files too; one whose layout a known format has is given its name.
+static void addBestFound(const Attempt &a, const QVector<Candidate> &found, QVector<Candidate> *all) {
+    for (int i = 0; i < found.size() && i < 16; ++i) {
+        Candidate c = evaluate(a.img, found[i].fmt, true);
+        if (const Cpm::Format *known = libraryMatch(c.fmt, a.shape.firstId, !a.raw)) {
+            Cpm::Format named = *known;
+            QString e;
+            named.derive(&e);
+            c.fmt = named;
+            if (c.evidence.join(' ').contains("time stamp") && c.fmt.os == Cpm::Os::V22) c.fmt.os = Cpm::Os::V3;
+            c.fromLibrary = true;
+            c.score += 3;
+            c.evidence << "found by searching; the same layout as " + known->name;
+        } else {
+            c.evidence << "found by searching (not a known format)";
+        }
+        all->append(c);
+    }
+}
+
 Result detect(dw::device::Container &img, const QString &remembered, int keep) {
     Result res;
     QVector<Candidate> all;
@@ -976,94 +1093,7 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
         tryKnownFormats(a, &all);
         tryBootSectorSpec(a, &all);
         if (haveRemembered) tryRememberedFormat(a, rememberedFmt, &all);
-
-        const dw::device::Shape &sh = a.shape;
-        const bool haveIds = !raw, sideAfterSide = a.sideAfterSide;
-        const int heads = a.heads, cyls = a.cyls, seclen = a.seclen, sectrk = a.sectrk;
-        // ----- the search: reserved tracks x skew x side order, then block size x directory size
-        QVector<Candidate> generic;
-        int totalTracks = cyls * heads;
-        int maxBoot = qMin(6, totalTracks / 4);
-        // (none side after side: in side order outout that is the same bytes as alt cylinder by cylinder, and the
-        // other orders are no layout a disc was ever kept in)
-        QVector<Cpm::SideOrder> orders;
-        if (!sideAfterSide) orders << Cpm::SideOrder::Alt;
-        if (!sideAfterSide && heads == 2) orders << Cpm::SideOrder::OutBack << Cpm::SideOrder::OutOut << Cpm::SideOrder::AltRev;
-        const bool inverted = looksInverted(img);
-        QVector<bool> complements = {false};
-        if (inverted) complements << true;
-        QVector<int> skews = {1};
-        if (sectrk <= 32)                         // hard disc tracks (and their images) are never skewed
-            for (int s = 2; s < sectrk; ++s) skews << s;
-        static const int blss[] = {1024, 2048, 4096, 8192, 16384};
-        for (Cpm::SideOrder so : std::as_const(orders))
-          for (bool inv : std::as_const(complements))
-            for (int boot = 0; boot <= maxBoot; ++boot)
-                for (int skew : std::as_const(skews)) {
-                    Cpm::Format base;
-                    base.complement = inv;
-                    base.name = "detected";
-                    base.origin = "detected";
-                    base.seclen = seclen; base.sectrk = sectrk; base.tracks = totalTracks; base.heads = heads;
-                    base.sides = so; base.boottrk = boot; base.skew = skew;
-                    base.blocksize = 16384; base.maxdir = 32;    // only locates the directory
-                    QString e;
-                    if (!base.derive(&e)) continue;
-                    qint64 dataBytes = qint64(totalTracks - boot) * sectrk * seclen;
-                    int window = int(qMin<qint64>(2048 * 32, dataBytes / 4));
-                    QByteArray dir;
-                    if (!readLogical(img, base, 0, window, &dir)) continue;
-                    // nothing but blank entries and junk at the start: not a directory under this locator
-                    int firstBad = -1, filesSeen = 0;
-                    const QVector<EInfo> start = classifyAll(dir.left(16 * 32));
-                    for (int i = 0; i < start.size(); ++i) {
-                        if (start[i].k == KBad && firstBad < 0) firstBad = i;
-                        if (start[i].k == KFile) filesSeen++;
-                    }
-                    if (firstBad == 0 && filesSeen == 0) continue;
-                    const QVector<EInfo> ent = classifyAll(dir);
-                    // directory sizes that fill whole blocks (DRM+1 = blocks * BLS / 32), as real formats do
-                    for (int bls : blss)
-                        for (int nb = 1; nb <= 16; nb = nb < 4 ? nb + 1 : nb * 2) {
-                            int md = nb * bls / 32;
-                            if (md * 32 > window || md > 2048) break;
-                            Cpm::Format f = base;
-                            f.blocksize = bls;
-                            f.maxdir = md;
-                            if (!f.derive(&e)) continue;
-                            DirScore d = scoreDir(f, ent);
-                            if (d.fileEntries == 0 && d.labels == 0) {
-                                // an empty directory: keep only the plain readings (no skew); everything fits
-                                if (skew != 1 || d.bad) continue;
-                                d.score = -2;
-                            }
-                            Candidate c;
-                            c.fmt = f;
-                            c.score = d.score;
-                            if (raw) c.raw = img.rawLayout();
-                            generic.append(c);
-                        }
-                }
-        std::sort(generic.begin(), generic.end(), [](const Candidate &a, const Candidate &b) { return a.score > b.score; });
-        int deepCount = 0;
-        for (const Candidate &g : generic) {
-            if (deepCount >= 16) break;
-            ++deepCount;
-            Candidate c = evaluate(img, g.fmt, true);
-            if (const Cpm::Format *lm = libraryMatch(c.fmt, sh.firstId, haveIds)) {
-                Cpm::Format named = *lm;
-                QString e;
-                named.derive(&e);
-                c.fmt = named;
-                if (c.evidence.join(' ').contains("time stamp") && c.fmt.os == Cpm::Os::V22) c.fmt.os = Cpm::Os::V3;
-                c.fromLibrary = true;
-                c.score += 3;
-                c.evidence << "found by searching; the same layout as " + lm->name;
-            } else {
-                c.evidence << "found by searching (not a known format)";
-            }
-            all.append(c);
-        }
+        addBestFound(a, searchLayouts(a, raw ? img.rawLayout() : RawLayout()), &all);
     }
 
     // ----- rank, one per layout
