@@ -38,7 +38,7 @@ QByteArray trimCpmText(const QByteArray &d);
 class CpmPolicy : public dw::xfer::HostPolicy {
 public:
     CpmPolicy(bool folderPerUser, bool trimText) : m_folders(folderPerUser), m_trim(trimText) {}
-    static int userOf(const dw::TransferItem &it) { return it.attrs.value("cpm")["user"].toInt(); }
+    static int userOf(const dw::TransferItem &it) { return it.attrs.value("cpm").value("user").toInt(); }
     QString topFolder(const dw::TransferItem &it) const override { return m_folders ? QString("user%1").arg(qMax(0, userOf(it))) : QString(); }
     QByteArray content(const dw::TransferItem &it) const override { return m_trim ? trimCpmText(it.data) : it.data; }
     QString errorLabel(const dw::TransferItem &it) const override { return QString("%1:%2").arg(userOf(it)).arg(it.name); }

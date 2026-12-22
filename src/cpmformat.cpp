@@ -229,7 +229,7 @@ QString Format::toDiskdef() const {
 // ------------------------------------------------------------------------------------------- parsing
 
 static bool parseOffset(const QString &v, int seclen, int sectrk, int *sectors) {
-    QRegularExpression re("^(\\d+)\\s*([a-z]*)$", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression re("^(\\d+)\\s*([a-z]*)$", QRegularExpression::CaseInsensitiveOption);
     auto m = re.match(v.trimmed());
     if (!m.hasMatch()) return false;
     qint64 n = m.captured(1).toLongLong();
@@ -246,6 +246,7 @@ static bool parseOffset(const QString &v, int seclen, int sectrk, int *sectors) 
 }
 
 QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStringList *warnings) {
+    static const QRegularExpression spaces("\\s+");
     QVector<Format> out;
     Format f;
     bool in = false, bad = false;
@@ -260,11 +261,11 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
         if (h >= 0 && (q < 0 || h < q)) line = line.left(h);
         line = line.trimmed();
         if (line.isEmpty()) continue;
-        QString key = line.section(QRegularExpression("\\s+"), 0, 0).toLower();
+        QString key = line.section(spaces, 0, 0).toLower();
         QString val = line.mid(key.size()).trimmed();
         if (key == "diskdef") {
             f = Format();
-            f.name = val.section(QRegularExpression("\\s+"), 0, 0);
+            f.name = val.section(spaces, 0, 0);
             f.origin = origin;
             in = true; bad = false; badWhy.clear(); offsetText.clear();
             continue;
@@ -282,7 +283,7 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
             continue;
         }
         bool ok = true;
-        auto num = [&](int *dst) { *dst = val.section(QRegularExpression("\\s+"), 0, 0).toInt(&ok, 0); };
+        auto num = [&](int *dst) { *dst = val.section(spaces, 0, 0).toInt(&ok, 0); };
         auto unq = [](QString s) { s = s.trimmed(); if (s.startsWith('"') && s.endsWith('"') && s.size() >= 2) s = s.mid(1, s.size() - 2); return s; };
         if (key == "seclen") num(&f.seclen);
         else if (key == "tracks") num(&f.tracks);
@@ -302,7 +303,7 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
         else if (key == "logicalextents") num(&f.logicalExtents);
         else if (key == "offset") offsetText = val;
         else if (key == "track0") {
-            QStringList p = val.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts);
+            QStringList p = val.split(spaces, Qt::SkipEmptyParts);
             bool a = false, b = false;
             if (p.size() >= 3) { f.t0sectrk = p[0].toInt(&a); f.t0seclen = p[1].toInt(&b); }
             ok = a && b && (p.size() >= 3) && (p[2].toLower() == "fm" || p[2].toLower() == "mfm");
@@ -333,19 +334,19 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
             else if (v == "zsys") f.os = Os::Zsys;
             else ok = false;
         } else if (key == "separatesides") {
-            f.separateSides = val.toLower().startsWith('y');
+            f.separateSides = val.startsWith('y', Qt::CaseInsensitive);
         } else if (key == "acorndfs") {
-            f.acornDfs = val.toLower().startsWith('y');
+            f.acornDfs = val.startsWith('y', Qt::CaseInsensitive);
         } else if (key == "ptr16") {
-            f.ptr16Forced = val.toLower().startsWith('y');
+            f.ptr16Forced = val.startsWith('y', Qt::CaseInsensitive);
         } else if (key == "complement") {
-            f.complement = val.toLower().startsWith('y');
+            f.complement = val.startsWith('y', Qt::CaseInsensitive);
         } else if (key == "twosided") {
-            f.twoSidedOk = val.toLower().startsWith('y');
+            f.twoSidedOk = val.startsWith('y', Qt::CaseInsensitive);
         } else if (key == "torchcpn") {
-            f.torch = val.toLower().startsWith('y');
+            f.torch = val.startsWith('y', Qt::CaseInsensitive);
         } else if (key == "fm") {
-            f.fm = val.toLower().startsWith('y');
+            f.fm = val.startsWith('y', Qt::CaseInsensitive);
         } else if (key == "datarate") {
             f.datarate = val.toUpper();
         } else if (key == "desc") {
@@ -377,7 +378,7 @@ static QString readResource(const QString &path) {
 // "describe NAME text" lines: descriptions for definitions that come from elsewhere (cpmtools' file).
 static QMap<QString, QString> describes(const QString &text) {
     QMap<QString, QString> m;
-    QRegularExpression re("^\\s*describe\\s+(\\S+)\\s+\"([^\"]*)\"", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression re("^\\s*describe\\s+(\\S+)\\s+\"([^\"]*)\"", QRegularExpression::CaseInsensitiveOption);
     const auto lines = text.split('\n');
     for (const QString &line : lines) {
         auto mt = re.match(line);
@@ -389,7 +390,7 @@ static QMap<QString, QString> describes(const QString &text) {
 // "withdraw NAME "why"" lines: cpmtools definitions left out of the library (a layout no real disc has).
 QStringList withdrawnFormats() {
     QStringList w;
-    QRegularExpression re("^\\s*withdraw\\s+(\\S+)", QRegularExpression::CaseInsensitiveOption);
+    static const QRegularExpression re("^\\s*withdraw\\s+(\\S+)", QRegularExpression::CaseInsensitiveOption);
     const auto lines = readResource(":/diskdefs/builtin").split('\n');
     for (const QString &line : lines) {
         auto mt = re.match(line);

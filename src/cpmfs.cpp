@@ -63,7 +63,10 @@ void encodeStamp(QByteArray *b, int off, const QDateTime &t) {
 
 // ------------------------------------------------------------------------------------------- names
 
-static const QString NameChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'()-@^`{}~+";
+static const QString &nameChars() {
+    static const QString chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'()-@^`{}~+";
+    return chars;
+}
 
 QString Volume::toCpmName(const QString &hostName, const QString &extra) {
     QString n = QFileInfo(hostName).fileName();
@@ -75,7 +78,7 @@ QString Volume::toCpmName(const QString &hostName, const QString &extra) {
         for (QChar c : s) {
             if (o.size() >= max) break;
             if (c == ' ') continue;
-            o += NameChars.contains(c) || extra.contains(c) ? c : QChar('-');
+            o += nameChars().contains(c) || extra.contains(c) ? c : QChar('-');
         }
         return o;
     };
@@ -93,8 +96,8 @@ bool Volume::validName(const QString &name, QString *why, const QString &extra) 
     if (ext.size() > 3 || ext.contains('.')) { *why = "the extension is longer than 3 characters"; return false; }
     const QString chars = base + ext;
     for (QChar c : chars)
-        if (!NameChars.contains(c) && !extra.contains(c)) {
-            *why = QString("'%1' is not allowed in a CP/M name (use A-Z, 0-9 and %2)").arg(c).arg(NameChars.mid(36));
+        if (!nameChars().contains(c) && !extra.contains(c)) {
+            *why = QString("'%1' is not allowed in a CP/M name (use A-Z, 0-9 and %2)").arg(c).arg(nameChars().mid(36));
             return false;
         }
     return true;
@@ -585,7 +588,10 @@ QVector<dw::fs::Deleted> Volume::deletedFiles() const {
     QHash<int, QVector<int>> claims;                       // block -> the candidates naming it
     for (int ci = 0; ci < cands.size(); ++ci) {
         QSet<int> mine;
-        for (int ei : std::as_const(cands[ci].entries)) for (int b : entryBlocks(m_dir[ei])) if (b > 0) mine.insert(b);
+        for (int ei : std::as_const(cands[ci].entries)) {
+            const auto blocks = entryBlocks(m_dir[ei]);
+            for (int b : blocks) if (b > 0) mine.insert(b);
+        }
         for (int b : mine) claims[b] << ci;
     }
     for (int ci = 0; ci < cands.size(); ++ci) {

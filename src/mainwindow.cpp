@@ -92,9 +92,9 @@ QMimeData *DropTree::makeMime(const QList<QTreeWidgetItem *> &items) const {
     QPointer<MainWindow> pw = win;
     dw::DragOutMime::Exporter exporter = [pw, unique](QVector<dw::TransferItem> *out, QString *err) {
         if (!pw) { *err = "the disc's window was closed during the drag"; return false; }
-        QVector<MainWindow::Item> items;
-        for (const FileRef &r : unique) items << MainWindow::itemOf(r);
-        return pw->exportForCopy(items, out, err);
+        QVector<MainWindow::Item> dragged;
+        for (const FileRef &r : unique) dragged << MainWindow::itemOf(r);
+        return pw->exportForCopy(dragged, out, err);
     };
     auto *m = new dw::DragOutMime(exporter, RetroFiles::dragSpec(win->trimTextOnExtract(), QFileInfo(win->image().path()).fileName()));
     m->setData(DW_MIME_ITEMS, payload);
@@ -693,7 +693,7 @@ void MainWindow::decorateRow(QTreeWidgetItem *it, int side, const dw::fs::Path &
     dw::setNumCell(it, 3, QString::number(f->blocks));
     QDateTime d = f->updated.isValid() ? f->updated : f->created;
     if (d.isValid()) it->setText(4, d.toString("yyyy-MM-dd HH:mm"));
-    if (!f->problem.isEmpty()) { it->setToolTip(0, f->problem); it->setForeground(0, QColor("#b00000")); }
+    if (!f->problem.isEmpty()) { it->setToolTip(0, f->problem); it->setForeground(0, QColor(0xb00000)); }
 }
 
 // A deleted file's row (View > Show deleted files), under the disc: named with its user ("?:" where CP/M lost it, as
@@ -1262,9 +1262,10 @@ void MainWindow::discInfo() {
                 const Cpm::Store &v = vol(side);
                 const auto *cv = dynamic_cast<const Cpm::Volume *>(&v);     // only a CP/M directory has time stamps
                 l << QString("<b>Directory%5:</b> %1 of %2 entries used; %3; label %4")
-                         .arg(v.usedEntries()).arg(f.maxdir).arg((v.hasStamps() && cv) ? "time stamps: " + cv->stampKinds() : QString("no time stamps"))
-                         .arg(v.label().present ? "'" + v.label().name.toHtmlEscaped() + "'" : QString("none"))
-                         .arg(sides() > 1 ? QString(" (side %1)").arg(side) : QString());
+                         .arg(v.usedEntries()).arg(f.maxdir)
+                         .arg((v.hasStamps() && cv) ? "time stamps: " + cv->stampKinds() : QString("no time stamps"),
+                              v.label().present ? "'" + v.label().name.toHtmlEscaped() + "'" : QString("none"),
+                              sides() > 1 ? QString(" (side %1)").arg(side) : QString());
             }
             l << QString("<b>Detection:</b> confidence %1. %2").arg(m_det.confidence, detectionText(m_det).toHtmlEscaped());
             l << "<b>As a cpmtools definition:</b><pre>" + f.toDiskdef().toHtmlEscaped() + "</pre>";

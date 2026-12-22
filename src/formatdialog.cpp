@@ -315,8 +315,8 @@ void FormatDialog::selectionChanged() {
         int n = 0;
         for (const Cpm::File &f : v.files()) {
             if (++n > 200) { out << QString("  ... and %1 more").arg(v.files().size() - 200); break; }
-            out << QString("  %1:%2 %3 %4%5").arg(f.user, 2).arg(f.name, -12).arg(f.size, 8).arg(Cpm::attrString(f.attrs))
-                       .arg(f.problem.isEmpty() ? QString() : "  [" + f.problem + "]");
+            out << QString("  %1:%2 %3 %4%5").arg(f.user, 2).arg(f.name, -12).arg(f.size, 8)
+                       .arg(Cpm::attrString(f.attrs), f.problem.isEmpty() ? QString() : "  [" + f.problem + "]");
         }
         if (v.files().isEmpty()) out << "  (none)";
         Cpm::Report r = v.check();
