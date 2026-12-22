@@ -348,6 +348,23 @@ jobs:
           name: linux
           path: dist/*
 
+  lint:
+    # the code checks: no compiler warnings, nothing from clazy, the functions over 100 lines listed
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04      # a fixed one: each version of the tools has hints of its own (core/.github/workflows/checks.yml)
+    steps:
+      - name: Install Qt 6 and the tools
+        run: |
+          apt-get update -qq
+          # (git and its certificates: before the checkout, which needs them for the submodule)
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+              ca-certificates git cmake make g++ python3 qt6-base-dev libgl-dev clazy clang-tidy
+      - uses: actions/checkout@v5
+        with:
+          submodules: recursive      # core/ is DiskWranglerCore
+      - name: Check
+        run: bash core/ci/lint.sh
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: [windows, macos, linux]
