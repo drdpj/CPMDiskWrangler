@@ -86,7 +86,7 @@ Walk walk(const SectorReader &read, quint16 first, qint64 records) {
     } else {
         l3 << lsecOf(first);
     }
-    for (int n : l3) {
+    for (int n : std::as_const(l3)) {
         if (!read(n, &s)) { w.errors << "an L3 index sector can't be read"; return w; }
         bool ended = false;
         for (int i = 0; i < PtrsPerSector; ++i) {
@@ -144,7 +144,8 @@ Scan scan(const SectorReader &read) {
         Walk w = walk(read, word(e, 0), entryRecords(e));
         if (!w.errors.isEmpty()) ++r.badPtr;
         else ++r.exact;
-        for (int n : w.index + w.data) {
+        const auto sectors = w.index + w.data;
+        for (int n : sectors) {
             if (seen.contains(n)) ++r.cross;
             seen.insert(n);
         }
@@ -255,7 +256,7 @@ bool Fs::readFile(const File &f, QByteArray *out, QString *err) const {
     Walk w = walk(reader(), word(e, 0), f.records);
     if (!w.errors.isEmpty()) { *err = f.name + ": " + w.errors.first(); return false; }
     QByteArray d, s;
-    for (int n : w.data) {
+    for (int n : std::as_const(w.data)) {
         if (!sector(n, &s, err)) { *err = f.name + ": " + *err; return false; }
         d += s;
     }
@@ -274,9 +275,10 @@ QVector<bool> Fs::inUse(QStringList *errors, QStringList *warnings) const {
         if (entryIsFree(e) || !entryIsFile(e)) continue;
         QString name = QString("%1:%2").arg(quint8(e[4])).arg(Volume::nameFrom11(name11Of(e)));
         Walk w = walk(read, word(e, 0), entryRecords(e));
-        if (errors) for (const QString &x : w.errors) *errors << name + ": " + x;
-        if (warnings) for (const QString &x : w.warnings) *warnings << name + ": " + x;
-        for (int n : w.index + w.data) {
+        if (errors) for (const QString &x : std::as_const(w.errors)) *errors << name + ": " + x;
+        if (warnings) for (const QString &x : std::as_const(w.warnings)) *warnings << name + ": " + x;
+        const auto sectors = w.index + w.data;
+        for (int n : sectors) {
             if (used[n] && errors) *errors << QString("%1: sector %2 is used twice").arg(name).arg(n);
             used[n] = true;
         }
@@ -286,7 +288,8 @@ QVector<bool> Fs::inUse(QStringList *errors, QStringList *warnings) const {
 
 int Fs::freeBlocks() const {
     int n = 0;
-    for (bool u : inUse()) if (!u) ++n;
+    const auto used = inUse();
+    for (bool u : used) if (!u) ++n;
     return n;
 }
 
@@ -420,7 +423,7 @@ bool Fs::deleteFile(int user, const QString &name, QString *err) {
     m_dir[slot] = dead;
     QVector<bool> others = inUse();
     QVector<int> freed;
-    for (int n : mine) if (n >= Reserved && !others[n]) freed << n;
+    for (int n : std::as_const(mine)) if (n >= Reserved && !others[n]) freed << n;
     markMap(&map, freed, false);
     if (!writeBytes(qint64(MapSector) * SecLen, map, &er)) return fail(er);
     if (!writeBytes(qint64(slot) * EntrySize, dead, &er)) return fail(er);
@@ -492,7 +495,8 @@ void Fs::usage(dw::fs::UsageSink *sink) const {
     for (const Cpm::File &f : m_files) {
         const Walk w = walk(read, word(m_dir[f.entries.value(0)], 0), f.records);
         const int owner = sink->owner(dw::fs::Path({Cpm::userLevel(f.user), f.name}));
-        for (int n : w.index + w.data) mark(n, Use::File, owner);
+        const auto sectors = w.index + w.data;
+        for (int n : sectors) mark(n, Use::File, owner);
     }
     {
         const QByteArray map = secs[MapSector] + secs[MapSector + 1];
@@ -500,7 +504,8 @@ void Fs::usage(dw::fs::UsageSink *sink) const {
         QVector<bool> reached(Sectors, false);
         for (const Cpm::File &f : m_files) {
             const Walk w = walk(read, word(m_dir[f.entries.value(0)], 0), f.records);
-            for (int n : w.index + w.data) reached[n] = true;
+            const auto sectors = w.index + w.data;
+            for (int n : sectors) reached[n] = true;
         }
         for (int n = Reserved; n < Sectors; ++n) {
             if (reached[n]) continue;
@@ -519,7 +524,7 @@ void Fs::usage(dw::fs::UsageSink *sink) const {
         for (const Candidate &c : it.value()) for (int s : c.sectors) if (ds.claims.value(s) > 1) alone = false;
         if (!alone) continue;
         QStringList names;
-        for (int ei : entries)
+        for (int ei : std::as_const(entries))
             names << QString("%1:%2").arg(quint8(m_dir[ei][4])).arg(Cpm::Volume::nameFrom11(name11Of(m_dir[ei])));
         const QByteArray &first = m_dir[entries.first()];
         const dw::fs::Path path({Cpm::userLevel(quint8(first[4])), Cpm::Volume::nameFrom11(name11Of(first))});
@@ -540,7 +545,7 @@ Fs::DeletedSearch Fs::findDeleted(const SectorReader &read, const QVector<bool> 
         if (!entryIsFile(live)) continue;
         ds.dels << qMakePair(i, qint64(word(e, 1)) + 1);
     }
-    for (const auto &d : ds.dels) {
+    for (const auto &d : std::as_const(ds.dels)) {
         if (ds.byRecords.contains(d.second)) continue;
         QVector<Candidate> found;
         for (int n = Reserved; n < Sectors; ++n) {
@@ -560,7 +565,7 @@ Fs::DeletedSearch Fs::findDeleted(const SectorReader &read, const QVector<bool> 
         ds.byRecords[d.second] = found;     // one index kind per record count: L2 only past 128 data sectors
     }
     // how many record counts' candidates reach each sector
-    for (auto it = ds.byRecords.begin(); it != ds.byRecords.end(); ++it)
+    for (auto it = ds.byRecords.constBegin(); it != ds.byRecords.constEnd(); ++it)
         for (const Candidate &c : it.value()) for (int s : c.sectors) ds.claims[s]++;
     return ds;
 }
@@ -581,7 +586,8 @@ QVector<bool> Fs::freeSectors(QVector<QByteArray> *secs, QVector<bool> *readable
     for (int n = 0; n < Reserved; ++n) reached[n] = true;
     for (const Cpm::File &f : m_files) {
         const Walk w = walk(read, word(m_dir[f.entries.value(0)], 0), f.records);
-        for (int n : w.index + w.data) reached[n] = true;
+        const auto sectors = w.index + w.data;
+        for (int n : sectors) reached[n] = true;
     }
     for (int n = Reserved; n < Sectors; ++n) free[n] = !reached[n] && !inMap(n);
     return free;
@@ -646,7 +652,8 @@ bool Fs::undelete(const QString &key, int user, const QString &nameIn, QString *
         return false;
     }
     dw::fs::Deleted d;
-    for (const dw::fs::Deleted &x : deletedFiles()) if (x.key == key) d = x;
+    const auto deleted = deletedFiles();
+    for (const dw::fs::Deleted &x : deleted) if (x.key == key) d = x;
     if (d.key.isEmpty()) { *err = "it can't be restored now: its index sector is no longer the one it was"; return false; }
     if (!d.restorable) { *err = "it can't be restored: " + d.why; return false; }
     if (user < 0 || user > MaxUser) user = d.user;

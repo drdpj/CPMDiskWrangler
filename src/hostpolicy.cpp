@@ -84,7 +84,7 @@ bool CpmPolicy::planNames(const QVector<dw::TransferItem> &items, const QString 
 
 void withoutClashSuffixes(QVector<dw::TransferItem> *items) {
     QSet<QString> names;
-    for (const dw::TransferItem &x : *items) if (!x.isDir && x.sourceFs.isEmpty()) names.insert(x.name.toLower());
+    for (const dw::TransferItem &x : std::as_const(*items)) if (!x.isDir && x.sourceFs.isEmpty()) names.insert(x.name.toLower());
     static const QRegularExpression re("^(.*)_(\\d+)(\\.[^.]*)?$");
     for (dw::TransferItem &x : *items) {
         if (x.isDir || !x.sourceFs.isEmpty()) continue;

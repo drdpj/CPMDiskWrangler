@@ -34,7 +34,8 @@ NewDiscDialog::NewDiscDialog(QWidget *parent) : QDialog(parent) {
     m_filter = new QLineEdit;
     m_filter->setPlaceholderText("Filter formats (name or description)");
     m_list = new QListWidget;
-    for (const dw::fs::Preset &p : Cpm::libraryPresets()) {   // the library's floppy formats, from the presets registry
+    const auto presets = Cpm::libraryPresets();
+    for (const dw::fs::Preset &p : presets) {   // the library's floppy formats, from the presets registry
         auto *it = new QListWidgetItem(p.name);
         it->setData(Qt::UserRole, p.id);
         if (!p.notes.isEmpty()) { QFont b = it->font(); b.setBold(true); it->setFont(b); }

@@ -121,7 +121,7 @@ public:
     // (as the main window sets them when it opens a disc).
     void setCharset(const QString &id) override {
         charset = Nat::find(id).id;
-        for (const auto &m : od.disc().mounts()) {
+        for (const auto &m : std::as_const(od.disc().mounts())) {
             auto *v = static_cast<Cpm::CpmVolume *>(m.vol.get());
             v->setCharset(charset, Nat::usesLowerCase({v->cpm()}));
         }
@@ -142,7 +142,7 @@ public:
         dw::device::Container x = od.container();
         x.discardPending();
         QVector<Cpm::Format> fmts;
-        for (const auto &m : od.disc().mounts()) fmts << static_cast<Cpm::CpmVolume *>(m.vol.get())->cpm()->format();
+        for (const auto &m : std::as_const(od.disc().mounts())) fmts << static_cast<Cpm::CpmVolume *>(m.vol.get())->cpm()->format();
         auto verify = [fmts](dw::device::Container &written, QString *e) {
             for (Cpm::Format f : fmts) {
                 f.derived = false;
@@ -178,7 +178,7 @@ bool Backend::loadDiskdefs(const QStringList &files, QStringList *warnings, QStr
     QStringList all;
     Cpm::setExtraDiskdefFiles(files, &all);
     // only what the files given said: the built-in and cpmtools definitions are the program's own business
-    for (const QString &w : all)
+    for (const QString &w : std::as_const(all))
         if (warnings && std::any_of(files.begin(), files.end(), [&w](const QString &f) { return w.startsWith(f + ": "); })) *warnings << w;
     m_loaded = files;
     return true;
@@ -281,7 +281,8 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
 
 QJsonArray Backend::formats() const {
     QJsonArray a;
-    for (const dw::fs::Preset &p : Cpm::libraryPresets()) {     // the library's floppy formats, from the presets registry
+    const auto presets = Cpm::libraryPresets();
+    for (const dw::fs::Preset &p : presets) {     // the library's floppy formats, from the presets registry
         QJsonObject o;
         o["id"] = p.id;
         o["name"] = p.name;
@@ -353,7 +354,7 @@ bool Backend::readHost(const QStringList &paths, const PutOptions &, QVector<dw:
     QVector<dw::xfer::HostReadError> errors;
     const QVector<dw::TransferItem> got = dw::xfer::readHost(paths, RetroFiles::cpmHostRead(), &errors);
     QVector<dw::xfer::HostReadError> reading, tooLarge;
-    for (const dw::xfer::HostReadError &e : errors) (e.kind == dw::xfer::HostReadError::TooLarge ? tooLarge : reading) << e;
+    for (const dw::xfer::HostReadError &e : std::as_const(errors)) (e.kind == dw::xfer::HostReadError::TooLarge ? tooLarge : reading) << e;
     if (hostReadFailed(reading, err, exit)) return false;
     if (!tooLarge.isEmpty()) { *err = QFileInfo(tooLarge.first().path).fileName() + ": too large for a CP/M disc"; *exit = ExitFailed; return false; }
     *items += got;
@@ -374,7 +375,7 @@ static QVector<dw::TransferItem> placeUsers(const QVector<dw::TransferItem> &in,
     QVector<dw::TransferItem> level = in;
     RetroFiles::withoutClashSuffixes(&level);
     QVector<dw::TransferItem> out;
-    for (dw::TransferItem x : level) {
+    for (dw::TransferItem x : std::as_const(level)) {
         if (x.isDir) {
             int u = RetroFiles::userFromFolderName(x.name);
             if (u > maxUser) u = -1;

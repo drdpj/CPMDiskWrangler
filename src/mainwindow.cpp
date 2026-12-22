@@ -83,12 +83,12 @@ QMimeData *DropTree::makeMime(const QList<QTreeWidgetItem *> &items) const {
                 if (kind == RowRoot || f.user == it->data(0, RoleUser).toInt()) refs << FileRef(side, f.user, f.name);
     }
     QVector<FileRef> unique;
-    for (const FileRef &r : refs) if (!unique.contains(r)) unique << r;
+    for (const FileRef &r : std::as_const(refs)) if (!unique.contains(r)) unique << r;
     if (unique.isEmpty()) return nullptr;
     QByteArray payload;
     QDataStream ds(&payload, QIODevice::WriteOnly);
     ds << quint64(sourceWindow()) << qint32(unique.size());
-    for (const FileRef &r : unique) ds << qint32(r.side) << qint32(r.user) << r.name;
+    for (const FileRef &r : std::as_const(unique)) ds << qint32(r.side) << qint32(r.user) << r.name;
     QPointer<MainWindow> pw = win;
     dw::DragOutMime::Exporter exporter = [pw, unique](QVector<dw::TransferItem> *out, QString *err) {
         if (!pw) { *err = "the disc's window was closed during the drag"; return false; }
@@ -776,7 +776,8 @@ QStringList MainWindow::statusVariants() const {
 
 QVector<FileRef> MainWindow::selectedRefs() const {
     QVector<FileRef> refs;
-    for (const Item &i : selectedFiles()) refs << refOf(i);
+    const auto items = selectedFiles();
+    for (const Item &i : items) refs << refOf(i);
     return refs;
 }
 
@@ -862,7 +863,7 @@ void MainWindow::onInternalDrop(const QByteArray &payload, QTreeWidgetItem *targ
         MainWindow *w = byId(src);
         if (!w || refs.isEmpty()) return;
         QVector<Item> chosen;
-        for (const FileRef &r : refs) chosen << itemOf(r);
+        for (const FileRef &r : std::as_const(refs)) chosen << itemOf(r);
         QVector<dw::TransferItem> files;
         QString err;
         if (!w->exportForCopy(chosen, &files, &err)) { message("Copy", err); return; }
@@ -885,7 +886,7 @@ void MainWindow::importPaths(const QStringList &paths, int user, int side) {
     QVector<dw::xfer::HostReadError> problems;
     const QVector<dw::TransferItem> items = dw::xfer::readHost(paths, RetroFiles::cpmHostRead(), &problems);
     QVector<dw::xfer::ImportError> errors;
-    for (const dw::xfer::HostReadError &p : problems) {
+    for (const dw::xfer::HostReadError &p : std::as_const(problems)) {
         dw::xfer::ImportError e;
         e.kind = dw::xfer::ImportError::Failed;
         e.message = e.why = QFileInfo(p.path).fileName() + ": " +
@@ -1146,7 +1147,7 @@ bool MainWindow::propertiesEditor(const QVector<Item> &items, PropertiesEdit *ed
     for (Box &b : boxes) {
         b.cb = new QCheckBox(b.label);
         int on = 0;
-        for (const FileRef &r : refs) if (fileAt(r).attrs & b.bit) ++on;
+        for (const FileRef &r : std::as_const(refs)) if (fileAt(r).attrs & b.bit) ++on;
         if (on == 0) b.cb->setCheckState(Qt::Unchecked);
         else if (on == refs.size()) b.cb->setCheckState(Qt::Checked);
         else { b.cb->setTristate(true); b.cb->setCheckState(Qt::PartiallyChecked); }
@@ -1160,7 +1161,7 @@ bool MainWindow::propertiesEditor(const QVector<Item> &items, PropertiesEdit *ed
     connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     if (d.exec() != QDialog::Accepted || !writable()) return false;
-    for (const FileRef &r : refs) {
+    for (const FileRef &r : std::as_const(refs)) {
         const Cpm::Store *st = m_doc.store(r.side);
         const int i = st->indexOf(r.user, r.name);
         if (i < 0) continue;

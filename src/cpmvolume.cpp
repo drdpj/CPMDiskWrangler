@@ -201,7 +201,8 @@ bool CpmVolume::find(const Path &p, int *idx, QString *err) const {
 bool CpmVolume::list(const Path &dir, QVector<dw::fs::Entry> *out, QString *err) const {
     out->clear();
     if (dir.isRoot()) {
-        for (int u : m_v->usersInUse()) {
+        const auto users = m_v->usersInUse();
+        for (int u : users) {
             dw::fs::Entry e;
             e.name = userName(u);
             e.kind = NodeKind::Namespace;
@@ -258,7 +259,7 @@ bool CpmVolume::remove(const Path &node, QString *err) {
         if (!userOfDir(node, &u, err)) return false;
         QStringList names;
         for (const File &f : m_v->files()) if (f.user == u) names << f.name;
-        for (const QString &n : names) if (!m_v->deleteFile(u, n, err)) return false;
+        for (const QString &n : std::as_const(names)) if (!m_v->deleteFile(u, n, err)) return false;
         return true;
     }
     int i;

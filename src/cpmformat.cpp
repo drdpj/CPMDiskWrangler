@@ -101,7 +101,7 @@ bool Format::derive(QString *err) {
     if (!skewtab.isEmpty()) {
         if (skewtab.size() != sectrk) { *err = "the skew table does not have one entry per sector"; return false; }
         QSet<int> seen;
-        for (int v : skewtab) {
+        for (int v : std::as_const(skewtab)) {
             if (v < 0 || v >= sectrk || seen.contains(v)) { *err = "the skew table is not a permutation of 0..sectrk-1"; return false; }
             seen.insert(v);
         }
@@ -252,7 +252,8 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
     QString offsetText;
     int lineNo = 0;
     QString badWhy;
-    for (QString line : text.split('\n')) {
+    const auto lines = text.split('\n');
+    for (QString line : lines) {
         ++lineNo;
         // a comment runs from '#' to the end of the line, except inside a quoted desc/source string
         int q = line.indexOf('"'), h = line.indexOf('#');
@@ -310,7 +311,8 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
         }
         else if (key == "skewtab") {
             f.skewtab.clear();
-            for (const QString &p : val.split(',', Qt::SkipEmptyParts)) {
+            const auto numbers = val.split(',', Qt::SkipEmptyParts);
+            for (const QString &p : numbers) {
                 int v = p.trimmed().toInt(&ok);
                 if (!ok) break;
                 f.skewtab.append(v);
@@ -376,7 +378,8 @@ static QString readResource(const QString &path) {
 static QMap<QString, QString> describes(const QString &text) {
     QMap<QString, QString> m;
     QRegularExpression re("^\\s*describe\\s+(\\S+)\\s+\"([^\"]*)\"", QRegularExpression::CaseInsensitiveOption);
-    for (const QString &line : text.split('\n')) {
+    const auto lines = text.split('\n');
+    for (const QString &line : lines) {
         auto mt = re.match(line);
         if (mt.hasMatch()) m[mt.captured(1).toLower()] = mt.captured(2);
     }
@@ -387,7 +390,8 @@ static QMap<QString, QString> describes(const QString &text) {
 QStringList withdrawnFormats() {
     QStringList w;
     QRegularExpression re("^\\s*withdraw\\s+(\\S+)", QRegularExpression::CaseInsensitiveOption);
-    for (const QString &line : readResource(":/diskdefs/builtin").split('\n')) {
+    const auto lines = readResource(":/diskdefs/builtin").split('\n');
+    for (const QString &line : lines) {
         auto mt = re.match(line);
         if (mt.hasMatch()) w << mt.captured(1).toLower();
     }
@@ -399,7 +403,7 @@ QStringList withdrawnFormats() {
 static void addLibraryPresets() {
     dw::fs::PresetRegistry &r = dw::fs::presets();
     r.removeSource("cpm");
-    for (const Format &f : lib()) {
+    for (const Format &f : std::as_const(lib())) {
         if (f.offsetSectors) continue;                       // hard disc partitions: not as new floppies
         dw::fs::Preset p;
         p.id = f.name;
@@ -436,16 +440,17 @@ static void build(QStringList *warningsOut) {
     QVector<Format> all;
     all += parseDiskdefs(readResource(":/diskdefs/builtin"), "built-in", warnings);
     const QStringList withdrawn = withdrawnFormats();
-    for (const Format &f : parseDiskdefs(readResource(":/diskdefs/cpmtools"), "cpmtools", warnings))
+    const auto cpmtools = parseDiskdefs(readResource(":/diskdefs/cpmtools"), "cpmtools", warnings);
+    for (const Format &f : cpmtools)
         if (!withdrawn.contains(f.name.toLower())) all += f;
-    for (const QString &p : extraFiles()) {
+    for (const QString &p : std::as_const(extraFiles())) {
         QFile f(p);
         if (!f.open(QIODevice::ReadOnly)) { if (warnings) *warnings << p + ": " + f.errorString(); continue; }
         all += parseDiskdefs(QString::fromUtf8(f.readAll()), p, warnings);
     }
     QSet<QString> names;
     lib().clear();
-    for (const Format &f : all) {
+    for (const Format &f : std::as_const(all)) {
         if (names.contains(f.name.toLower())) continue;
         names.insert(f.name.toLower());
         lib().append(f);
@@ -483,7 +488,7 @@ QString whySkipped(const QString &name) {
     // parseDiskdefs says "<origin>: diskdef <name> skipped: <why>"; the last one with this name is the one that counted
     const QRegularExpression re("^.*: diskdef " + QRegularExpression::escape(name) + " skipped: ", QRegularExpression::CaseInsensitiveOption);
     QString why;
-    for (const QString &w : buildWarnings())
+    for (const QString &w : std::as_const(buildWarnings()))
         if (re.match(w).hasMatch()) why = w;
     return why;
 }

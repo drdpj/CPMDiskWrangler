@@ -321,8 +321,10 @@ void FormatDialog::selectionChanged() {
         if (v.files().isEmpty()) out << "  (none)";
         Cpm::Report r = v.check();
         out << "" << QString("Check: %1 errors, %2 warnings").arg(r.errors.size()).arg(r.warnings.size());
-        for (const QString &e : r.errors.mid(0, 20)) out << "  error: " + e;
-        for (const QString &e : r.warnings.mid(0, 10)) out << "  warning: " + e;
+        const auto errors = r.errors.mid(0, 20);
+        for (const QString &e : errors) out << "  error: " + e;
+        const auto warnings = r.warnings.mid(0, 10);
+        for (const QString &e : warnings) out << "  warning: " + e;
     }
     m_details->setPlainText(out.join('\n'));
 }
@@ -364,7 +366,8 @@ bool FormatDialog::formFormat(Cpm::Format *f, QString *err) const {
     x.sides = Cpm::SideOrder(m_sides->currentIndex());
     x.boottrk = m_boot->value();
     x.skew = m_skew->value();
-    for (const QString &p : m_skewtab->text().split(',', Qt::SkipEmptyParts)) {
+    const auto numbers = m_skewtab->text().split(',', Qt::SkipEmptyParts);
+    for (const QString &p : numbers) {
         bool ok;
         int v = p.trimmed().toInt(&ok);
         if (!ok) { *err = "the skew table must be numbers separated by commas"; return false; }

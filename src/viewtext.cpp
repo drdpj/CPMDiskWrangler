@@ -55,7 +55,7 @@ bool looksLikeText(const QByteArray &d) { return printableShare(d.left(8192), fa
 bool looksLikeWordStar(const QByteArray &d) {
     QByteArray s = d.left(8192);
     int high = 0;
-    for (char c : s) if (quint8(c) & 0x80) ++high;
+    for (char c : std::as_const(s)) if (quint8(c) & 0x80) ++high;
     return high > s.size() / 50 && printableShare(s, true) >= 0.95;
 }
 

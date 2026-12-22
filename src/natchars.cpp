@@ -97,7 +97,7 @@ Evidence scan(const QVector<const Cpm::Store *> &vols) {
             d = d.left(8192);
             if (!plainText(d)) {                 // a tokenised program or data file: its text strings still help the guess
                 QString runs, cur;
-                for (char ch : d) {
+                for (char ch : std::as_const(d)) {
                     const quint8 c = quint8(ch);
                     if (c >= 0x20 && c < 0x7F) cur += QChar(c);
                     else { if (cur.size() >= 5) runs += cur + "\n"; cur.clear(); }
@@ -242,7 +242,7 @@ void Dialog::render() {
     }
     t += "File names:\n";
     if (m_ev.names.isEmpty()) t += "  (none use those characters)\n";
-    for (const QString &n : m_ev.names) t += "  " + toHost(n, s) + "\n";
+    for (const QString &n : std::as_const(m_ev.names)) t += "  " + toHost(n, s) + "\n";
     t += "\nText:\n";
     if (m_ev.sample.isEmpty()) t += "  (no text file uses them)\n";
     else t += toHost(m_ev.sample, s).left(1200);

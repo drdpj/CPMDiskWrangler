@@ -932,10 +932,10 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
         if (sectrk <= 32)                         // hard disc tracks (and their images) are never skewed
             for (int s = 2; s < sectrk; ++s) skews << s;
         static const int blss[] = {1024, 2048, 4096, 8192, 16384};
-        for (Cpm::SideOrder so : orders)
-          for (bool inv : complements)
+        for (Cpm::SideOrder so : std::as_const(orders))
+          for (bool inv : std::as_const(complements))
             for (int boot = 0; boot <= maxBoot; ++boot)
-                for (int skew : skews) {
+                for (int skew : std::as_const(skews)) {
                     Cpm::Format base;
                     base.complement = inv;
                     base.name = "detected";
