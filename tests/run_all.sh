@@ -8,7 +8,7 @@ b=${1:?usage: run_all.sh <build dir> [real images] [acorn disk wrangler source]}
 mkdir -p "$b"; b=$(cd "$b" && pwd)
 fail=0
 step() { echo; echo "######## $*"; }
-build() { mkdir -p "$b/$1" && (cd "$b/$1" && qmake "$2" ${3:+"$3"} >/dev/null && make -j8 >/dev/null 2>"$b/$1.log") || { echo "BUILD FAILED: $1 (see $b/$1.log)"; fail=1; }; }
+build() { mkdir -p "$b/$1" && (cd "$b/$1" && qmake "$2" ${3:+"$3"} >/dev/null && make -j"$(nproc)" >/dev/null 2>"$b/$1.log") || { echo "BUILD FAILED: $1 (see $b/$1.log)"; fail=1; }; }
 step build
 build app "$src/cpmdiskwrangler.pro"
 for t in detecttest fstest voltest guitest screenshot mkicon chartest xdragtest; do build $t "$src/tests/$t.pro"; done

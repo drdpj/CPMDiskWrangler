@@ -760,7 +760,7 @@ QStringList MainWindow::statusVariants() const {
           << QString("%1, %2 free").arg(n, fr) + shortTail
           << QString("%1 free").arg(fr) + shortTail;
     } else {
-        QString full = name + " (a disc on each side)", mid, tot;
+        QString full = name + " (a disc on each side)", mid;
         int nf = 0;
         qint64 fb = 0;
         for (int side = 0; side < sides(); ++side) {

@@ -720,6 +720,7 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
     QVector<Candidate> all;
     QVector<dw::device::RawLayout> layouts;
     const bool raw = img.kind() == dw::device::Kind::Raw;
+    const dw::device::Container::ReadAhead ahead(&img);      // every layout tried reads much the same sectors again
 
     // ----- physical layouts to try
     if (raw) {
@@ -948,14 +949,15 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
                     int window = int(qMin<qint64>(2048 * 32, dataBytes / 4));
                     QByteArray dir;
                     if (!readLogical(img, base, 0, window, &dir)) continue;
-                    QVector<EInfo> ent = classifyAll(dir);
                     // nothing but blank entries and junk at the start: not a directory under this locator
                     int firstBad = -1, filesSeen = 0;
-                    for (int i = 0; i < qMin(ent.size(), 16); ++i) {
-                        if (ent[i].k == KBad && firstBad < 0) firstBad = i;
-                        if (ent[i].k == KFile) filesSeen++;
+                    const QVector<EInfo> start = classifyAll(dir.left(16 * 32));
+                    for (int i = 0; i < start.size(); ++i) {
+                        if (start[i].k == KBad && firstBad < 0) firstBad = i;
+                        if (start[i].k == KFile) filesSeen++;
                     }
                     if (firstBad == 0 && filesSeen == 0) continue;
+                    const QVector<EInfo> ent = classifyAll(dir);
                     // directory sizes that fill whole blocks (DRM+1 = blocks * BLS / 32), as real formats do
                     for (int bls : blss)
                         for (int nb = 1; nb <= 16; nb = nb < 4 ? nb + 1 : nb * 2) {
