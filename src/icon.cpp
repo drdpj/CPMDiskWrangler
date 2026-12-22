@@ -28,23 +28,23 @@ QImage floppyIconImage(int size) {
     p.setRenderHint(QPainter::Antialiasing, true);
     p.scale(size / 100.0, size / 100.0);
     p.setPen(Qt::NoPen);
-    const QColor liner("#5b5146"), dark("#1d1a17");
+    const QColor liner(0x5b5146), dark(0x1d1a17);
 
     QPainterPath sleeve;
     sleeve.addRoundedRect(QRectF(5, 5, 90, 90), 2.5, 2.5);
     QPainterPath notch;
     notch.addRect(QRectF(92, 74, 3.2, 6));
-    p.setBrush(QColor("#3a332d"));                       // warm dark brown-black, like many 8" sleeves
+    p.setBrush(QColor(0x3a332d));                       // warm dark brown-black, like many 8" sleeves
     p.drawPath(sleeve.subtracted(notch));
-    p.setBrush(QColor("#4a4239"));
+    p.setBrush(QColor(0x4a4239));
     p.drawRoundedRect(QRectF(7, 6.3, 86, 2.2), 1.1, 1.1);
 
     // label: white with a green band (the CP/M colour of many distribution discs) and ruled lines
-    p.setBrush(QColor("#f4f1e8"));
+    p.setBrush(QColor(0xf4f1e8));
     p.drawRoundedRect(QRectF(12, 11, 52, 17), 1.6, 1.6);
-    p.setBrush(QColor("#2f8a4c"));
+    p.setBrush(QColor(0x2f8a4c));
     p.drawRect(QRectF(12, 11, 52, 5));
-    p.setBrush(QColor("#8c8779"));
+    p.setBrush(QColor(0x8c8779));
     p.drawRect(QRectF(16, 19.5, 38, 1.4));
     p.drawRect(QRectF(16, 23.5, 28, 1.4));
 
@@ -52,7 +52,7 @@ QImage floppyIconImage(int size) {
     const QPointF c(50, 50);
     p.setBrush(liner);
     p.drawEllipse(c, 15.5, 15.5);
-    p.setBrush(QColor("#6d6156"));                       // the disc surface showing through
+    p.setBrush(QColor(0x6d6156));                       // the disc surface showing through
     p.drawEllipse(c, 13.0, 13.0);
     p.setBrush(dark);
     p.drawEllipse(c, 8.4, 8.4);
