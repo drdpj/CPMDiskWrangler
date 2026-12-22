@@ -1,0 +1,24 @@
+{
+    "changes": [
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": {
+        "code": 2,
+        "kind": "usage",
+        "message": "h%1%2 has 300 sectors to a track: an ImageDisk or DSK file can't hold it, only a raw image (--container=raw)",
+        "path": null
+    },
+    "exit": 2,
+    "image": "img_h.imd",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+        "host/percent.diskdefs: diskdef p%1%2: line 13: unknown keyword 'wibble' ignored"
+    ]
+}

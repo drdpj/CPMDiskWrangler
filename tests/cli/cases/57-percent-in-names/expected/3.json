@@ -1,0 +1,34 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": {
+        "code": 4,
+        "kind": "check",
+        "message": "3 error(s) found",
+        "path": null
+    },
+    "exit": 4,
+    "image": "img_bad.img",
+    "ok": false,
+    "result": {
+        "errors": [
+            "entry 0 (0:A%1%2.TXT): record count 129 is more than 128",
+            "entry 0 (0:A%1%2.TXT): block 1 is in the directory",
+            "entry 0 (0:A%1%2.TXT): block 255 is beyond the end of the disc (243 blocks)"
+        ],
+        "info": [
+        ],
+        "warnings": [
+            "entry 0 (0:A%1%2.TXT): extent byte e0 has its top bits set",
+            "entry 0 (0:A%1%2.TXT): 128 records but only 2 blocks (a sparse file?)"
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

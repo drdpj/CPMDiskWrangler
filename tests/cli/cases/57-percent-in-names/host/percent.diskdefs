@@ -1,0 +1,25 @@
+# a format whose name holds %1 and %2, with a track 0 of its own shape and a keyword the program doesn't know
+diskdef p%1%2
+  seclen 512
+  tracks 80
+  sides alt
+  sectrk 10
+  blocksize 2048
+  maxdir 64
+  skew 0
+  boottrk 1
+  os 2.2
+  track0 26 128 fm
+  wibble 3
+end
+
+diskdef h%1%2
+  seclen 512
+  tracks 40
+  sectrk 300
+  blocksize 4096
+  maxdir 512
+  skew 0
+  boottrk 1
+  os 2.2
+end

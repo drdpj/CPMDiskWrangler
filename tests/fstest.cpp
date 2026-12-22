@@ -412,6 +412,31 @@ static int atomic(const QString &outdir) {
     return 0;
 }
 
+// Names holding %1 to %9 come out as they are in what a change that is refused says (core v1.13.2).
+static int percentNames(const QString &format) {
+    const QString name = "A%1%2.TXT", other = "B%1%2.TXT", there = name + " already exists in user 0";
+    QString err;
+    Cpm::Format f = *Cpm::findFormat(format);
+    f.derive(&err);
+    dw::device::Container img;
+    Cpm::makeBlank(&img, dw::device::Kind::Raw, f, false, QString(), &err);
+    std::unique_ptr<Cpm::Store> v = Cpm::openStore(&img, f, &err);
+    if (!v) { printf("FAIL attach: %s\n", qPrintable(err)); return 1; }
+    auto add = [&](const QString &n) { return v->addFile(0, n, "text", 0, QDateTime(), false, &err); };
+    CHECK(add(name) && add(other), "adds: " + err);
+    CHECK(!add(name) && err == there, "a name that is there: " + err);
+    CHECK(!v->rename(0, other, 0, name, &err) && err == there, "a rename to it: " + err);
+    CHECK(v->deleteFile(0, other, &err), "delete: " + err);
+    const QVector<dw::fs::Deleted> gone = v->deletedFiles();
+    CHECK(gone.size() == 1 && !v->undelete(gone[0].key, 0, name, &err) && err == there, "undelete as it: " + err);
+    if (format == "torch-cpn") return failures;             // (its "not found" puts the user first)
+    const QString missing = other + " is not in user 0";
+    CHECK(!v->deleteFile(0, other, &err) && err == missing, "delete what isn't there: " + err);
+    CHECK(!v->rename(0, other, 0, "C.TXT", &err) && err == missing, "rename it: " + err);
+    CHECK(!v->setAttrs(0, other, 0, &err) && err == missing, "its attributes: " + err);
+    return failures;
+}
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     QStringList a = app.arguments().mid(1);
@@ -518,6 +543,7 @@ int main(int argc, char **argv) {
         return failures ? 1 : 0;
     }
     if (a.size() == 2 && a[0] == "atomic") rc = atomic(a[1]);
+    else if (a.size() == 1 && a[0] == "percent") rc = percentNames("ibm-3740") | percentNames("torch-cpn");
     else if (a.size() == 3) rc = formatTest(a[0], a[1], a[2]);
     else { printf("usage: fstest <outdir> <format> <raw|imd|edsk> | roundtrip <image>... | atomic <outdir>\n"); return 2; }
     printf("%s\n", failures ? qPrintable(QString("%1 FAILURES").arg(failures)) : "ok");

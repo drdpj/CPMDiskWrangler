@@ -14,6 +14,7 @@ against the sources in `src/`. Run GUI tests with `QT_QPA_PLATFORM=offscreen`.
 | `fstest <out> <format> raw\|imd\|edsk` | new disc, awkward file sizes, replace/delete/rename/attrs, commit, reopen **by detection**, verify; leaves material for `verify_independent.sh`; as ImageDisk, every track's mode must be the one `expectedImdMode` (a table written from the machines, not the definitions) gives the format: FM for single density (issue #5); in ImageDisk and DSK, every sector ID's head must be the one `expectedIdHead` gives (head 0 on both sides for `rm-sd`, `rm-dd`, `rm-qd`, as Research Machines' discs have it; the physical head for every other format; issue #11); `NAME+ds` makes the disc with a disc on each side (`rm-sd`, `rm-dd`, `rm-qd`) |
 | `fstest roundtrip images...` | unchanged images serialise byte-identically |
 | `fstest atomic <out>` | failed adds leave nothing behind |
+| `fstest percent` | names holding `%1` to `%9` come out as they are in what a refused change says |
 | `fstest library` | built-in definitions that replace cpmtools ones have the same layout and `dirblks` |
 | `fstest addto <image> NAME size` | detect, add a file, save (for checking edits of real images with cpmtools) |
 | `tests/verify_independent.sh <fstest outdirs>` | **independent**: Python IMD/DSK decoder + libdsk (where its geometry probe is right) must see the same sectors; cpmtools must read every file exactly and `fsck.cpm` must be clean |

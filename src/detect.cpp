@@ -312,7 +312,9 @@ QString listingSignature(const Cpm::Format &f, const QVector<EInfo> &ent) {
     for (int i = 0; i < qMin(f.maxdir, ent.size()); ++i)
         if (ent[i].k == KFile) {
             const EInfo &x = ent[i];
-            l << QString("%1:%2:%3:%4").arg(x.user).arg(QString::fromLatin1(x.name)).arg(x.ex).arg(x.rc);
+            l << QString("%1:%2:%3:%4")
+                     .arg(QString::number(x.user), QString::fromLatin1(x.name), QString::number(x.ex),
+                          QString::number(x.rc));
         }
     l.sort();
     return l.join('|');

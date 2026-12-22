@@ -1002,8 +1002,9 @@ dw::fs::Placement MainWindow::placeIncoming(const dw::TransferItem &item, const 
 
 dw::xfer::Conflict MainWindow::askReplace(int side, const dw::fs::Path &target, const dw::fs::Entry &, const dw::TransferItem &) {
     QMessageBox box(QMessageBox::Question, "File exists",
-                    QString("%1 already exists in user %2%3. Replace it?").arg(target.name()).arg(Cpm::CpmVolume::userOf(target.parts.value(0)))
-                        .arg(sides() > 1 ? QString(" on side %1").arg(side) : QString()),
+                    QString("%1 already exists in user %2%3. Replace it?")
+                        .arg(target.name(), QString::number(Cpm::CpmVolume::userOf(target.parts.value(0))),
+                             sides() > 1 ? QString(" on side %1").arg(side) : QString()),
                     QMessageBox::NoButton, this);
     QPushButton *rep = box.addButton("Replace", QMessageBox::AcceptRole);
     QPushButton *repAll = box.addButton("Replace all", QMessageBox::AcceptRole);

@@ -357,7 +357,10 @@ bool Volume::readFile(const File &f, QByteArray *out, QString *err) const {
             if (pos >= bytes) break;
             int n = qMin(m_fmt.blocksize, bytes - pos);
             if (bl[k] == 0) continue;                       // a hole: reads as zeros here
-            if (bl[k] > m_fmt.dsm) { *err = QString("%1: block %2 is beyond the end of the disc").arg(f.name).arg(bl[k]); return false; }
+            if (bl[k] > m_fmt.dsm) {
+                *err = QString("%1: block %2 is beyond the end of the disc").arg(f.name, QString::number(bl[k]));
+                return false;
+            }
             QByteArray chunk;
             if (!readBytes(qint64(bl[k]) * m_fmt.blocksize, n, &chunk, err)) { *err = f.name + ": " + *err; return false; }
             if (base + pos + n > d.size()) d.resize(int(base + pos + n));
@@ -674,7 +677,10 @@ bool Volume::undelete(const QString &key, int user, const QString &nameIn, QStri
     for (const dw::fs::Deleted &x : deleted) if (x.key == key) d = x;
     if (d.key.isEmpty()) { *err = "it is no longer a deleted file of this disc"; return false; }
     if (!d.restorable) { *err = "it can't be restored whole: " + d.why; return false; }
-    if (indexOf(user, name) >= 0) { *err = QString("%1 already exists in user %2").arg(name).arg(user); return false; }
+    if (indexOf(user, name) >= 0) {
+        *err = QString("%1 already exists in user %2").arg(name, QString::number(user));
+        return false;
+    }
     const QByteArray n11 = name11(name);
     for (int ei : std::as_const(entries)) {
         QByteArray e = m_dir[ei];
@@ -732,21 +738,30 @@ Report Volume::check() const {
         QString shown = QString("%1:%2").arg(st).arg(nameFrom11(masked));
         for (char c : std::as_const(n))
             if ((c & 0x7F) < 0x20) { r.errors << QString("entry %1: the name has control characters").arg(i); break; }
-        if (quint8(e[15]) > 0x80) r.errors << QString("entry %1 (%2): record count %3 is more than 128").arg(i).arg(shown).arg(quint8(e[15]));
-        if (quint8(e[12]) & 0xE0) r.warnings << QString("entry %1 (%2): extent byte %3 has its top bits set").arg(i).arg(shown).arg(quint8(e[12]), 2, 16, QChar('0'));
+        const QString entry = QString("entry %1 (%2)").arg(QString::number(i), shown);
+        if (quint8(e[15]) > 0x80)
+            r.errors << entry + QString(": record count %1 is more than 128").arg(quint8(e[15]));
+        if (quint8(e[12]) & 0xE0)
+            r.warnings << entry + QString(": extent byte %1 has its top bits set")
+                                      .arg(quint8(e[12]), 2, 16, QChar('0'));
         QVector<int> bl = entryBlocks(e);
         int nz = 0;
         for (int b : std::as_const(bl)) {
             if (!b) continue;
             ++nz;
-            if (b > m_fmt.dsm) { r.errors << QString("entry %1 (%2): block %3 is beyond the end of the disc (%4 blocks)").arg(i).arg(shown).arg(b).arg(m_fmt.dsm + 1); continue; }
-            if (b < m_fmt.dirBlocks) { r.errors << QString("entry %1 (%2): block %3 is in the directory").arg(i).arg(shown).arg(b); continue; }
+            if (b > m_fmt.dsm) {
+                r.errors << entry + QString(": block %1 is beyond the end of the disc (%2 blocks)")
+                                        .arg(b).arg(m_fmt.dsm + 1);
+                continue;
+            }
+            if (b < m_fmt.dirBlocks) { r.errors << entry + QString(": block %1 is in the directory").arg(b); continue; }
             if (owner.contains(b)) r.errors << QString("block %1 is used by both %2 and %3").arg(b).arg(owner[b], shown);
             else owner[b] = shown;
         }
         int need = (recordsIn(e) * 128 + m_fmt.blocksize - 1) / m_fmt.blocksize;
-        if (nz > need) r.warnings << QString("entry %1 (%2): %3 blocks allocated for %4 records").arg(i).arg(shown).arg(nz).arg(recordsIn(e));
-        else if (nz < need) r.warnings << QString("entry %1 (%2): %3 records but only %4 blocks (a sparse file?)").arg(i).arg(shown).arg(recordsIn(e)).arg(nz);
+        if (nz > need) r.warnings << entry + QString(": %1 blocks allocated for %2 records").arg(nz).arg(recordsIn(e));
+        else if (nz < need)
+            r.warnings << entry + QString(": %1 records but only %2 blocks (a sparse file?)").arg(recordsIn(e)).arg(nz);
     }
     for (const File &f : m_files)
         if (!f.problem.isEmpty()) {
@@ -793,7 +808,7 @@ bool Volume::addFile(int user, const QString &nameIn, const QByteArray &data, qu
     auto fail = [err](const QString &e) { *err = e; return false; };
     int ix = indexOf(user, name);
     if (ix >= 0) {
-        if (!replace) return fail(QString("%1 already exists in user %2").arg(name).arg(user));
+        if (!replace) return fail(QString("%1 already exists in user %2").arg(name, QString::number(user)));
         if (m_files[ix].attrs & AttrRO) return fail(QString("%1 is read-only").arg(name));
         QString e;
         if (!deleteFile(user, name, &e)) return fail(e);
@@ -808,7 +823,8 @@ bool Volume::addFile(int user, const QString &nameIn, const QByteArray &data, qu
     QVector<int> freeB;
     for (int b = 0; b < used.size() && freeB.size() < nblocks; ++b) if (!used[b]) freeB.append(b);
     if (freeB.size() < nblocks)
-        return fail(QString("%1: the disc is full (%2K needed, %3K free)").arg(name).arg(qint64(nblocks) * bls / 1024).arg(freeBytes() / 1024));
+        return fail(QString("%1: the disc is full (%2K needed, %3K free)")
+                        .arg(name, QString::number(qint64(nblocks) * bls / 1024), QString::number(freeBytes() / 1024)));
     QVector<int> freeSlotList;
     for (int i = 0; i < m_dir.size() && freeSlotList.size() < nentries; ++i) if (freeSlot(i)) freeSlotList.append(i);
     if (freeSlotList.size() < nentries) return fail(QString("%1: the directory is full").arg(name));
@@ -863,7 +879,7 @@ bool Volume::addFile(int user, const QString &nameIn, const QByteArray &data, qu
 
 bool Volume::deleteFile(int user, const QString &name, QString *err) {
     int ix = indexOf(user, name);
-    if (ix < 0) { *err = QString("%1 is not in user %2").arg(name).arg(user); return false; }
+    if (ix < 0) { *err = QString("%1 is not in user %2").arg(name, QString::number(user)); return false; }
     auto fail = [err](const QString &e) { *err = e; return false; };
     File f = m_files[ix];
     for (int ei : std::as_const(f.entries)) {
@@ -891,13 +907,16 @@ bool Volume::deleteFile(int user, const QString &name, QString *err) {
 
 bool Volume::rename(int user, const QString &name, int newUser, const QString &newNameIn, QString *err) {
     int ix = indexOf(user, name);
-    if (ix < 0) { *err = QString("%1 is not in user %2").arg(name).arg(user); return false; }
+    if (ix < 0) { *err = QString("%1 is not in user %2").arg(name, QString::number(user)); return false; }
     QString newName = m_extraNameChars.contains('a') ? newNameIn : newNameIn.toUpper(), why;
     if (!validName(newName, &why, m_extraNameChars)) { *err = newName + ": " + why; return false; }
     int maxUser = m_fmt.os == Os::V3 ? 15 : 31;
     if (newUser < 0 || newUser > maxUser) { *err = QString("user number %1 is out of range (0-%2)").arg(newUser).arg(maxUser); return false; }
     int clash = indexOf(newUser, newName);
-    if (clash >= 0 && clash != ix) { *err = QString("%1 already exists in user %2").arg(newName).arg(newUser); return false; }
+    if (clash >= 0 && clash != ix) {
+        *err = QString("%1 already exists in user %2").arg(newName, QString::number(newUser));
+        return false;
+    }
     auto fail = [err](const QString &e) { *err = e; return false; };
     QByteArray n11 = name11(newName);
     File f = m_files[ix];
@@ -914,7 +933,7 @@ bool Volume::rename(int user, const QString &name, int newUser, const QString &n
 
 bool Volume::setAttrs(int user, const QString &name, quint16 attrs, QString *err) {
     int ix = indexOf(user, name);
-    if (ix < 0) { *err = QString("%1 is not in user %2").arg(name).arg(user); return false; }
+    if (ix < 0) { *err = QString("%1 is not in user %2").arg(name, QString::number(user)); return false; }
     auto fail = [err](const QString &e) { *err = e; return false; };
     File f = m_files[ix];
     for (int ei : std::as_const(f.entries)) {
@@ -1041,7 +1060,7 @@ static bool shapeBlank(dw::device::Container *img, dw::device::Kind kind, const 
         // one disc give only cylinder 0 side 0 that shape, which a raw image (every side's cylinder 0 alike) can't hold.
         if (f.physHeads != 1) {
             *err = QString("%1 gives cylinder 0 side 0 a shape of its own (%2 x %3 %4), which a raw image can't hold: make it as ImageDisk or DSK")
-                       .arg(f.name).arg(f.t0sectrk).arg(f.t0seclen).arg(f.t0fm ? "FM" : "MFM");
+                       .arg(f.name, QString::number(f.t0sectrk), QString::number(f.t0seclen), f.t0fm ? "FM" : "MFM");
             return false;
         }
         l.t0sectrk = f.t0sectrk;

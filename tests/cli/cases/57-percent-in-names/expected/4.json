@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": {
+        "code": 1,
+        "kind": "failed",
+        "message": "0:A%1%2.TXT: A%1%2.TXT: block 255 is beyond the end of the disc",
+        "path": "0:A%1%2.TXT"
+    },
+    "exit": 1,
+    "image": "img_bad.img",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

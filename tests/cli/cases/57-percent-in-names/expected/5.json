@@ -1,0 +1,32 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": {
+        "code": 4,
+        "kind": "check",
+        "message": "2 error(s) found",
+        "path": null
+    },
+    "exit": 4,
+    "image": "img_t2.dsd",
+    "ok": false,
+    "result": {
+        "errors": [
+            "1:A%1%2.TXT: sector 20 is used twice",
+            "1:A%1%2.TXT: sector 21 is used twice"
+        ],
+        "info": [
+        ],
+        "warnings": [
+            "2 sectors are marked in use in the allocation map but no file uses them (lost space)"
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

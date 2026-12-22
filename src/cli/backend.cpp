@@ -247,7 +247,8 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
             const dw::device::Shape sh = c.shape();
             if (f.seclen != sh.seclen || f.sectrk != sh.sectrk) {
                 out.status = OpenOutcome::Failed;
-                out.message = QString("--format %1: this disc's tracks hold %2 x %3-byte sectors").arg(o.format).arg(sh.sectrk).arg(sh.seclen);
+                out.message = QString("--format %1: this disc's tracks hold %2 x %3-byte sectors")
+                                  .arg(o.format, QString::number(sh.sectrk), QString::number(sh.seclen));
                 return out;
             }
             if (f.physHeads > c.heads()) { out.status = OpenOutcome::Failed; out.message = QString("--format %1: this disc has only one side").arg(o.format); return out; }
@@ -312,7 +313,7 @@ bool Backend::create(const QString &file, const NewOptions &n, QString *err, int
     if (lib->rawOnly()) {                       // a hard disc's layout: only a raw image holds it, so that is the default
         if (!container.isEmpty() && container != "raw") {
             *err = QString("%1 has %2 sectors to a track: an ImageDisk or DSK file can't hold it, only a raw image (--container=raw)")
-                       .arg(lib->name).arg(lib->sectrk);
+                       .arg(lib->name, QString::number(lib->sectrk));
             *exit = ExitUsage;
             return false;
         }

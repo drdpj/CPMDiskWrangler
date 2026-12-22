@@ -302,7 +302,7 @@ QVector<dw::fs::Deleted> CpmVolume::deleted() const {
     for (dw::fs::Deleted &d : l) {
         const QString p = displayPath(d.owner);
         const int n = ++seen[p];
-        d.text = n == 1 ? p : QString("%1 (%2)").arg(p).arg(n);
+        d.text = n == 1 ? p : QString("%1 (%2)").arg(p, QString::number(n));
         d.name = displayPath(dw::fs::Path({userName(0), d.name})).section(':', 1);   // in the disc's character set
     }
     return l;

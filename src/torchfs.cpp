@@ -279,7 +279,7 @@ QVector<bool> Fs::inUse(QStringList *errors, QStringList *warnings) const {
         if (warnings) for (const QString &x : std::as_const(w.warnings)) *warnings << name + ": " + x;
         const auto sectors = w.index + w.data;
         for (int n : sectors) {
-            if (used[n] && errors) *errors << QString("%1: sector %2 is used twice").arg(name).arg(n);
+            if (used[n] && errors) *errors << QString("%1: sector %2 is used twice").arg(name, QString::number(n));
             used[n] = true;
         }
     }
@@ -350,7 +350,7 @@ bool Fs::addFile(int user, const QString &nameIn, const QByteArray &data, quint1
     QString er;
     int ix = indexOf(user, name);
     if (ix >= 0) {
-        if (!replace) return fail(QString("%1 already exists in user %2").arg(name).arg(user));
+        if (!replace) return fail(QString("%1 already exists in user %2").arg(name, QString::number(user)));
         if (m_files[ix].attrs & AttrRO) return fail(QString("%1 is read-only").arg(name));
         if (!deleteFile(user, name, &er)) return fail(er);
     }
@@ -372,7 +372,8 @@ bool Fs::addFile(int user, const QString &nameIn, const QByteArray &data, quint1
     QVector<int> got;
     for (int n = Reserved; n < Sectors && got.size() < nIndex + nData; ++n)
         if (!used[n] && !(word(map, n / SecPerTrack) & (1 << (n % SecPerTrack)))) got << n;
-    if (got.size() < nIndex + nData) return fail(QString("the disc is full (%1 needs %2 sectors)").arg(name).arg(nIndex + nData));
+    if (got.size() < nIndex + nData)
+        return fail(QString("the disc is full (%1 needs %2 sectors)").arg(name, QString::number(nIndex + nData)));
     QVector<int> index = got.mid(0, nIndex), dataSecs = got.mid(nIndex);
     for (int k = 0; k < nData; ++k)
         if (!writeSector(dataSecs[k], padded.mid(k * SecLen, SecLen), &er)) return fail(er);
@@ -438,7 +439,10 @@ bool Fs::rename(int user, const QString &name, int newUser, const QString &newNa
     int ix = indexOf(user, name);
     if (ix < 0) { *err = QString("%1:%2 not found").arg(user).arg(name); return false; }
     int other = indexOf(newUser, newName);
-    if (other >= 0 && other != ix) { *err = QString("%1 already exists in user %2").arg(newName).arg(newUser); return false; }
+    if (other >= 0 && other != ix) {
+        *err = QString("%1 already exists in user %2").arg(newName, QString::number(newUser));
+        return false;
+    }
     auto fail = [err](const QString &e) { *err = e; return false; };
     QString er;
     int slot = m_files[ix].entries.value(0);
@@ -657,7 +661,10 @@ bool Fs::undelete(const QString &key, int user, const QString &nameIn, QString *
     if (d.key.isEmpty()) { *err = "it can't be restored now: its index sector is no longer the one it was"; return false; }
     if (!d.restorable) { *err = "it can't be restored: " + d.why; return false; }
     if (user < 0 || user > MaxUser) user = d.user;
-    if (indexOf(user, name) >= 0) { *err = QString("%1 already exists in user %2").arg(name).arg(user); return false; }
+    if (indexOf(user, name) >= 0) {
+        *err = QString("%1 already exists in user %2").arg(name, QString::number(user));
+        return false;
+    }
     const quint16 addr = quint16(key.section('@', 1).toUInt(&ok, 16));
     const Walk w = walk(reader(), addr, qint64(word(m_dir[slot], 1)) + 1);
     if (!ok || !w.errors.isEmpty()) { *err = "its index sector can't be read"; return false; }

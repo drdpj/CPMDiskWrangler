@@ -1,0 +1,40 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_del.img",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "ask": [
+                    "user"
+                ],
+                "name": "A%1%2.TXT",
+                "path": "?:A%1%2.TXT",
+                "restorable": true,
+                "size": 3,
+                "sizeExact": true
+            },
+            {
+                "ask": [
+                    "user"
+                ],
+                "name": "A%1%2.TXT",
+                "path": "?:A%1%2.TXT (2)",
+                "restorable": true,
+                "size": 3,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

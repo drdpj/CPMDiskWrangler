@@ -32,6 +32,7 @@ done
 "$src/tests/verify_independent.sh" "$W/fs/raw" "$W/fs/imd" "$W/fs/edsk" "$W/fs/dsk" > "$W/verify.log" 2>&1 || { grep -v "^ok\|^note" "$W/verify.log"; fail=1; }
 echo "independent checks: $(grep -c '^ok' "$W/verify.log") passed, $(grep -c '^FAIL' "$W/verify.log") failed"
 "$b/fstest/fstest" atomic "$W/atomic" | tail -1 | grep -q ok || { echo "FAIL atomic"; fail=1; }
+"$b/fstest/fstest" percent | tail -1 | grep -q ok || { echo "FAIL percent (names holding %1)"; fail=1; }
 "$b/fstest/fstest" library | tail -1 | grep -q ok || { echo "FAIL library"; fail=1; }
 "$b/fstest/fstest" complement | tail -1 | grep -q ok || { echo "FAIL complement (Sharp inverted data)"; fail=1; }
 "$b/fstest/fstest" roundtrip "$W"/fs/imd/*.imd "$W"/fs/edsk/*.dsk "$W"/fs/dsk/*.dsk | grep -v "^same" && fail=1

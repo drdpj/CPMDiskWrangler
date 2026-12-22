@@ -314,6 +314,35 @@ int main(int argc, char **argv) {
     }
     CHECK(C.save(), "save the Kaypro disc");
 
+    printf("== names holding %%1 and %%2: the format dialog's list and the question before replacing\n");
+    {
+        MainWindow P;
+        const Cpm::Format ibm = *Cpm::findFormat("ibm-3740");
+        CHECK(P.newImage(wd + "/percent.img", dw::device::Kind::Raw, ibm, false, QString()), "new disc");
+        const QString hp = wd + "/host/a%1%2.txt";
+        { QFile f(hp); f.open(QIODevice::WriteOnly); f.write("percent"); }
+        P.importPaths({hp}, -1);
+        P.rescoreReadings();
+        FormatDialog fd(&P.document()->container(), P.detection(), 0, true, &P);
+        QString listed;
+        for (QPlainTextEdit *e : fd.findChildren<QPlainTextEdit *>()) listed += e->toPlainText();
+        CHECK(listed.contains("\n   0:A%1%2.TXT           7 -"), "the format dialog lists A%1%2.TXT: " + listed);
+        QString question;
+        QTimer t;
+        QObject::connect(&t, &QTimer::timeout, [&] {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (!box) return;
+            if (question.isEmpty()) question = box->text();
+            box->close();
+        });
+        t.start(50);
+        MainWindow::autoAnswer = false;
+        P.importPaths({hp}, -1);
+        MainWindow::autoAnswer = true;
+        t.stop();
+        CHECK(question == "A%1%2.TXT already exists in user 0. Replace it?", "the question: " + question);
+    }
+
     printf("== format dialog on a disc made here and filled since (Acorn Z80: side 1 runs back)\n");
     {
         MainWindow Z;

@@ -357,7 +357,8 @@ QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStrin
             // libdsk's own format names: not needed here
         } else if (warnings) {
             // a keyword this program doesn't know: the definition is kept, without it, and that is said (issue #8)
-            *warnings << QString("%1: diskdef %2: line %3: unknown keyword '%4' ignored").arg(origin, f.name).arg(lineNo).arg(key);
+            *warnings << QString("%1: diskdef %2: line %3: unknown keyword '%4' ignored")
+                             .arg(origin, f.name, QString::number(lineNo), key);
         }
         if (!ok && !bad) { bad = true; badWhy = QString("line %1: '%2' not understood").arg(lineNo).arg(line); }
     }

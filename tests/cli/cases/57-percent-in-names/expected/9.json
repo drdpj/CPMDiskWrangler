@@ -1,0 +1,31 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "p%1%2",
+            "op": "new",
+            "path": "img_p.imd",
+            "vol": ""
+        }
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_p.imd",
+    "ok": true,
+    "result": {
+        "file": "img_p.imd",
+        "format": "p%1%2",
+        "volumes": [
+            "cpm"
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+        "host/percent.diskdefs: diskdef p%1%2: line 13: unknown keyword 'wibble' ignored"
+    ]
+}

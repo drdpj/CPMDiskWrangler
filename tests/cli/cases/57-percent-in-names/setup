@@ -1,0 +1,32 @@
+#!/bin/bash
+# Names holding %1 to %9 (core v1.13.2, deliberate change 23): each message must show them as they are.
+printf 'one' > 'host/A%1%2.TXT'
+head -c 400000 /dev/zero | tr '\0' 'B' > 'host/BIG%1%2.DAT'
+for f in ibm-3740:img.img torch-cpn:img_t.dsd; do
+  $TOOL new ${f#*:} --format=${f%:*} --container=raw --quiet
+  $TOOL put ${f#*:} 'host/A%1%2.TXT' 0: --format=${f%:*} --quiet
+done
+# img_bad.img: the directory entry of A%1%2.TXT with a record count, an extent and blocks no disc has;
+# img_del.img: two deleted files of one name
+cp img.img img_bad.img; cp img.img img_del.img
+$TOOL put img_del.img 'host/A%1%2.TXT' 1: --format=ibm-3740 --quiet
+$TOOL rm img_del.img '0:A%1%2.TXT' '1:A%1%2.TXT' --format=ibm-3740 --quiet
+python3 -I - <<'PY'
+d = bytearray(open("img_bad.img", "rb").read())
+i = d.find(b"A%1%2   TXT")
+assert i > 0
+d[i + 11] = 0xE0; d[i + 14] = 0x81; d[i + 15] = 1; d[i + 18] = 0xFF
+open("img_bad.img", "wb").write(d)
+PY
+# img_t2.dsd: two Torch files of which the second's entry points at the first's sectors
+cp img_t.dsd img_t2.dsd
+$TOOL put img_t2.dsd 'host/A%1%2.TXT' 1: --format=torch-cpn --quiet
+python3 -I - <<'PY'
+d = bytearray(open("img_t2.dsd", "rb").read())
+i = d.find(b"A%1%2   TXT"); j = d.find(b"A%1%2   TXT", i + 1)
+assert 0 < i < j
+d[j - 5:j - 3] = d[i - 5:i - 3]
+open("img_t2.dsd", "wb").write(d)
+PY
+# the same names on a big enough Torch disc, so that only the disc's size stops the second
+head -c 900000 /dev/zero | tr '\0' 'C' > 'host/HUGE%1%2.DAT'
