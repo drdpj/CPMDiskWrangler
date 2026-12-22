@@ -823,6 +823,126 @@ static QVector<RawLayout> rawLayouts(qint64 size) {
     return layouts;
 }
 
+// ------------------------------------------------------------- detection, stage 2: the known formats
+
+// Reads a raw image with this layout, its sector IDs from 1.
+static bool useLayout(dw::device::Container &img, RawLayout l) {
+    QString e;
+    l.firstId = 1;
+    return img.setRawLayout(l, &e);
+}
+
+namespace {
+// The image as one physical layout reads it: a raw image's layout being tried, or the container's own shape.
+struct Attempt {
+    Attempt(const dw::device::Container &image, const RawLayout &l)
+        : img(image), shape(image.shape()), raw(image.kind() == dw::device::Kind::Raw), heads(raw ? l.heads : shape.heads),
+          cyls(raw ? l.cyls : shape.cyls), seclen(raw ? l.seclen : shape.seclen), sectrk(raw ? l.sectrk : shape.sectrk),
+          sideAfterSide(raw && l.sideBySide && l.heads == 2 && l.t0sectrk == 0) {}
+    bool fits(const Cpm::Format &f) const { return physicallyFits(f, img, shape); }
+
+    const dw::device::Container &img;
+    const dw::device::Shape shape;
+    const bool raw;
+    const int heads, cyls, seclen, sectrk;
+    // a raw file read side after side for an outback format (addEvenLayouts): only the known formats are tried on it
+    const bool sideAfterSide;
+};
+} // namespace
+
+static void noteSideAfterSide(const Attempt &a, Candidate *c) {
+    if (a.sideAfterSide) c->evidence << "the image file holds all of side 0, then all of side 1";
+}
+
+// Whether track 0 of both sides has the shape this format gives it.
+static bool track0OnBothSides(const dw::device::Container &img, const Cpm::Format &f) {
+    const dw::device::Track *t0 = img.track(0, 0), *t1 = img.track(0, 1);
+    return t0 && t1 && t0->secs.size() == f.t0sectrk && t1->secs.size() == f.t0sectrk && t0->secs[0].size == f.t0seclen &&
+           (t0->mode < 0 || (t0->mode <= 2) == f.t0fm);
+}
+
+// The points for a separate disc on each side: whether side 1 reads as one too, and track 0's shape.
+static void scoreSeparateSides(Candidate *c, const Candidate &side1, const Cpm::Format &lib, const dw::device::Container &img) {
+    c->fromLibrary = true;
+    c->score += 3;
+    c->evidence << "a known format (" + lib.origin + "), a separate disc on each side";
+    if (side1.score > -5) {
+        c->score += 2 + qMax(0.0, side1.score) * 0.5;
+        c->evidence << QString("side 1: %1 files, %2").arg(side1.files).arg(side1.badEntries ? "with nonsense entries" : "a sensible directory");
+    } else {
+        c->score -= 4;
+        c->evidence << "side 1 doesn't read as a disc of this format";
+    }
+    if (lib.t0sectrk > 0 && track0OnBothSides(img, lib)) {
+        c->score += 3;
+        c->evidence << QString("track 0 of each side is %1 x %2, as this format's is").arg(lib.t0sectrk).arg(lib.t0seclen);
+    }
+}
+
+// A single-sided format on a two-sided disc: perhaps a separate disc on each side.
+static void trySeparateSides(const Attempt &a, const Cpm::Format &lib, QVector<Candidate> *all) {
+    // (side after side with every track alike: only one whose track 0 is padded to a full track, or one that
+    // exists with a disc on each side and has no track 0 of its own: rm-sd)
+    if (a.sideAfterSide && lib.t0sectrk <= 0 && !lib.twoSidedOk) return;
+    if (lib.physHeads != 1 || a.heads != 2) return;
+    Cpm::Format s = lib;
+    s.separateSides = true;
+    s.heads = 2;
+    QString e;
+    if (!s.derive(&e) || !a.fits(s)) return;
+    Candidate c = evaluate(a.img, s, true);
+    if (c.score <= -1e8) return;
+    Cpm::Format s1 = c.fmt;
+    s1.fixedHead = 1;
+    s1.derived = false;
+    scoreSeparateSides(&c, evaluate(a.img, s1, true), lib, a.img);
+    all->append(c);
+}
+
+// A library format as this disc could have it: a definition that doesn't say how many sides is tried both ways.
+static bool fitToDisc(const Attempt &a, Cpm::Format *f) {
+    if (a.fits(*f)) return true;
+    if (f->heads != 0 || f->tracks % 2 != 0) return false;
+    f->heads = f->physHeads == 1 ? 2 : 1;
+    QString e;
+    return f->derive(&e) && a.fits(*f);
+}
+
+static void tryKnownFormats(const Attempt &a, QVector<Candidate> *all) {
+    for (const Cpm::Format &lib : Cpm::library()) {
+        trySeparateSides(a, lib, all);
+        Cpm::Format f = lib;
+        if (!fitToDisc(a, &f)) continue;
+        Candidate c = evaluate(a.img, f, true);
+        if (c.score < -1e8) continue;
+        scoreKnownFormat(&c, f, a.img);
+        noteSideAfterSide(a, &c);
+        all->append(c);
+    }
+}
+
+static void tryBootSectorSpec(const Attempt &a, QVector<Candidate> *all) {
+    Cpm::Format spec;
+    if (!pcwSpec(a.img, &spec) || !a.fits(spec)) return;
+    Candidate c = evaluate(a.img, spec, true);
+    if (c.score <= -1e8) return;
+    c.score += 15;
+    c.evidence << "described by the Amstrad boot sector spec";
+    all->append(c);
+}
+
+// The format the user chose for this image before.
+static void tryRememberedFormat(const Attempt &a, const Cpm::Format &f, QVector<Candidate> *all) {
+    if (!a.fits(f)) return;
+    Candidate c = evaluate(a.img, f, true);
+    if (c.score <= -1e8) return;
+    c.remembered = true;
+    c.score += 20;
+    c.evidence << "the format chosen for this image before";
+    noteSideAfterSide(a, &c);
+    all->append(c);
+}
+
 Result detect(dw::device::Container &img, const QString &remembered, int keep) {
     Result res;
     QVector<Candidate> all;
@@ -849,93 +969,17 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
         if (!r.isEmpty()) { rememberedFmt = r.first(); haveRemembered = true; }
     }
 
-    for (const dw::device::RawLayout &layout : layouts) {
-        if (raw) {
-            QString e;
-            dw::device::RawLayout l = layout;
-            l.firstId = 1;
-            if (!img.setRawLayout(l, &e)) continue;
-        }
-        dw::device::Shape sh = img.shape();
-        const bool haveIds = !raw;
-        // a raw file read side after side for an outback format (see above): only the known formats are tried on it
-        const bool sideAfterSide = raw && layout.sideBySide && layout.heads == 2 && layout.t0sectrk == 0;
-        const QString sideAfterSideNote = "the image file holds all of side 0, then all of side 1";
-        int heads = raw ? layout.heads : sh.heads;
-        int cyls = raw ? layout.cyls : sh.cyls;
-        int seclen = raw ? layout.seclen : sh.seclen;
-        int sectrk = raw ? layout.sectrk : sh.sectrk;
-        if (seclen <= 0 || sectrk <= 0) continue;
+    for (const RawLayout &layout : std::as_const(layouts)) {
+        if (raw && !useLayout(img, layout)) continue;
+        const Attempt a(img, layout);
+        if (a.seclen <= 0 || a.sectrk <= 0) continue;
+        tryKnownFormats(a, &all);
+        tryBootSectorSpec(a, &all);
+        if (haveRemembered) tryRememberedFormat(a, rememberedFmt, &all);
 
-        // ----- known formats (a definition that doesn't say how many sides is tried both ways)
-        for (const Cpm::Format &lf : Cpm::library()) {
-            Cpm::Format f = lf;
-            // a single-sided format on a two-sided disc: perhaps a separate disc on each side
-            // (side after side with every track alike: only one whose track 0 is padded to a full track, or one that
-            // exists with a disc on each side and has no track 0 of its own: rm-sd)
-            if ((!sideAfterSide || lf.t0sectrk > 0 || lf.twoSidedOk) && lf.physHeads == 1 && (raw ? layout.heads : sh.heads) == 2) {
-                Cpm::Format s = lf;
-                s.separateSides = true;
-                s.heads = 2;
-                QString e;
-                if (s.derive(&e) && physicallyFits(s, img, sh)) {
-                    Candidate c = evaluate(img, s, true);
-                    Cpm::Format s1 = c.fmt;
-                    s1.fixedHead = 1;
-                    s1.derived = false;
-                    Candidate c1 = evaluate(img, s1, true);
-                    if (c.score > -1e8) {
-                        c.fromLibrary = true;
-                        c.score += 3;
-                        c.evidence << "a known format (" + lf.origin + "), a separate disc on each side";
-                        if (c1.score > -5) {
-                            c.score += 2 + qMax(0.0, c1.score) * 0.5;
-                            c.evidence << QString("side 1: %1 files, %2").arg(c1.files).arg(c1.badEntries ? "with nonsense entries" : "a sensible directory");
-                        } else {
-                            c.score -= 4;
-                            c.evidence << "side 1 doesn't read as a disc of this format";
-                        }
-                        if (lf.t0sectrk > 0) {
-                            const dw::device::Track *t0 = img.track(0, 0), *t1 = img.track(0, 1);
-                            bool same = t0 && t1 && t0->secs.size() == lf.t0sectrk && t1->secs.size() == lf.t0sectrk &&
-                                        t0->secs[0].size == lf.t0seclen && (t0->mode < 0 || (t0->mode <= 2) == lf.t0fm);
-                            if (same) { c.score += 3; c.evidence << QString("track 0 of each side is %1 x %2, as this format's is").arg(lf.t0sectrk).arg(lf.t0seclen); }
-                        }
-                        all.append(c);
-                    }
-                }
-            }
-            if (!physicallyFits(f, img, sh) && lf.heads == 0 && lf.tracks % 2 == 0) {
-                f.heads = lf.physHeads == 1 ? 2 : 1;
-                QString e;
-                if (!f.derive(&e) || !physicallyFits(f, img, sh)) continue;
-            } else if (!physicallyFits(f, img, sh)) {
-                continue;
-            }
-            Candidate c = evaluate(img, f, true);
-            if (c.score < -1e8) continue;
-            scoreKnownFormat(&c, f, img);
-            if (sideAfterSide) c.evidence << sideAfterSideNote;
-            all.append(c);
-        }
-        // ----- the Amstrad boot-sector spec
-        Cpm::Format spec;
-        if (pcwSpec(img, &spec) && physicallyFits(spec, img, sh)) {
-            Candidate c = evaluate(img, spec, true);
-            if (c.score > -1e8) { c.score += 15; c.evidence << "described by the Amstrad boot sector spec"; all.append(c); }
-        }
-        // ----- remembered
-        if (haveRemembered && physicallyFits(rememberedFmt, img, sh)) {
-            Candidate c = evaluate(img, rememberedFmt, true);
-            if (c.score > -1e8) {
-                c.remembered = true;
-                c.score += 20;
-                c.evidence << "the format chosen for this image before";
-                if (sideAfterSide) c.evidence << sideAfterSideNote;
-                all.append(c);
-            }
-        }
-
+        const dw::device::Shape &sh = a.shape;
+        const bool haveIds = !raw, sideAfterSide = a.sideAfterSide;
+        const int heads = a.heads, cyls = a.cyls, seclen = a.seclen, sectrk = a.sectrk;
         // ----- the search: reserved tracks x skew x side order, then block size x directory size
         QVector<Candidate> generic;
         int totalTracks = cyls * heads;
