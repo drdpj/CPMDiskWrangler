@@ -715,6 +715,114 @@ static QString readingSignature(const Candidate &c) {
         .arg(f.maxdir).arg(f.physHeads == 2 ? int(f.sides) : 0).arg(c.evidence.isEmpty() ? QString() : c.evidence.first());
 }
 
+// ------------------------------------------------------------- detection, stage 1: the physical layouts to try
+
+using dw::device::RawLayout;
+
+static void addLayout(QVector<RawLayout> *layouts, const RawLayout &l) {
+    for (const RawLayout &o : std::as_const(*layouts))
+        if (o.sameShape(l)) return;
+    layouts->append(l);
+}
+
+// One side, or two sides (side after side, or cylinder by cylinder), where the size is right for it.
+static void addSidedLayouts(QVector<RawLayout> *layouts, RawLayout l, bool oneSideOk, qint64 size) {
+    l.heads = 1;
+    if (oneSideOk && size == l.bytes()) addLayout(layouts, l);
+    l.heads = 2;
+    if (size != l.bytes()) return;
+    l.sideBySide = true;
+    addLayout(layouts, l);
+    l.sideBySide = false;
+    addLayout(layouts, l);
+}
+
+// A format with a track 0 of its own size: one side, or two sides, each side with its own track 0 - a disc with a
+// filesystem per side, or one over both sides.
+static void addOwnTrack0Layouts(QVector<RawLayout> *layouts, const Cpm::Format &f, qint64 size) {
+    RawLayout l;
+    l.seclen = f.seclen; l.sectrk = f.sectrk; l.t0sectrk = f.t0sectrk; l.t0seclen = f.t0seclen;
+    l.cyls = f.physHeads == 1 ? f.tracks : f.cylinders;
+    addSidedLayouts(layouts, l, f.physHeads == 1, size);
+    // track 0 padded to a full track (cpmdw --track0=padded, and other tools'): every track alike
+    l.t0sectrk = l.t0seclen = 0;
+    addSidedLayouts(layouts, l, f.physHeads == 1, size);
+}
+
+// A format whose tracks are all alike.
+static void addEvenLayouts(QVector<RawLayout> *layouts, const Cpm::Format &f, qint64 size) {
+    const qint64 full = (qint64(f.tracks) * f.sectrk + f.offsetSectors) * f.seclen;
+    const qint64 trackBytes = qint64(f.sectrk) * f.seclen;
+    // a disc with a separate filesystem on each side whose tracks are all alike (Research Machines single
+    // density, rm-sd): all of side 0, then all of side 1, twice one side's size
+    if (f.twoSidedOk && f.physHeads == 1 && !f.offsetSectors && size == 2 * full) {
+        RawLayout d;
+        d.seclen = f.seclen; d.sectrk = f.sectrk; d.heads = 2; d.cyls = f.cylinders; d.sideBySide = true;
+        addLayout(layouts, d);
+    }
+    const bool fits = size == full || (size < full && size % trackBytes == 0 && size > qint64(f.dataStart + 4) * f.seclen &&
+                                       size * 10 >= full * 6);
+    if (!fits) return;
+    RawLayout l;
+    l.seclen = f.seclen; l.sectrk = f.sectrk; l.heads = f.physHeads;
+    l.cyls = int((qint64(f.tracks) * f.sectrk + f.offsetSectors + qint64(f.sectrk) * f.physHeads - 1) / (qint64(f.sectrk) * f.physHeads));
+    addLayout(layouts, l);
+    // An outback disc (side 0 out, side 1 back) is sometimes kept as all of side 0, then all of side 1: Acorn
+    // Z80 discs saved that way (installation and application discs). No search over the cylinder-by-cylinder
+    // layout can read that, so the whole-size image is tried side after side as well.
+    if (f.physHeads == 2 && f.sides == Cpm::SideOrder::OutBack && !f.offsetSectors && size == full) {
+        l.sideBySide = true;
+        addLayout(layouts, l);
+    }
+}
+
+// The common sector sizes and counts, on one side or two.
+static void addCommonLayouts(QVector<RawLayout> *layouts, qint64 size) {
+    static const int seclens[] = {128, 256, 512, 1024};
+    static const int spts[] = {5, 8, 9, 10, 11, 15, 16, 17, 18, 26, 32};
+    for (int sl : seclens)
+        for (int st : spts)
+            for (int h = 1; h <= 2; ++h) {
+                const qint64 tb = qint64(sl) * st * h;
+                if (size % tb) continue;
+                const qint64 cyl = size / tb;
+                if (cyl < (h == 2 ? 35 : 30) || cyl > 86) continue;
+                RawLayout l;
+                l.seclen = sl; l.sectrk = st; l.heads = h; l.cyls = int(cyl);
+                addLayout(layouts, l);
+            }
+}
+
+// A first track of its own, single density (IBM 3740 and 8-inch double density discs, Osborne, Vector Graphic: 26 x 128
+// FM; Research Machines: 16 x 128), then the rest in the disc's usual sectors, one side.
+static void addShortTrack0Layouts(QVector<RawLayout> *layouts, qint64 size) {
+    static const int t0shapes[][2] = {{26, 128}, {16, 128}};
+    for (const auto &t0 : t0shapes)
+        for (int sl : {256, 512, 1024})
+            for (int st : {8, 9, 10, 15, 16, 26}) {
+                const qint64 tb = qint64(sl) * st, t0b = qint64(t0[0]) * t0[1];
+                if (size <= t0b || (size - t0b) % tb) continue;
+                const qint64 cyl = (size - t0b) / tb + 1;
+                if (cyl < 30 || cyl > 86) continue;
+                RawLayout l;
+                l.seclen = sl; l.sectrk = st; l.heads = 1; l.cyls = int(cyl);
+                l.t0sectrk = t0[0]; l.t0seclen = t0[1];
+                addLayout(layouts, l);
+            }
+}
+
+// Every layout a raw image of this size may have: the library's formats first, then the common ones.
+static QVector<RawLayout> rawLayouts(qint64 size) {
+    QVector<RawLayout> layouts;
+    for (const Cpm::Format &f : Cpm::library()) {
+        if (f.t0sectrk > 0 && !f.offsetSectors) addOwnTrack0Layouts(&layouts, f, size);
+        else addEvenLayouts(&layouts, f, size);
+    }
+    addCommonLayouts(&layouts, size);
+    addShortTrack0Layouts(&layouts, size);
+    return layouts;
+}
+
 Result detect(dw::device::Container &img, const QString &remembered, int keep) {
     Result res;
     QVector<Candidate> all;
@@ -722,98 +830,10 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
     const bool raw = img.kind() == dw::device::Kind::Raw;
     const dw::device::Container::ReadAhead ahead(&img);      // every layout tried reads much the same sectors again
 
-    // ----- physical layouts to try
     if (raw) {
-        qint64 size = img.rawFileSize();
-        auto addLayout = [&](const dw::device::RawLayout &l) {
-            for (const dw::device::RawLayout &o : layouts)
-                if (o.sameShape(l)) return;
-            layouts.append(l);
-        };
-        for (const Cpm::Format &f : Cpm::library()) {
-            if (f.t0sectrk > 0 && !f.offsetSectors) {
-                // a track 0 of its own size: one side, or two sides (side after side, or cylinder by cylinder),
-                // each side with its own track 0 - a disc with a filesystem per side, or one over both sides
-                dw::device::RawLayout l;
-                l.seclen = f.seclen; l.sectrk = f.sectrk; l.t0sectrk = f.t0sectrk; l.t0seclen = f.t0seclen;
-                l.heads = 1;
-                l.cyls = f.physHeads == 1 ? f.tracks : f.cylinders;
-                if (f.physHeads == 1 && size == l.bytes()) addLayout(l);
-                l.heads = 2;
-                if (size == l.bytes()) {
-                    l.sideBySide = true;
-                    addLayout(l);
-                    l.sideBySide = false;
-                    addLayout(l);
-                }
-                // track 0 padded to a full track (cpmdw --track0=padded, and other tools'): every track alike
-                l.t0sectrk = l.t0seclen = 0;
-                l.heads = 1;
-                if (f.physHeads == 1 && size == l.bytes()) addLayout(l);
-                l.heads = 2;
-                if (size == l.bytes()) {
-                    l.sideBySide = true;
-                    addLayout(l);
-                    l.sideBySide = false;
-                    addLayout(l);
-                }
-                continue;
-            }
-            qint64 full = (qint64(f.tracks) * f.sectrk + f.offsetSectors) * f.seclen;
-            qint64 trackBytes = qint64(f.sectrk) * f.seclen;
-            // a disc with a separate filesystem on each side whose tracks are all alike (Research Machines single
-            // density, rm-sd): all of side 0, then all of side 1, twice one side's size
-            if (f.twoSidedOk && f.physHeads == 1 && !f.offsetSectors && size == 2 * full) {
-                dw::device::RawLayout d;
-                d.seclen = f.seclen; d.sectrk = f.sectrk; d.heads = 2; d.cyls = f.cylinders; d.sideBySide = true;
-                addLayout(d);
-            }
-            bool fits = size == full || (size < full && size % trackBytes == 0 && size > qint64(f.dataStart + 4) * f.seclen &&
-                                         size * 10 >= full * 6);
-            if (!fits) continue;
-            dw::device::RawLayout l;
-            l.seclen = f.seclen; l.sectrk = f.sectrk; l.heads = f.physHeads;
-            l.cyls = int((qint64(f.tracks) * f.sectrk + f.offsetSectors + qint64(f.sectrk) * f.physHeads - 1) / (qint64(f.sectrk) * f.physHeads));
-            addLayout(l);
-            // An outback disc (side 0 out, side 1 back) is sometimes kept as all of side 0, then all of side 1: Acorn
-            // Z80 discs saved that way (installation and application discs). No search over the cylinder-by-cylinder
-            // layout can read that, so the whole-size image is tried side after side as well.
-            if (f.physHeads == 2 && f.sides == Cpm::SideOrder::OutBack && !f.offsetSectors && size == full) {
-                l.sideBySide = true;
-                addLayout(l);
-            }
-        }
-        static const int seclens[] = {128, 256, 512, 1024};
-        static const int spts[] = {5, 8, 9, 10, 11, 15, 16, 17, 18, 26, 32};
-        for (int sl : seclens)
-            for (int st : spts)
-                for (int h = 1; h <= 2; ++h) {
-                    qint64 tb = qint64(sl) * st * h;
-                    if (size % tb) continue;
-                    qint64 cyl = size / tb;
-                    if (cyl < 30 || cyl > 86 || (h == 1 && cyl > 86)) continue;
-                    if (h == 2 && cyl < 35) continue;
-                    dw::device::RawLayout l;
-                    l.seclen = sl; l.sectrk = st; l.heads = h; l.cyls = int(cyl);
-                    addLayout(l);
-                }
-        // A first track of its own, single density (IBM 3740 and 8-inch double density discs, Osborne, Vector Graphic: 26 x 128
-        // FM; Research Machines: 16 x 128), then the rest in the disc's usual sectors, one side.
-        static const int t0shapes[][2] = {{26, 128}, {16, 128}};
-        for (const auto &t0 : t0shapes)
-            for (int sl : {256, 512, 1024})
-                for (int st : {8, 9, 10, 15, 16, 26}) {
-                    qint64 tb = qint64(sl) * st, t0b = qint64(t0[0]) * t0[1];
-                    if (size <= t0b || (size - t0b) % tb) continue;
-                    qint64 cyl = (size - t0b) / tb + 1;
-                    if (cyl < 30 || cyl > 86) continue;
-                    dw::device::RawLayout l;
-                    l.seclen = sl; l.sectrk = st; l.heads = 1; l.cyls = int(cyl);
-                    l.t0sectrk = t0[0]; l.t0seclen = t0[1];
-                    addLayout(l);
-                }
+        layouts = rawLayouts(img.rawFileSize());
         if (layouts.isEmpty()) {
-            res.physical = QString("raw image of %1 bytes, a size no known format or common geometry has").arg(size);
+            res.physical = QString("raw image of %1 bytes, a size no known format or common geometry has").arg(img.rawFileSize());
             res.confidence = "none";
             res.next << Next::ChooseFormat;
             return res;
