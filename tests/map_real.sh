@@ -74,13 +74,15 @@ PY
     if bash -c 'cd "$1" && fsck.cpm -f "$2" -n "$3" > fsck1 2>&1' fsck "$t" "$fmt" "$before" 2>/dev/null; then
       (cd "$t" && fsck.cpm -f "$fmt" -n "$after" > fsck2 2>&1) || { echo "FAIL $name: fsck.cpm after clearing: $(tail -2 "$t/fsck2")"; fail=1; continue; }
       d=0; k=0
-      for u in $(seq 0 31); do
-        for f in $(cd "$t" && cpmls -f "$fmt" "$before" "$u:*" 2>/dev/null | grep -v ':$'); do
-          k=$((k + 1))
-          # the same before and after, whatever cpmtools makes of it (it can't read some files: "Bad parameter")
-          (cd "$t" && rm -f x1 x2; cpmcp -f "$fmt" "$before" "$u:$f" x1 2>/dev/null; r1=$?; cpmcp -f "$fmt" "$after" "$u:$f" x2 2>/dev/null; r2=$?
-           [ $r1 = $r2 ] && cmp -s x1 x2) || { echo "FAIL $name: $u:$f differs (cpmtools)"; d=1; }
-        done
+      # listed once, with no pattern: a "N:" line before each user's files. (Asked for a user with no files, cpmls
+      # 2.23 aborts, and the system's crash handler takes a second over each.)
+      u=0
+      for f in $(cd "$t" && cpmls -f "$fmt" "$before" 2>/dev/null); do
+        case $f in *:) u=${f%:}; continue ;; esac
+        k=$((k + 1))
+        # the same before and after, whatever cpmtools makes of it (it can't read some files: "Bad parameter")
+        (cd "$t" && rm -f x1 x2; cpmcp -f "$fmt" "$before" "$u:$f" x1 2>/dev/null; r1=$?; cpmcp -f "$fmt" "$after" "$u:$f" x2 2>/dev/null; r2=$?
+         [ $r1 = $r2 ] && cmp -s x1 x2) || { echo "FAIL $name: $u:$f differs (cpmtools)"; d=1; }
       done
       [ $d = 0 ] || { fail=1; continue; }
       ct=$((ct + 1)); how="$how; cpmtools: fsck clean, $k files the same"
