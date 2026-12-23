@@ -189,92 +189,120 @@ static const Nat::Set *charsetNamed(const QString &id) {
     return nullptr;
 }
 
+static bool stop(OpenOutcome *out, OpenOutcome::Status status, const QString &message) {
+    out->status = status;
+    out->message = message;
+    return false;
+}
+
+static bool knownCharset(const QString &id, OpenOutcome *out) {
+    if (id.isEmpty() || charsetNamed(id)) return true;
+    QStringList ids;
+    for (const Nat::Set &s : Nat::sets()) ids << s.id;
+    return stop(out, OpenOutcome::Usage, QString("--charset: unknown set '%1' (%2)").arg(id, ids.join(", ")));
+}
+
+// The format --format names, worked out.
+static bool namedFormat(const QString &name, Cpm::Format *f, OpenOutcome *out) {
+    const Cpm::Format *lib = Cpm::findFormat(name);
+    if (!lib) {
+        const QString skipped = Cpm::whySkipped(name);
+        return stop(out, OpenOutcome::Usage,
+                    skipped.isEmpty() ? QString("--format: no format called '%1' (cpmdw new --list)").arg(name)
+                                      : QString("--format: no format called '%1': %2").arg(name, skipped));
+    }
+    *f = *lib;
+    QString err;
+    return f->derived || f->derive(&err) || stop(out, OpenOutcome::Failed, err);
+}
+
+// A format that also exists with a separate disc on each side (Research Machines'), named for a disc that detection
+// reads that way with a sensible side 1: f becomes that reading, so side 1 stays reachable (issue #10: a new
+// --separate-sides disc opened read-only, and naming the format read only side 0). A raw file then keeps the layout
+// detection read it with.
+static bool readsPerSide(dw::device::Container &c, Cpm::Format *f) {
+    if (!f->twoSidedOk || f->physHeads != 1) return false;
+    const Detect::Result d = Detect::detect(c);
+    for (const Detect::Candidate &k : d.ranked) {
+        if (!k.fromLibrary || !k.fmt.separateSides || k.fmt.name != f->name) continue;
+        QString err;
+        if (c.kind() == dw::device::Kind::Raw && !c.setRawLayout(k.raw, &err)) return false;
+        Cpm::Format s1 = k.fmt;
+        s1.fixedHead = 1;
+        s1.derived = false;
+        if (Detect::evaluate(c, s1, true).score <= -5) return false;             // (detection's own test of side 1)
+        *f = k.fmt;
+        return true;
+    }
+    return false;
+}
+
+// A raw file cut into f's tracks; another container's tracks must be f's.
+static bool fitToFormat(dw::device::Container &c, const Cpm::Format &f, const QString &name, OpenOutcome *out) {
+    if (c.kind() == dw::device::Kind::Raw) {
+        // track 0 at its own size if the file is that size (as detection reads it), else every track alike
+        QString err;
+        if (c.setRawLayout(Cpm::rawLayoutFor(f, c.rawFileSize()), &err)) return true;
+        return stop(out, OpenOutcome::Failed, QString("--format %1: %2").arg(name, err));
+    }
+    const dw::device::Shape sh = c.shape();
+    if (f.seclen != sh.seclen || f.sectrk != sh.sectrk)
+        return stop(out, OpenOutcome::Failed, QString("--format %1: this disc's tracks hold %2 x %3-byte sectors")
+                                                  .arg(name, QString::number(sh.sectrk), QString::number(sh.seclen)));
+    if (f.physHeads > c.heads())
+        return stop(out, OpenOutcome::Failed, QString("--format %1: this disc has only one side").arg(name));
+    return true;
+}
+
+// The disc read as --format says; the reading is confirmed (nothing to be unsure of).
+static bool readAsNamed(dw::device::Container &c, const QString &name, Detect::Result *r, OpenOutcome *out) {
+    Cpm::Format f;
+    if (!namedFormat(name, &f, out)) return false;
+    if (!readsPerSide(c, &f) && !fitToFormat(c, f, name, out)) return false;
+    Detect::Candidate cand = Detect::evaluate(c, f, true);
+    if (cand.score < -1e8)
+        return stop(out, OpenOutcome::Failed, QString("--format %1: %2").arg(name, cand.evidence.join("; ")));
+    cand.fmt = f;
+    cand.fromLibrary = true;
+    cand.raw = c.rawLayout();
+    cand.evidence << "the format was named with --format";
+    r->ranked << cand;
+    r->confidence = "high";
+    r->safeToWrite = true;
+    r->why = "the format was named on the command line";
+    r->physical = dw::device::kindName(c.kind());
+    return true;
+}
+
 OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
     OpenOutcome out;
     QString err;
     int code = ExitFailed;
-    if (!o.charset.isEmpty() && !charsetNamed(o.charset)) {
-        QStringList ids;
-        for (const Nat::Set &s : Nat::sets()) ids << s.id;
-        out.status = OpenOutcome::Usage;
-        out.message = QString("--charset: unknown set '%1' (%2)").arg(o.charset, ids.join(", "));
+    if (!knownCharset(o.charset, &out)) return out;
+    if (!loadDiskdefs(o.diskdefs, nullptr, &err, &code)) {
+        stop(&out, code == ExitNotFound ? OpenOutcome::NotFound : OpenOutcome::Failed, err);
         return out;
     }
-    if (!loadDiskdefs(o.diskdefs, nullptr, &err, &code)) { out.status = code == ExitNotFound ? OpenOutcome::NotFound : OpenOutcome::Failed; out.message = err; return out; }
     dw::device::Container c;
-    if (!c.open(path, &err)) { out.status = OpenOutcome::Failed; out.message = path + ": " + err; return out; }
+    if (!c.open(path, &err)) { stop(&out, OpenOutcome::Failed, path + ": " + err); return out; }
     out.container = containerInfo(path, c);
 
     Detect::Result r;
-    if (o.format.isEmpty()) {
-        r = Detect::detect(c);
-    } else {
-        // a named format: read the disc as it says; the reading is confirmed (nothing to be unsure of)
-        const Cpm::Format *lib = Cpm::findFormat(o.format);
-        if (!lib) {
-            const QString skipped = Cpm::whySkipped(o.format);
-            out.status = OpenOutcome::Usage;
-            out.message = skipped.isEmpty() ? QString("--format: no format called '%1' (cpmdw new --list)").arg(o.format)
-                                            : QString("--format: no format called '%1': %2").arg(o.format, skipped);
-            return out;
-        }
-        Cpm::Format f = *lib;
-        if (!f.derived && !f.derive(&err)) { out.status = OpenOutcome::Failed; out.message = err; return out; }
-        // A format that also exists with a separate disc on each side (Research Machines'), named for a disc that
-        // detection reads that way with a sensible side 1: the reading is that one, so side 1 stays reachable (issue
-        // #10: a new --separate-sides disc opened read-only, and naming the format read only side 0).
-        Detect::Candidate perSide;
-        if (f.twoSidedOk && f.physHeads == 1) {
-            const Detect::Result d = Detect::detect(c);
-            for (const Detect::Candidate &k : d.ranked) {
-                if (!k.fromLibrary || !k.fmt.separateSides || k.fmt.name != f.name) continue;
-                if (c.kind() == dw::device::Kind::Raw && !c.setRawLayout(k.raw, &err)) break;
-                Cpm::Format s1 = k.fmt;
-                s1.fixedHead = 1;
-                s1.derived = false;
-                if (Detect::evaluate(c, s1, true).score > -5) perSide = k;   // (detection's own test of side 1)
-                break;
-            }
-            if (perSide.fmt.separateSides) f = perSide.fmt;
-        }
-        if (perSide.fmt.separateSides) {
-            // (a raw file keeps the layout detection read it with, set above)
-        } else if (c.kind() == dw::device::Kind::Raw) {
-            // track 0 at its own size if the file is that size (as detection reads it), else every track alike
-            const dw::device::RawLayout l = Cpm::rawLayoutFor(f, c.rawFileSize());
-            if (!c.setRawLayout(l, &err)) { out.status = OpenOutcome::Failed; out.message = QString("--format %1: %2").arg(o.format, err); return out; }
-        } else {
-            const dw::device::Shape sh = c.shape();
-            if (f.seclen != sh.seclen || f.sectrk != sh.sectrk) {
-                out.status = OpenOutcome::Failed;
-                out.message = QString("--format %1: this disc's tracks hold %2 x %3-byte sectors")
-                                  .arg(o.format, QString::number(sh.sectrk), QString::number(sh.seclen));
-                return out;
-            }
-            if (f.physHeads > c.heads()) { out.status = OpenOutcome::Failed; out.message = QString("--format %1: this disc has only one side").arg(o.format); return out; }
-        }
-        Detect::Candidate cand = Detect::evaluate(c, f, true);
-        if (cand.score < -1e8) { out.status = OpenOutcome::Failed; out.message = QString("--format %1: %2").arg(o.format, cand.evidence.join("; ")); return out; }
-        cand.fmt = f;
-        cand.fromLibrary = true;
-        cand.raw = c.rawLayout();
-        cand.evidence << "the format was named with --format";
-        r.ranked << cand;
-        r.confidence = "high";
-        r.safeToWrite = true;
-        r.why = "the format was named on the command line";
-        r.physical = dw::device::kindName(c.kind());
-    }
+    if (o.format.isEmpty()) r = Detect::detect(c);
+    else if (!readAsNamed(c, o.format, &r, &out)) return out;
     const dw::fs::Verdict v = Cpm::verdict(c, path, r);
     resolveVerdict(v, o.fs, &out);
     if (out.status != OpenOutcome::Ok) return out;
     const dw::fs::Candidate &cand = v.ranked[out.chosen];
-    if (!cand.supported) { out.status = OpenOutcome::Unsupported; out.message = cand.description + ": this program can't open it"; return out; }
-    if (r.ranked.isEmpty()) { out.status = OpenOutcome::Unrecognised; out.message = "no CP/M reading of this disc"; return out; }
+    if (!cand.supported) {
+        stop(&out, OpenOutcome::Unsupported, cand.description + ": this program can't open it");
+        return out;
+    }
+    if (r.ranked.isEmpty()) { stop(&out, OpenOutcome::Unrecognised, "no CP/M reading of this disc"); return out; }
     std::unique_ptr<Image> img(new Image);
     img->det = r;
     if (!r.safeToWrite) img->od.setReadOnly(unconfirmedReason(r));
-    if (!img->od.open(path, r.ranked.first(), &err)) { out.status = OpenOutcome::Failed; out.message = err; return out; }
+    if (!img->od.open(path, r.ranked.first(), &err)) { stop(&out, OpenOutcome::Failed, err); return out; }
     img->setCharset(o.charset.isEmpty() ? QString("ascii") : o.charset);
     out.image = std::move(img);
     return out;
