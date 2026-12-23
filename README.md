@@ -80,8 +80,8 @@ status bar says why.
   (upper case unless lower case is allowed - see below; characters CP/M can't use become `-`).
 * **Discs that belong to Acorn Disk Wrangler.** If you open a disc the other program owns and it can't be found,
   the message has a **Locate...** button: pick the program once and it is remembered for next time.
-* **Extract files** by dragging them out or by copying and pasting them into another program. A tool that supports
-  retro-files receives their user number and attributes too.
+* **Extract files** by dragging them out, by copying and pasting them into another program, or with Extract, which asks
+  before it overwrites a file. A tool that supports retro-files receives their user number and attributes too.
 * **Copy and Paste** (Ctrl+C / Ctrl+V, Cmd+C / Cmd+V on a Mac) work between windows, between the two sides of a
   disc, with Acorn Disk Wrangler and with your file manager. A paste goes to the selected user number; with none
   selected, each file keeps its own.
@@ -246,7 +246,8 @@ page (`man cpmdw`, from the `.deb`; [man/cpmdw.1](man/cpmdw.1) here) and
 * A double-sided disc that gives only side 0 its own track 0 can be kept as a raw image only with track 0 padded.
 * Copy-protected tracks (duplicate sector numbers) are read but never written.
 * DateStamper's `!!!TIME&.DAT` time stamps are kept but not shown; CP/M 3 passwords are kept but not checked.
-* Deleted Torch CP/N files can't be recovered yet, and discs written here haven't yet been checked by a real Torch.
+* A deleted Torch CP/N file can be put back only while its old index sector can still be found and told from others of the
+  same size. Torch discs written here haven't yet been checked by a real Torch.
 
 ## Building from source
 You need Qt 6 (or Qt 5.15) with its widgets module, and a C++17 compiler. Clone with the shared core:

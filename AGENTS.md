@@ -128,7 +128,7 @@ is built but not run by `run_all.sh`: run it by hand to show the owner a new or 
   needs it afterwards.
 
 ## Known gaps / ideas
-Other BBC Micro CP/M systems; undeleting Torch CP/N files (FFFF entries); a check of Torch CP/N discs written here on a real Torch (or an emulator running CP/N);
+Other BBC Micro CP/M systems; a check of Torch CP/N discs written here on a real Torch (or an emulator running CP/N);
 unsqueezing .?Q? files in the viewer; per-head sector bases
-(Kaypro 4 side 1); new discs with a filesystem per side; TeleDisk 1.x LZW; DateStamper stamps; CP/M 3 passwords (kept, not
+(Kaypro 4 side 1); TeleDisk 1.x LZW; DateStamper stamps; CP/M 3 passwords (kept, not
 checked); an MBASIC detokeniser for the viewer; writing TeleDisk.

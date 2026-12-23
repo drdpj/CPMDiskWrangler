@@ -166,7 +166,7 @@ bool makeBlank(dw::device::Container *img, dw::device::Kind kind, const Format &
                Track0Raw track0 = Track0Raw::Own);
 // Save As / convert to any kind: a disc whose format gives track 0 (or its data tracks) a shape of its own is written
 // as its format lays it out - from a raw image to ImageDisk or DSK with track 0 in FM again; to raw with track 0 at its
-// own size or padded (track0) (cpmfs.cpp).
+// own size or padded (track0) (cpmfs_new.cpp).
 bool saveDiscAs(dw::device::Container *img, const Format &f, const QString &path, dw::device::Kind kind, Track0Raw track0,
                 const std::function<bool(dw::device::Container &, QString *)> &verify, QString *err);
 // A raw image holding the format's own track 0 padded to a full track.
