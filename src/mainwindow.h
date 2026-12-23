@@ -156,6 +156,14 @@ protected:
     bool dropOpensFiles() const override { return sides() == 0; }  // nothing read as CP/M here: a drop opens an image
     void droppedOnDisc(dw::ui::VolumePane *pane, QTreeWidgetItem *target, const QStringList &paths) override;
 
+private:
+    void makeStatusBar();                             // the parts of the constructor
+    void makeFileMenu();
+    void makeEditMenu();
+    void makeToolsMenu();
+    void addOptions(QMenu *tools);
+    void connectTree();
+
 private slots:
     void setLabelDialog();
     void discInfo();

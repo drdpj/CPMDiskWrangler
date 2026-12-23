@@ -230,6 +230,30 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     m_actRename = action(Act::Rename);
     m_actProps = action(Act::Properties);
     m_actDelete = action(Act::Delete);
+    makeStatusBar();
+    resize(860, 600);
+
+    // The menus, the context menu and the button bar keep the same order as Acorn Disk Wrangler's (which has a few
+    // more items: Add folder, New directory, Boot option, Side order).
+    makeFileMenu();
+    makeEditMenu();
+    QMenu *view = menuBar()->addMenu("&View");          // (core v1.8.0: the three programs' View menus are the same)
+    view->addAction(action(Act::ShowDeleted));
+    makeToolsMenu();
+    QMenu *help = menuBar()->addMenu("&Help");
+    help->addAction("&About CP/M Disk Wrangler...", this, &MainWindow::about);
+    help->addAction("About &Qt...", qApp, &QApplication::aboutQt);
+    help->addAction("&Licences...", this, [this] { showLicences(this); });
+
+    // Open / Save live in the File menu only; the button bar is for working on the disc contents.
+    ButtonBar::makeButtonBar(addToolBar("Main"), {m_actView, m_actExtract, m_actAdd, m_actRename, m_actProps, m_actDelete,
+                                                  nullptr, m_actFormat});
+    connectTree();
+    refresh();
+}
+
+// The status line, and the button for the disc's character set and lower-case names.
+void MainWindow::makeStatusBar() {
     m_status = new StatusLabel;
     statusBar()->addWidget(m_status, 1);
     m_actLower = new QAction("Allow &lower-case file names", this);     // in Tools and, as a button, in the status bar
@@ -243,10 +267,9 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     m_natBtn->setPopupMode(QToolButton::InstantPopup);                   // its menu is added with the Tools menu items below
     m_natBtn->setStyleSheet("QToolButton::menu-indicator { image: none; }");
     statusBar()->addPermanentWidget(m_natBtn);
-    resize(860, 600);
+}
 
-    // The menus, the context menu and the button bar keep the same order as Acorn Disk Wrangler's (which has a few
-    // more items: Add folder, New directory, Boot option, Side order).
+void MainWindow::makeFileMenu() {
     QMenu *file = menuBar()->addMenu("&File");
     file->addActions({action(Act::NewWindow), action(Act::NewImage), action(Act::Open)});
     file->addSeparator();
@@ -255,7 +278,9 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     AppSettings::addMenuItem(file, this);         // where portable settings exist (not a Linux install)
     if (AppSettings::offered()) file->addSeparator();
     file->addActions({action(Act::Close), action(Act::Quit)});
+}
 
+void MainWindow::makeEditMenu() {
     QMenu *edit = menuBar()->addMenu("&Edit");
     edit->addActions({m_actView, m_actExtract});
     edit->addSeparator();
@@ -266,8 +291,9 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     edit->addActions({m_actRename, m_actProps, m_actDelete, action(Act::Undelete)});
     edit->addSeparator();
     m_actLabel = edit->addAction("Disc &label...", this, &MainWindow::setLabelDialog);
-    QMenu *view = menuBar()->addMenu("&View");          // (core v1.8.0: the three programs' View menus are the same)
-    view->addAction(action(Act::ShowDeleted));
+}
+
+void MainWindow::makeToolsMenu() {
     QMenu *tools = menuBar()->addMenu("&Tools");
     m_actCheck = tools->addAction("&Check disc", this, &MainWindow::checkDisc);
     m_actCheck->setShortcut(QKeySequence("Ctrl+K"));
@@ -278,15 +304,18 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     m_actInfo = tools->addAction("Disc &information", this, &MainWindow::discInfo);
     m_actInfo->setShortcut(QKeySequence("Ctrl+I"));
     m_actNat = tools->addAction("&Character set for names and text...", this, &MainWindow::natDialog);
-    {   // the same two items as a menu on the status bar button
-        auto *nm = new QMenu(m_natBtn);
-        nm->addAction(m_actLower);
-        nm->addAction(m_actNat);
-        m_natBtn->setMenu(nm);
-    }
+    auto *button = new QMenu(m_natBtn);              // the same two items on the status bar's button
+    button->addAction(m_actLower);
+    button->addAction(m_actNat);
+    m_natBtn->setMenu(button);
     m_actNat->setToolTip("The national letters ([ \\ ] { | } for \u00C6\u00D8\u00C5 \u00E6\u00F8\u00E5 and so on) this disc's names and text use");
     tools->addAction("Add a &diskdefs file to the format library...", this, &MainWindow::addDiskdefsDialog);
     tools->addSeparator();
+    addOptions(tools);
+}
+
+// The Tools menu's ticks; all but the disc's own (lower-case names) are remembered.
+void MainWindow::addOptions(QMenu *tools) {
     AppSettings st;
     tools->addAction(m_actLower);
     m_optTrim = tools->addAction("Trim the ^Z padding from text files when extracting");
@@ -301,15 +330,9 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     connect(m_optTrim, &QAction::toggled, [](bool on) { AppSettings().setValue("trimText", on); });
     connect(m_optFolders, &QAction::toggled, [](bool on) { AppSettings().setValue("folderPerUser", on); });
     connect(m_optBackup, &QAction::toggled, [](bool on) { AppSettings().setValue("backup", on); });
+}
 
-    QMenu *help = menuBar()->addMenu("&Help");
-    help->addAction("&About CP/M Disk Wrangler...", this, &MainWindow::about);
-    help->addAction("About &Qt...", qApp, &QApplication::aboutQt);
-    help->addAction("&Licences...", this, [this] { showLicences(this); });
-
-    // Open / Save live in the File menu only; the button bar is for working on the disc contents.
-    ButtonBar::makeButtonBar(addToolBar("Main"), {m_actView, m_actExtract, m_actAdd, m_actRename, m_actProps, m_actDelete,
-                                                  nullptr, m_actFormat});
+void MainWindow::connectTree() {
     connect(tree(), &DropTree::internalDrop, this, &MainWindow::onInternalDrop);
     connect(tree(), &DropTree::retroFilesDropped, this, &MainWindow::onRetroFilesDropped);
     connect(tree(), &DropTree::dragOutFinished, this, [this](int files, int, const QStringList &errors) {
@@ -319,7 +342,6 @@ MainWindow::MainWindow(QWidget *parent) : DiscWindow(parent) {
     connect(tree(), &DropTree::dragOutNothing, this, [this] {
         m_status->setText("No files were copied out of the disc: the drop wasn't taken, or no file was asked for.");
     });
-    refresh();
 }
 
 MainWindow::~MainWindow() = default;
