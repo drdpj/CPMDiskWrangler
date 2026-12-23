@@ -156,7 +156,7 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   so in its explanation. Tools > Disc format has a "Two-byte block pointers" box for trying it by hand (`ptr16`);
   the summary line says "two-byte block pointers" for a forced reading. No real image trips the signal.
   Checked on `JSWSHOW_SHOWJUMPER.dsk` and `JSWSHOW_JETSETWILLY.dsk` (the latter has a CRC-error sector on the last
-  track, so it opens read-only, and a file whose name is eleven spaces: `blankNamedFile` in `detect.cpp` accepts one
+  track, so it opens read-only, and a file whose name is eleven spaces: `blankNamedFile` in `detect_score.cpp` accepts one
   with blocks instead of calling it nonsense).
 - **Fewer blocks than the tracks hold** (`dsm N`, `Format::dsmGiven`; issue #8): RM's MP/M II Winchester volume has DSM
   2013 where its 252 data tracks hold 2016 4K blocks, and no track count gives 2013. `dsm N` (the DPB's figure, at
@@ -173,7 +173,7 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   extracted as they are on the disc (`br|kregning`); `|` is not a legal Windows file name, so extracting to Windows has
   not been checked.
 - **Names with no base name**: `.HEX` / `.PRN` (the assembler leaves them, empty, when run without a file name) are
-  files, not nonsense: `blankNamedFile` in `detect.cpp` accepts a blank base name with a valid extension, with or
+  files, not nonsense: `blankNamedFile` in `detect_score.cpp` accepts a blank base name with a valid extension, with or
   without blocks, and a name of eleven spaces only when it holds blocks (the Einstein Jet Set Willy disc).
 - **A separate disc on each side** (`separatesides yes`; `Format::fixedHead` picks the side; cpmtools ignores the
   key): `tracks` etc. describe one side. Detection tries every single-sided library format this way on a

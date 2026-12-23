@@ -38,7 +38,7 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
-// What the scores mean: kept next to the numbers in detect.cpp (scoreDir, scoreContents, the known-format bonuses and
+// What the scores mean: kept next to the numbers in detect_score.cpp (scoreDir, scoreContents, the known-format bonuses and
 // the confidence rules at the end of detect()). Change one, change the other.
 static void showScoringHelp(QWidget *parent) {
     const QString html = QStringLiteral(

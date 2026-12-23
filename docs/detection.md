@@ -1,6 +1,6 @@
 # How detection works - CP/M Disk Wrangler
 
-A CP/M disc doesn't record its own layout, so `src/detect.cpp` tries the possibilities and scores them. This is how,
+A CP/M disc doesn't record its own layout, so `src/detect.cpp` tries the possibilities and scores them (`src/detect_score.cpp`). This is how,
 and why. The "How scoring works" help in `src/formatdialog.cpp` must match these rules: when a score, bonus or
 tie-break changes here, change the help too (`guitest` checks it mentions the main sections). The format facts it
 relies on are in [disc-formats.md](disc-formats.md).
@@ -47,7 +47,7 @@ relies on are in [disc-formats.md](disc-formats.md).
    `Detect::scoreKnownFormat`: detection uses it for library formats and the format dialog for a format typed by hand
    that equals one (`Format::sameLayout`), so a score means the same whichever way the reading was made. The dialog's
    "How scoring works" button (`showScoringHelp` in `formatdialog.cpp`) lists every weight; change the numbers in
-   `detect.cpp` and that text together.
+   `detect_score.cpp` and that text together.
 6. Not CP/M at all: an empty directory fits every layout of the right shape, so a disc whose directory area is
    just E5 (an Acorn DFS disc formatted by Acorn's FORM, for one) used to open as an empty CP/M disc. Now (a) an
    empty reading whose directory is one repeated byte is dropped if the rest of the disc (outside that format's
