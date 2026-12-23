@@ -21,6 +21,7 @@
 
 #include <QFile>
 #include <QRegularExpression>
+#include <QHash>
 #include <QMap>
 #include <QSet>
 
@@ -245,124 +246,192 @@ static bool parseOffset(const QString &v, int seclen, int sectrk, int *sectors) 
     return true;
 }
 
-QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStringList *warnings) {
-    static const QRegularExpression spaces("\\s+");
-    QVector<Format> out;
-    Format f;
-    bool in = false, bad = false;
-    QString offsetText;
-    int lineNo = 0;
-    QString badWhy;
-    const auto lines = text.split('\n');
-    for (QString line : lines) {
-        ++lineNo;
-        // a comment runs from '#' to the end of the line, except inside a quoted desc/source string
-        int q = line.indexOf('"'), h = line.indexOf('#');
-        if (h >= 0 && (q < 0 || h < q)) line = line.left(h);
-        line = line.trimmed();
-        if (line.isEmpty()) continue;
-        QString key = line.section(spaces, 0, 0).toLower();
-        QString val = line.mid(key.size()).trimmed();
-        if (key == "diskdef") {
-            f = Format();
-            f.name = val.section(spaces, 0, 0);
-            f.origin = origin;
-            in = true; bad = false; badWhy.clear(); offsetText.clear();
-            continue;
-        }
-        if (!in) continue;
-        if (key == "end") {
-            in = false;
-            if (!bad && !offsetText.isEmpty() && !parseOffset(offsetText, f.seclen, f.sectrk, &f.offsetSectors)) {
-                bad = true; badWhy = "offset '" + offsetText + "' not understood";
-            }
-            QString e;
-            if (!bad && !f.derive(&e)) { bad = true; badWhy = e; }
-            if (bad) { if (warnings) *warnings << QString("%1: diskdef %2 skipped: %3").arg(origin, f.name, badWhy); }
-            else out.append(f);
-            continue;
-        }
+namespace {
+// A diskdefs file read line by line: a definition runs from its "diskdef" line to its "end".
+class DiskdefParser {
+public:
+    DiskdefParser(const QString &origin, QStringList *warnings) : m_origin(origin), m_warnings(warnings) {}
+    void line(const QString &raw);
+    QVector<Format> formats() const { return m_out; }
+
+private:
+    void begin(const QString &val);
+    void end();
+    bool setKey(const QString &key, const QString &val);
+    bool setNumber(const QString &key, const QString &val, bool *ok);
+    bool setFlag(const QString &key, const QString &val);
+    bool setText(const QString &key, const QString &val);
+    bool setTrack0(const QString &val);
+    bool setSkewTable(const QString &val);
+    bool setSides(const QString &word);
+    bool setOs(const QString &word);
+
+    QString m_origin;
+    QStringList *m_warnings;                 // may be null
+    QVector<Format> m_out;
+    Format m_f;                              // the definition being read
+    bool m_in = false;                       // between diskdef and end
+    QString m_offset;                        // its "offset", worked out at the end: it may need seclen and sectrk
+    QString m_bad;                           // why it is skipped: the first thing not understood
+    int m_lineNo = 0;
+};
+
+const QRegularExpression &spaces() {
+    static const QRegularExpression re("\\s+");
+    return re;
+}
+
+// A comment runs from '#' to the end of the line, except inside a quoted desc/source string.
+QString withoutComment(const QString &line) {
+    const auto quote = line.indexOf('"'), hash = line.indexOf('#');
+    return (hash >= 0 && (quote < 0 || hash < quote) ? line.left(hash) : line).trimmed();
+}
+
+QString unquoted(const QString &val) {
+    const QString s = val.trimmed();
+    return s.startsWith('"') && s.endsWith('"') && s.size() >= 2 ? s.mid(1, s.size() - 2) : s;
+}
+}
+
+void DiskdefParser::line(const QString &raw) {
+    ++m_lineNo;
+    const QString line = withoutComment(raw);
+    if (line.isEmpty()) return;
+    const QString key = line.section(spaces(), 0, 0).toLower();
+    const QString val = line.mid(key.size()).trimmed();
+    if (key == "diskdef") begin(val);
+    else if (!m_in) return;
+    else if (key == "end") end();
+    else if (!setKey(key, val) && m_bad.isEmpty())
+        m_bad = QString("line %1: '%2' not understood").arg(m_lineNo).arg(line);
+}
+
+void DiskdefParser::begin(const QString &val) {
+    m_f = Format();
+    m_f.name = val.section(spaces(), 0, 0);
+    m_f.origin = m_origin;
+    m_in = true;
+    m_bad.clear();
+    m_offset.clear();
+}
+
+void DiskdefParser::end() {
+    m_in = false;
+    if (m_bad.isEmpty() && !m_offset.isEmpty() && !parseOffset(m_offset, m_f.seclen, m_f.sectrk, &m_f.offsetSectors))
+        m_bad = "offset '" + m_offset + "' not understood";
+    bool good = m_bad.isEmpty();
+    if (good) good = m_f.derive(&m_bad);
+    if (good) m_out.append(m_f);
+    else if (m_warnings) *m_warnings << QString("%1: diskdef %2 skipped: %3").arg(m_origin, m_f.name, m_bad);
+}
+
+// One line of a definition. False: its value isn't understood. A keyword this program doesn't know: the definition is
+// kept, without it, and that is said (issue #8).
+bool DiskdefParser::setKey(const QString &key, const QString &val) {
+    bool ok = true;
+    if (setNumber(key, val, &ok)) return ok;
+    if (key == "track0") return setTrack0(val);
+    if (key == "skewtab") return setSkewTable(val);
+    if (key == "sides") return setSides(val.toLower());
+    if (key == "os") return setOs(val.toLower());
+    if (setFlag(key, val) || setText(key, val)) return true;
+    if (key.startsWith("libdsk:")) return true;              // libdsk's own format names: not needed here
+    if (m_warnings)
+        *m_warnings << QString("%1: diskdef %2: line %3: unknown keyword '%4' ignored")
+                           .arg(m_origin, m_f.name, QString::number(m_lineNo), key);
+    return true;
+}
+
+// The keywords that take one number. False: not one of them.
+bool DiskdefParser::setNumber(const QString &key, const QString &val, bool *ok) {
+    static const QHash<QString, int Format::*> numbers = {
+        {"seclen", &Format::seclen},     {"tracks", &Format::tracks},   {"sectrk", &Format::sectrk},
+        {"blocksize", &Format::blocksize}, {"maxdir", &Format::maxdir}, {"dirblks", &Format::dirblks},
+        {"dsm", &Format::dsmGiven},      {"boottrk", &Format::boottrk}, {"bootsec", &Format::bootsec},
+        {"skew", &Format::skew},         {"heads", &Format::heads},     {"secbase", &Format::secbase},
+        {"datasect", &Format::dataId},   {"imdmode", &Format::imdMode}, {"idhead", &Format::idHead},
+        {"logicalextents", &Format::logicalExtents}};
+    const auto it = numbers.constFind(key);
+    if (it == numbers.constEnd()) return false;
+    const int n = val.section(spaces(), 0, 0).toInt(ok, 0);
+    m_f.*it.value() = n;
+    if (key == "dsm" && n < 0) *ok = false;                  // 0: from the tracks (as some files write it)
+    if (key == "idhead" && (n < 0 || n > 255)) *ok = false;
+    return true;
+}
+
+// The keywords that are yes or no (anything that doesn't start with y).
+bool DiskdefParser::setFlag(const QString &key, const QString &val) {
+    static const QHash<QString, bool Format::*> flags = {
+        {"separatesides", &Format::separateSides}, {"acorndfs", &Format::acornDfs},   {"ptr16", &Format::ptr16Forced},
+        {"complement", &Format::complement},       {"twosided", &Format::twoSidedOk}, {"torchcpn", &Format::torch},
+        {"fm", &Format::fm}};
+    const auto it = flags.constFind(key);
+    if (it == flags.constEnd()) return false;
+    m_f.*it.value() = val.startsWith('y', Qt::CaseInsensitive);
+    return true;
+}
+
+bool DiskdefParser::setText(const QString &key, const QString &val) {
+    if (key == "offset") m_offset = val;
+    else if (key == "datarate") m_f.datarate = val.toUpper();
+    else if (key == "desc") m_f.desc = unquoted(val);
+    else if (key == "source") m_f.source = unquoted(val);
+    else return false;
+    return true;
+}
+
+// "track0 SECTRK SECLEN fm|mfm [FIRSTID]"
+bool DiskdefParser::setTrack0(const QString &val) {
+    const QStringList p = val.split(spaces(), Qt::SkipEmptyParts);
+    if (p.size() < 3) return false;
+    bool a = false, b = false;
+    m_f.t0sectrk = p[0].toInt(&a);
+    m_f.t0seclen = p[1].toInt(&b);
+    const QString density = p[2].toLower();
+    if (!a || !b || (density != "fm" && density != "mfm")) return false;
+    m_f.t0fm = density == "fm";
+    bool ok = true;
+    if (p.size() >= 4) m_f.t0firstId = p[3].toInt(&ok, 0);
+    return ok;
+}
+
+bool DiskdefParser::setSkewTable(const QString &val) {
+    m_f.skewtab.clear();
+    const auto numbers = val.split(',', Qt::SkipEmptyParts);
+    for (const QString &p : numbers) {
         bool ok = true;
-        auto num = [&](int *dst) { *dst = val.section(spaces, 0, 0).toInt(&ok, 0); };
-        auto unq = [](QString s) { s = s.trimmed(); if (s.startsWith('"') && s.endsWith('"') && s.size() >= 2) s = s.mid(1, s.size() - 2); return s; };
-        if (key == "seclen") num(&f.seclen);
-        else if (key == "tracks") num(&f.tracks);
-        else if (key == "sectrk") num(&f.sectrk);
-        else if (key == "blocksize") num(&f.blocksize);
-        else if (key == "maxdir") num(&f.maxdir);
-        else if (key == "dirblks") num(&f.dirblks);
-        else if (key == "dsm") { num(&f.dsmGiven); if (ok && f.dsmGiven < 0) ok = false; }   // 0: from the tracks (as some files write it)
-        else if (key == "boottrk") num(&f.boottrk);
-        else if (key == "bootsec") num(&f.bootsec);
-        else if (key == "skew") num(&f.skew);
-        else if (key == "heads") num(&f.heads);
-        else if (key == "secbase") num(&f.secbase);
-        else if (key == "datasect") num(&f.dataId);
-        else if (key == "imdmode") num(&f.imdMode);
-        else if (key == "idhead") { num(&f.idHead); if (ok && (f.idHead < 0 || f.idHead > 255)) ok = false; }
-        else if (key == "logicalextents") num(&f.logicalExtents);
-        else if (key == "offset") offsetText = val;
-        else if (key == "track0") {
-            QStringList p = val.split(spaces, Qt::SkipEmptyParts);
-            bool a = false, b = false;
-            if (p.size() >= 3) { f.t0sectrk = p[0].toInt(&a); f.t0seclen = p[1].toInt(&b); }
-            ok = a && b && (p.size() >= 3) && (p[2].toLower() == "fm" || p[2].toLower() == "mfm");
-            if (ok) f.t0fm = p[2].toLower() == "fm";
-            if (ok && p.size() >= 4) f.t0firstId = p[3].toInt(&ok, 0);
-        }
-        else if (key == "skewtab") {
-            f.skewtab.clear();
-            const auto numbers = val.split(',', Qt::SkipEmptyParts);
-            for (const QString &p : numbers) {
-                int v = p.trimmed().toInt(&ok);
-                if (!ok) break;
-                f.skewtab.append(v);
-            }
-        } else if (key == "sides") {
-            QString v = val.toLower();
-            if (v == "alt") f.sides = SideOrder::Alt;
-            else if (v == "outback") f.sides = SideOrder::OutBack;
-            else if (v == "outout") f.sides = SideOrder::OutOut;
-            else if (v == "altrev") f.sides = SideOrder::AltRev;
-            else ok = false;
-            if (ok && f.heads == 0) f.heads = 2;
-        } else if (key == "os") {
-            QString v = val.toLower();
-            if (v == "2.2" || v == "2") f.os = Os::V22;
-            else if (v == "3") f.os = Os::V3;
-            else if (v == "p2dos") f.os = Os::P2dos;
-            else if (v == "zsys") f.os = Os::Zsys;
-            else ok = false;
-        } else if (key == "separatesides") {
-            f.separateSides = val.startsWith('y', Qt::CaseInsensitive);
-        } else if (key == "acorndfs") {
-            f.acornDfs = val.startsWith('y', Qt::CaseInsensitive);
-        } else if (key == "ptr16") {
-            f.ptr16Forced = val.startsWith('y', Qt::CaseInsensitive);
-        } else if (key == "complement") {
-            f.complement = val.startsWith('y', Qt::CaseInsensitive);
-        } else if (key == "twosided") {
-            f.twoSidedOk = val.startsWith('y', Qt::CaseInsensitive);
-        } else if (key == "torchcpn") {
-            f.torch = val.startsWith('y', Qt::CaseInsensitive);
-        } else if (key == "fm") {
-            f.fm = val.startsWith('y', Qt::CaseInsensitive);
-        } else if (key == "datarate") {
-            f.datarate = val.toUpper();
-        } else if (key == "desc") {
-            f.desc = unq(val);
-        } else if (key == "source") {
-            f.source = unq(val);
-        } else if (key.startsWith("libdsk:")) {
-            // libdsk's own format names: not needed here
-        } else if (warnings) {
-            // a keyword this program doesn't know: the definition is kept, without it, and that is said (issue #8)
-            *warnings << QString("%1: diskdef %2: line %3: unknown keyword '%4' ignored")
-                             .arg(origin, f.name, QString::number(lineNo), key);
-        }
-        if (!ok && !bad) { bad = true; badWhy = QString("line %1: '%2' not understood").arg(lineNo).arg(line); }
+        const int v = p.trimmed().toInt(&ok);
+        if (!ok) return false;
+        m_f.skewtab.append(v);
     }
-    return out;
+    return true;
+}
+
+bool DiskdefParser::setSides(const QString &word) {
+    if (word == "alt") m_f.sides = SideOrder::Alt;
+    else if (word == "outback") m_f.sides = SideOrder::OutBack;
+    else if (word == "outout") m_f.sides = SideOrder::OutOut;
+    else if (word == "altrev") m_f.sides = SideOrder::AltRev;
+    else return false;
+    if (m_f.heads == 0) m_f.heads = 2;
+    return true;
+}
+
+bool DiskdefParser::setOs(const QString &word) {
+    if (word == "2.2" || word == "2") m_f.os = Os::V22;
+    else if (word == "3") m_f.os = Os::V3;
+    else if (word == "p2dos") m_f.os = Os::P2dos;
+    else if (word == "zsys") m_f.os = Os::Zsys;
+    else return false;
+    return true;
+}
+
+QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStringList *warnings) {
+    DiskdefParser parser(origin, warnings);
+    const auto lines = text.split('\n');
+    for (const QString &line : lines) parser.line(line);
+    return parser.formats();
 }
 
 // ------------------------------------------------------------------------------------------- the library
