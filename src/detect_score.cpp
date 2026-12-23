@@ -114,11 +114,60 @@ EInfo classify(const unsigned char *e, int index) {
 
 } // namespace
 
+namespace {
+
+// Two-byte pointers read as one-byte ones come out as block, 0, block, 0, ...: read as words, at least two small numbers
+// in a row, then zeros, as many as the records need. A disc that really has one-byte pointers has a nonzero byte next
+// to each of them, so its words are 256 or more. p: the entry's 16 bytes of pointers.
+bool pointersLookWide(const unsigned char *p, int need) {
+    int words = 0;
+    for (int k = 0; k < 8; ++k) {
+        const int w = p[2 * k] | p[2 * k + 1] << 8;
+        if (w == 0) break;
+        if (w > 255) return false;
+        ++words;
+    }
+    for (int k = 2 * words; k < 16; ++k) if (p[k]) return false;
+    return words >= 2 && words == need;
+}
+
+// What the file entries of a directory have in common.
+struct FilesSeen {
+    QSet<int> blocks;
+    QSet<QByteArray> extents, names;
+    int dupExt = 0, sparse = 0;
+};
+
+void scoreFileEntry(const Cpm::Format &f, const EInfo &x, DirScore *d, FilesSeen *seen) {
+    d->fileEntries++;
+    const int lext = (x.s2 & 0x3F) * 32 + (x.ex & 0x1F);
+    const int recs = (x.ex & f.exm) * 128 + qMin(x.rc, 128);
+    const QByteArray name = QByteArray(1, char(x.user)) + x.name, extent = name + QByteArray::number(lext);
+    seen->names.insert(name);
+    if (seen->extents.contains(extent)) seen->dupExt++;
+    seen->extents.insert(extent);
+    int nz = 0;
+    bool zeroSeen = false;
+    for (int k = 0; k < f.ptrsPerEntry; ++k) {
+        const int b = f.ptr16 ? (x.raw[16 + 2 * k] | x.raw[17 + 2 * k] << 8) : x.raw[16 + k];
+        if (!b) { zeroSeen = true; continue; }
+        if (zeroSeen) seen->sparse++;
+        ++nz;
+        if (b > f.dsm || b < f.dirBlocks) { d->badPtr++; continue; }
+        if (seen->blocks.contains(b)) d->cross++;
+        seen->blocks.insert(b);
+        d->lowest = qMin(d->lowest, b);
+    }
+    const int need = (recs * 128 + f.blocksize - 1) / f.blocksize;
+    if (nz == need) d->exact++; else d->mismatch++;
+    if (!f.ptr16 && pointersLookWide(x.raw + 16, need)) d->widePtr++;
+}
+
+} // namespace
+
 DirScore scoreDir(const Cpm::Format &f, const QVector<EInfo> &ent) {
     DirScore d;
-    QSet<int> used;
-    QSet<QByteArray> extKeys, names;
-    int dupExt = 0, sparse = 0;
+    FilesSeen seen;
     const int n = qMin(f.maxdir, ent.size());
     for (int i = 0; i < n; ++i) {
         const EInfo &x = ent[i];
@@ -129,51 +178,12 @@ DirScore scoreDir(const Cpm::Format &f, const QVector<EInfo> &ent) {
         case KOther: d.score += 1; break;
         case KLabel: if (++d.labels > 1) d.bad++; break;
         case KStamp: d.stamps++; break;
-        case KFile: {
-            d.fileEntries++;
-            int lext = (x.s2 & 0x3F) * 32 + (x.ex & 0x1F);
-            int recs = (x.ex & f.exm) * 128 + qMin(x.rc, 128);
-            QByteArray key = QByteArray(1, char(x.user)) + x.name;
-            names.insert(key);
-            QByteArray ek = key + QByteArray::number(lext);
-            if (extKeys.contains(ek)) dupExt++;
-            extKeys.insert(ek);
-            int nz = 0;
-            bool zeroSeen = false;
-            for (int k = 0; k < f.ptrsPerEntry; ++k) {
-                int b = f.ptr16 ? (x.raw[16 + 2 * k] | x.raw[17 + 2 * k] << 8) : x.raw[16 + k];
-                if (!b) { zeroSeen = true; continue; }
-                if (zeroSeen) sparse++;
-                ++nz;
-                if (b > f.dsm || b < f.dirBlocks) { d.badPtr++; continue; }
-                if (used.contains(b)) d.cross++;
-                used.insert(b);
-                d.lowest = qMin(d.lowest, b);
-            }
-            int need = (recs * 128 + f.blocksize - 1) / f.blocksize;
-            if (nz == need) d.exact++; else d.mismatch++;
-            // Two-byte pointers read as one-byte ones come out as block, 0, block, 0, ...: read as words, at least two
-            // small numbers in a row, then zeros, as many as the records need. A disc that really has one-byte
-            // pointers has a nonzero byte next to each of them, so its words are 256 or more.
-            if (!f.ptr16) {
-                int words = 0;
-                for (int k = 0; k < 8; ++k) {
-                    int w = x.raw[16 + 2 * k] | x.raw[17 + 2 * k] << 8;
-                    if (w == 0) break;
-                    if (w > 255) { words = 0; break; }
-                    ++words;
-                }
-                bool tail = true;
-                for (int k = 2 * words; k < 16; ++k) if (x.raw[16 + k]) tail = false;
-                if (words >= 2 && tail && words == need) d.widePtr++;
-            }
-            break;
-        }
+        case KFile: scoreFileEntry(f, x, &d, &seen); break;
         }
     }
-    d.files = names.size();
+    d.files = seen.names.size();
     d.score += 4.0 * d.fileEntries + 2.0 * d.exact - 3.0 * d.mismatch - 15.0 * d.bad - 8.0 * d.badPtr - 8.0 * d.cross -
-               8.0 * dupExt - 1.0 * sparse + 1.0 * qMin(d.labels, 1) + 0.5 * d.stamps;
+               8.0 * seen.dupExt - 1.0 * seen.sparse + 1.0 * qMin(d.labels, 1) + 0.5 * d.stamps;
     if (d.fileEntries > 0 && d.lowest == f.dirBlocks) d.score += 6;
     return d;
 }
@@ -209,10 +219,82 @@ bool textExtension(const QByteArray &n11) {
 
 struct ContentScore { int textGood = 0, textBad = 0, startsBlank = 0, comGood = 0, comBad = 0, blankSectors = 0, zeroFiles = 0; };
 
+// Up to 8K of a file's first extent, block by block, cut at the file's end. extents: (logical extent, entry), in order.
+// Empty: nothing to judge (it starts with a hole, holds nothing, or can't be read).
+QByteArray startOfFile(const dw::device::Container &img, const Cpm::Format &f, const QVector<QPair<int, int>> &extents,
+                       const EInfo &x) {
+    if ((extents.first().first & ~f.exm) != 0) return QByteArray();                  // starts with a hole
+    const int bytes = ((x.ex & f.exm) * 128 + qMin(x.rc, 128)) * 128;
+    auto block = [&](int k) { return f.ptr16 ? (x.raw[16 + 2 * k] | x.raw[17 + 2 * k] << 8) : int(x.raw[16 + k]); };
+    if (bytes == 0 || block(0) == 0 || block(0) > f.dsm || block(0) < f.dirBlocks) return QByteArray();
+    QByteArray data;
+    for (int k = 0; k < f.ptrsPerEntry && data.size() < 8192 && data.size() < bytes; ++k) {
+        const int b = block(k);
+        if (b == 0 || b > f.dsm) break;
+        QByteArray chunk;
+        const int want = qMin(f.blocksize, bytes - int(data.size()));
+        if (!readLogical(img, f, qint64(b) * f.blocksize, want, &chunk)) return QByteArray();
+        data += chunk;
+    }
+    if (data.size() < 128) return QByteArray();
+    if (extents.size() != 1 || data.size() != bytes) return data;
+    // the file's real end: the last record's byte count (cpmtools, CP/M 3), else trailing NUL / E5 padding
+    if (x.raw[13] > 0 && x.raw[13] < 128) data.chop(128 - x.raw[13]);
+    else if (data.indexOf(char(0x1A)) < 0)
+        while (!data.isEmpty() && (data.endsWith(char(0)) || data.endsWith(char(0xE5)))) data.chop(1);
+    return data;
+}
+
+// Sectors that were never written (all E5) inside a file, and files of nothing but zeros, mean the blocks came
+// from the wrong place: a wrong side order or reserved-track count lands file blocks on unwritten sectors.
+// Real files have the odd one (Osborne's diagnostic discs have a few), so this only ranks rival readings.
+void countUnwritten(const QByteArray &data, int seclen, ContentScore *cs) {
+    bool allZero = data.size() >= seclen;
+    for (int o = 0; o + seclen <= data.size(); o += seclen) {
+        const QByteArray sct = data.mid(o, seclen);
+        if (sct.count(char(0xE5)) == seclen) cs->blankSectors++;
+        if (sct.count(char(0)) != seclen) allZero = false;
+    }
+    if (allZero) cs->zeroFiles++;
+}
+
+// A text file should be text record after record until its end-of-file mark.
+bool staysText(const QByteArray &data) {
+    const int eof = data.indexOf(char(0x1A)), records = (data.size() + 127) / 128;
+    for (int r = 0; r < records; ++r) {
+        if (eof >= 0 && r * 128 > eof) break;
+        QByteArray rec = data.mid(r * 128, 128);
+        if (eof >= 0 && eof < r * 128 + 128) rec = rec.left(eof - r * 128);
+        if (rec.size() >= 16 && printable(rec) < 0.85) return false;
+    }
+    return true;
+}
+
+// name11: the file's name; data: its start, not empty.
+void scoreFile(const QByteArray &name11, const QByteArray &data, int seclen, ContentScore *cs) {
+    countUnwritten(data, seclen, cs);
+    const QByteArray first = data.left(128), ext = name11.mid(8, 3);
+    if (first.size() == 128 && first.count(char(0xE5)) == 128) { cs->startsBlank++; return; }
+    if (ext == "COM") {
+        static const QByteArray starts = QByteArray::fromHex("c3312111013e0e2acd3aaff318eddd fd06c5d5e5f5 2232 00");
+        if (starts.contains(first[0])) cs->comGood++; else cs->comBad++;
+        return;
+    }
+    // a text file shorter than a record is its text, a ^Z, then padding: judge the text only
+    const int z = first.indexOf(char(0x1A));
+    const QByteArray head = z >= 16 ? first.left(z) : first;
+    const bool textual = textExtension(name11) || printable(head) >= 0.97;
+    if (!textual || printable(head) < 0.80) {
+        static const QSet<QByteArray> sure = {"TXT", "ASM", "MAC", "Z80", "SUB", "PRN", "LST"};
+        if (sure.contains(ext) && printable(head) < 0.5) cs->textBad++;
+        return;
+    }
+    if (staysText(data)) cs->textGood++; else cs->textBad++;
+}
+
 ContentScore scoreContents(const dw::device::Container &img, const Cpm::Format &f, const QVector<EInfo> &ent) {
     ContentScore cs;
-    // gather files: key -> (lext, entry index)
-    QMap<QByteArray, QVector<QPair<int, int>>> files;
+    QMap<QByteArray, QVector<QPair<int, int>>> files;                  // user and name -> (logical extent, entry)
     for (int i = 0; i < qMin(f.maxdir, ent.size()); ++i)
         if (ent[i].k == KFile) {
             const EInfo &x = ent[i];
@@ -220,74 +302,12 @@ ContentScore scoreContents(const dw::device::Container &img, const Cpm::Format &
         }
     int examined = 0;
     for (auto it = files.begin(); it != files.end() && examined < 32; ++it) {
-        auto l = it.value();
-        std::sort(l.begin(), l.end());
-        const EInfo &x0 = ent[l.first().second];
-        if ((l.first().first & ~f.exm) != 0) continue;            // starts with a hole: skip
-        int recs0 = (x0.ex & f.exm) * 128 + qMin(x0.rc, 128);
-        if (recs0 == 0) continue;
-        int firstBlock = f.ptr16 ? (x0.raw[16] | x0.raw[17] << 8) : x0.raw[16];
-        if (firstBlock == 0 || firstBlock > f.dsm || firstBlock < f.dirBlocks) continue;
-        // read up to 8K of the first extent, block by block
-        QByteArray data;
-        bool ok = true;
-        for (int k = 0; k < f.ptrsPerEntry && data.size() < 8192 && data.size() < recs0 * 128; ++k) {
-            int b = f.ptr16 ? (x0.raw[16 + 2 * k] | x0.raw[17 + 2 * k] << 8) : x0.raw[16 + k];
-            if (b == 0 || b > f.dsm) break;
-            QByteArray chunk;
-            int want = qMin(f.blocksize, recs0 * 128 - data.size());
-            if (!readLogical(img, f, qint64(b) * f.blocksize, want, &chunk)) { ok = false; break; }
-            data += chunk;
-        }
-        if (!ok || data.size() < 128) continue;
-        // the file's real end: the last record's byte count (cpmtools, CP/M 3), else trailing NUL / E5 padding
-        if (l.size() == 1 && x0.raw[13] > 0 && x0.raw[13] < 128 && data.size() == recs0 * 128)
-            data.truncate(data.size() - (128 - x0.raw[13]));
-        else if (l.size() == 1 && data.size() == recs0 * 128 && data.indexOf(char(0x1A)) < 0)
-            while (!data.isEmpty() && (data.endsWith(char(0)) || data.endsWith(char(0xE5)))) data.chop(1);
+        std::sort(it->begin(), it->end());
+        const EInfo &x = ent[it->first().second];
+        const QByteArray data = startOfFile(img, f, *it, x);
         if (data.isEmpty()) continue;
         ++examined;
-        // Sectors that were never written (all E5) inside a file, and files of nothing but zeros, mean the blocks came
-        // from the wrong place: a wrong side order or reserved-track count lands file blocks on unwritten sectors.
-        // Real files have the odd one (Osborne's diagnostic discs have a few), so this only ranks rival readings.
-        {
-            const int ss = f.seclen;
-            bool allZero = data.size() >= ss;
-            for (int o = 0; o + ss <= data.size(); o += ss) {
-                const QByteArray sct = data.mid(o, ss);
-                if (sct.count(char(0xE5)) == ss) cs.blankSectors++;
-                if (sct.count(char(0)) != ss) allZero = false;
-            }
-            if (allZero) cs.zeroFiles++;
-        }
-        QByteArray first = data.left(128);
-        if (first.size() == 128 && first.count(char(0xE5)) == 128) { cs.startsBlank++; continue; }
-        QByteArray ext = x0.name.mid(8, 3);
-        if (ext == "COM") {
-            static const QByteArray starts = QByteArray::fromHex("c3312111013e0e2acd3aaff318eddd fd06c5d5e5f5 2232 00");
-            if (starts.contains(first[0])) cs.comGood++; else cs.comBad++;
-            continue;
-        }
-        // a text file shorter than a record is its text, a ^Z, then padding: judge the text only
-        const int z = first.indexOf(char(0x1A));
-        const QByteArray head = z >= 16 ? first.left(z) : first;
-        bool textual = textExtension(x0.name) || printable(head) >= 0.97;
-        if (!textual || printable(head) < 0.80) {
-            static const QSet<QByteArray> sure = {"TXT", "ASM", "MAC", "Z80", "SUB", "PRN", "LST"};
-            if (sure.contains(x0.name.mid(8, 3)) && printable(head) < 0.5) cs.textBad++;
-            continue;
-        }
-        // a text file should be text record after record until its end-of-file mark
-        bool good = true;
-        int eof = data.indexOf(char(0x1A));
-        int records = (data.size() + 127) / 128;
-        for (int r = 0; r < records; ++r) {
-            if (eof >= 0 && r * 128 > eof) break;
-            QByteArray rec = data.mid(r * 128, 128);
-            if (eof >= 0 && eof < r * 128 + 128) rec = rec.left(eof - r * 128);
-            if (rec.size() >= 16 && printable(rec) < 0.85) { good = false; break; }
-        }
-        if (good) cs.textGood++; else cs.textBad++;
+        scoreFile(x.name, data, f.seclen, &cs);
     }
     return cs;
 }
