@@ -31,7 +31,8 @@ if(APPLE)
     set_source_files_properties(${CPMDW_ICNS} PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
 endif()
 add_executable(cpmdiskwrangler MACOSX_BUNDLE ${CPMDW_RC} ${CPMDW_ICNS} src/resources.qrc src/licences.qrc
-    src/main.cpp src/mainwindow.cpp src/mainwindow_open.cpp src/formatdialog.cpp src/newdisc.cpp src/natchars.cpp
+    src/main.cpp src/mainwindow.cpp src/mainwindow_open.cpp src/mainwindow_files.cpp src/formatdialog.cpp
+    src/newdisc.cpp src/natchars.cpp
     src/natsets.cpp src/viewer.cpp src/viewtext.cpp src/icon.cpp src/dragout.cpp src/hostpolicy.cpp
     src/cpmformat.cpp src/cpmfs.cpp src/cpmfs_map.cpp src/cpmfs_new.cpp src/torchfs.cpp src/detect.cpp
     src/detect_score.cpp

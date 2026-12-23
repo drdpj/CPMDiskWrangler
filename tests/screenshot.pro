@@ -4,7 +4,8 @@ QT += widgets
 CONFIG += c++17 console
 CONFIG -= app_bundle
 TARGET = screenshot
-SOURCES += screenshot.cpp ../src/mainwindow.cpp ../src/mainwindow_open.cpp ../src/formatdialog.cpp ../src/newdisc.cpp \
+SOURCES += screenshot.cpp ../src/mainwindow.cpp ../src/mainwindow_open.cpp ../src/mainwindow_files.cpp \
+    ../src/formatdialog.cpp ../src/newdisc.cpp \
     ../src/natchars.cpp ../src/natsets.cpp ../src/viewer.cpp ../src/viewtext.cpp ../src/icon.cpp \
            ../src/dragout.cpp ../src/hostpolicy.cpp ../src/cpmformat.cpp ../src/cpmfs.cpp ../src/cpmfs_map.cpp \
            ../src/cpmfs_new.cpp \

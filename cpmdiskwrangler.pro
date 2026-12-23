@@ -24,7 +24,8 @@ unix:!macx {
 QMAKE_TARGET_PRODUCT = CP/M Disk Wrangler
 QMAKE_TARGET_DESCRIPTION = CP/M Disk Wrangler
 QMAKE_TARGET_COPYRIGHT = Copyright (C) 2026 Daniel Jameson. Licensed under the GNU GPL v3 or later.
-SOURCES += src/main.cpp src/mainwindow.cpp src/mainwindow_open.cpp src/formatdialog.cpp src/newdisc.cpp \
+SOURCES += src/main.cpp src/mainwindow.cpp src/mainwindow_open.cpp src/mainwindow_files.cpp src/formatdialog.cpp \
+    src/newdisc.cpp \
     src/natchars.cpp src/natsets.cpp src/viewer.cpp src/viewtext.cpp src/icon.cpp src/dragout.cpp src/hostpolicy.cpp \
            src/cpmformat.cpp src/cpmfs.cpp src/cpmfs_map.cpp src/cpmfs_new.cpp src/torchfs.cpp src/detect.cpp \
            src/detect_score.cpp \

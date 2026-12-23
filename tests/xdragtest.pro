@@ -5,7 +5,8 @@ CONFIG += c++17 console
 CONFIG -= app_bundle
 TARGET = xdragtest
 LIBS += -lxcb                                        # the strict drop target (core/tests/xdndtarget.h)
-SOURCES += xdragtest.cpp ../src/mainwindow.cpp ../src/mainwindow_open.cpp ../src/formatdialog.cpp ../src/newdisc.cpp \
+SOURCES += xdragtest.cpp ../src/mainwindow.cpp ../src/mainwindow_open.cpp ../src/mainwindow_files.cpp \
+    ../src/formatdialog.cpp ../src/newdisc.cpp \
     ../src/natchars.cpp ../src/natsets.cpp ../src/viewer.cpp ../src/viewtext.cpp ../src/icon.cpp \
            ../src/dragout.cpp ../src/hostpolicy.cpp ../src/cpmformat.cpp ../src/cpmfs.cpp ../src/cpmfs_map.cpp \
            ../src/cpmfs_new.cpp \
