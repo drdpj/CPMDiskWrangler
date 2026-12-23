@@ -508,22 +508,11 @@ void Volume::usage(dw::fs::UsageSink *sink) const {
     }
     for (int b = 0; b <= f.dsm; ++b) if (!used[b]) markFreeBlock(b, -1);
 
-    // deleted extents, put together by name, each in the order of its logical extents
-    QMap<QByteArray, QVector<QPair<int, int>>> deleted;    // name -> (logical extent, entry)
-    for (int i = 0; i < m_dir.size(); ++i) {
-        const QByteArray &e = m_dir[i];
-        if (quint8(e[0]) != 0xE5 || e.count(char(0xE5)) == e.size() || quint8(e[15]) > 0x80) continue;
-        QByteArray n = e.mid(1, 11);
-        bool printable = true;
-        for (char &c : n) { c = char(c & 0x7F); if (quint8(c) < 0x20 || c == 0x7F) printable = false; }
-        if (!printable || n.trimmed().isEmpty()) continue;
-        deleted[n].append(qMakePair(logicalExtent(e), i));
-    }
+    const DeletedExtents deleted = deletedExtents();
     for (auto it = deleted.begin(); it != deleted.end(); ++it) {
-        std::sort(it.value().begin(), it.value().end());
         const QString name = nameFrom11(it.key());
         int owner = -1;
-        for (const auto &x : std::as_const(it.value())) {
+        for (const auto &x : it.value()) {
             const QByteArray &e = m_dir[x.second];
             const int need = (recordsIn(e) * 128 + bs - 1) / bs;
             const QVector<int> bl = entryBlocks(e);
@@ -539,117 +528,141 @@ void Volume::usage(dw::fs::UsageSink *sink) const {
 
 // ------------------------------------------------------------------------------------------- undelete
 
-QVector<dw::fs::Deleted> Volume::deletedFiles() const {
-    QVector<dw::fs::Deleted> out;
-    if (!m_img) return out;
-    const Format &f = m_fmt;
-    const QVector<bool> used = allocation();
-    QHash<int, QString> live;                              // block -> "USER:NAME" of the live file holding it
-    for (const File &file : m_files)
-        for (int ei : file.entries) {
-            const auto blocks = entryBlocks(m_dir[ei]);
-            for (int b : blocks)
-                if (b > 0 && b <= f.dsm && !live.contains(b)) live.insert(b, QString("%1:%2").arg(file.user).arg(file.name));
-        }
-    // deleted extents by name, as the map takes them
-    QMap<QByteArray, QVector<QPair<int, int>>> groups;     // name -> (logical extent, entry)
+// The deleted directory entries, put together by name, each in the order of its logical extents.
+Volume::DeletedExtents Volume::deletedExtents() const {
+    DeletedExtents out;
     for (int i = 0; i < m_dir.size(); ++i) {
         const QByteArray &e = m_dir[i];
         if (quint8(e[0]) != 0xE5 || e.count(char(0xE5)) == e.size() || quint8(e[15]) > 0x80) continue;
         QByteArray n = e.mid(1, 11);
         bool printable = true;
-        for (char &c : n) { c = char(c & 0x7F); if (quint8(c) < 0x20 || c == 0x7F) printable = false; }
+        for (char &c : n) {
+            c = char(c & 0x7F);
+            if (quint8(c) < 0x20 || c == 0x7F) printable = false;
+        }
         if (!printable || n.trimmed().isEmpty()) continue;
-        groups[n].append(qMakePair(logicalExtent(e), i));
+        out[n].append(qMakePair(logicalExtent(e), i));
     }
-    struct Cand { QByteArray n11; QVector<int> entries; QString why; };
-    QVector<Cand> cands;
-    for (auto it = groups.begin(); it != groups.end(); ++it) {
-        QVector<QPair<int, int>> l = it.value();
-        std::sort(l.begin(), l.end());
-        bool dup = false, allFirst = true;
-        for (int k = 0; k < l.size(); ++k) {
-            if (k > 0 && l[k].first / (f.exm + 1) == l[k - 1].first / (f.exm + 1)) dup = true;
-            if (l[k].first / (f.exm + 1) != 0) allFirst = false;
-        }
-        if (dup && allFirst) {                             // several one-extent files of one name: each on its own
-            for (const auto &x : std::as_const(l)) cands << Cand{it.key(), {x.second}, QString()};
-            continue;
-        }
-        Cand c{it.key(), {}, QString()};
-        for (const auto &x : std::as_const(l)) c.entries << x.second;
-        if (dup)
-            c.why = QString("%1 deleted entries of this name repeat extent numbers, so which belong together can't be told")
-                        .arg(l.size());
-        else
-            for (int k = 0; k < l.size() && c.why.isEmpty(); ++k)
-                if (l[k].first / (f.exm + 1) != k)
-                    c.why = k == 0 ? QString("its first extent is gone (its directory entry was used again)")
-                                   : QString("its extent %1 is gone (its directory entry was used again)").arg(k);
-        cands << c;
+    for (auto it = out.begin(); it != out.end(); ++it) std::sort(it.value().begin(), it.value().end());
+    return out;
+}
+
+// The files the deleted extents of one name were, and why their extents can't be put together again, if they can't.
+void Volume::addDeletedGroups(const QByteArray &n11, const QVector<QPair<int, int>> &extents,
+                              QVector<DeletedGroup> *out) const {
+    const int perEntry = m_fmt.exm + 1;                      // logical extents an entry can hold
+    bool dup = false, allFirst = true;
+    for (int k = 0; k < extents.size(); ++k) {
+        if (k > 0 && extents[k].first / perEntry == extents[k - 1].first / perEntry) dup = true;
+        if (extents[k].first / perEntry != 0) allFirst = false;
     }
-    QHash<int, QVector<int>> claims;                       // block -> the candidates naming it
-    for (int ci = 0; ci < cands.size(); ++ci) {
-        QSet<int> mine;
-        for (int ei : std::as_const(cands[ci].entries)) {
+    if (dup && allFirst) {                                   // several one-extent files of one name: each on its own
+        for (const auto &x : extents) *out << DeletedGroup{n11, {x.second}, QString()};
+        return;
+    }
+    DeletedGroup g{n11, {}, QString()};
+    for (const auto &x : extents) g.entries << x.second;
+    if (dup)
+        g.why = QString("%1 deleted entries of this name repeat extent numbers, so which belong together can't be told")
+                    .arg(extents.size());
+    for (int k = 0; k < extents.size() && g.why.isEmpty(); ++k)
+        if (extents[k].first / perEntry != k)
+            g.why = k == 0 ? QString("its first extent is gone (its directory entry was used again)")
+                           : QString("its extent %1 is gone (its directory entry was used again)").arg(k);
+    *out << g;
+}
+
+// What a deleted file was: its key, its size, and its blocks (*blocks, in order).
+dw::fs::Deleted Volume::describeDeleted(const DeletedGroup &g, QVector<int> *blocks) const {
+    dw::fs::Deleted d;
+    d.name = nameFrom11(g.n11);
+    d.owner = dw::fs::Path({"?", d.name});
+    d.askUser = true;
+    d.user = 0;
+    QStringList key;
+    qint64 records = 0;
+    int lastEntry = g.entries.value(0), lastExtent = -1;
+    for (int ei : g.entries) {
+        const QByteArray &e = m_dir[ei];
+        const int extent = logicalExtent(e);
+        key << QString("%1=%2").arg(ei).arg(QString::fromLatin1(e.toHex()));
+        records = qMax(records, qint64(extent & ~m_fmt.exm) * 128 + recordsIn(e));   // as parse() counts a file's
+        if (extent > lastExtent) {
+            lastExtent = extent;
+            lastEntry = ei;
+        }
+        const auto pointers = entryBlocks(e);
+        for (int b : pointers)
+            if (b > 0 && !blocks->contains(b)) *blocks << b;
+    }
+    std::sort(blocks->begin(), blocks->end());
+    d.key = key.join(',');
+    d.size = records * 128;
+    d.sizeExact = false;
+    const int bc = quint8(m_dir[lastEntry][13]);             // the last record's byte count, where it was kept
+    if (bc > 0 && bc < 128 && records > 0) {
+        d.size -= 128 - bc;
+        d.sizeExact = true;
+    }
+    d.units = blocks->size();
+    return d;
+}
+
+// Each block that is gone (a pair: the block, why), told in runs of one reason.
+static QString goneText(const QVector<QPair<int, QString>> &gone) {
+    QStringList parts;
+    for (int k = 0; k < gone.size();) {
+        int j = k;
+        while (j + 1 < gone.size() && gone[j + 1].first == gone[j].first + 1 && gone[j + 1].second == gone[k].second)
+            ++j;
+        parts << (j == k ? QString("block %1 is %2").arg(gone[k].first).arg(gone[k].second)
+                         : QString("blocks %1 to %2 are %3").arg(gone[k].first).arg(gone[j].first).arg(gone[k].second));
+        k = j + 1;
+    }
+    return parts.join("; ");
+}
+
+QVector<dw::fs::Deleted> Volume::deletedFiles() const {
+    QVector<dw::fs::Deleted> out;
+    if (!m_img) return out;
+    const Format &f = m_fmt;
+    const QVector<bool> used = allocation();
+    QHash<int, QString> live;                                // block -> "USER:NAME" of the live file holding it
+    for (const File &file : m_files)
+        for (int ei : file.entries) {
             const auto blocks = entryBlocks(m_dir[ei]);
-            for (int b : blocks) if (b > 0) mine.insert(b);
+            for (int b : blocks)
+                if (b > 0 && b <= f.dsm && !live.contains(b))
+                    live.insert(b, QString("%1:%2").arg(file.user).arg(file.name));
         }
-        for (int b : mine) claims[b] << ci;
+
+    QVector<DeletedGroup> groups;
+    const DeletedExtents extents = deletedExtents();         // by name, as the map takes them
+    for (auto it = extents.begin(); it != extents.end(); ++it) addDeletedGroups(it.key(), it.value(), &groups);
+    QVector<QVector<int>> blocks(groups.size());             // each group's
+    QHash<int, QVector<int>> claims;                         // block -> the groups naming it
+    for (int g = 0; g < groups.size(); ++g) {
+        out << describeDeleted(groups[g], &blocks[g]);
+        for (int b : std::as_const(blocks[g])) claims[b] << g;
     }
-    for (int ci = 0; ci < cands.size(); ++ci) {
-        const Cand &c = cands[ci];
-        dw::fs::Deleted d;
-        d.name = nameFrom11(c.n11);
-        d.owner = dw::fs::Path({"?", d.name});
-        d.askUser = true;
-        d.user = 0;
-        QStringList key;
-        qint64 records = 0;
-        QVector<int> blocks;
-        int lastEntry = c.entries.value(0), lastExtent = -1;
-        for (int ei : c.entries) {
-            const QByteArray &e = m_dir[ei];
-            key << QString("%1=%2").arg(ei).arg(QString::fromLatin1(e.toHex()));
-            records = qMax(records, qint64(logicalExtent(e) & ~f.exm) * 128 + recordsIn(e));   // as parse() counts a file's
-            if (logicalExtent(e) > lastExtent) { lastExtent = logicalExtent(e); lastEntry = ei; }
-            const auto pointers = entryBlocks(e);
-            for (int b : pointers) if (b > 0 && !blocks.contains(b)) blocks << b;
+
+    // why a block of group g can't be had back; empty: it can
+    const auto whyGone = [&](int b, int g) {
+        if (b < f.dirBlocks || b > f.dsm) return QString("outside the data area");
+        if (used[b]) return live.contains(b) ? "now part of " + live.value(b) : QString("in use");
+        const auto claimants = claims.value(b);
+        for (int other : claimants)
+            if (other != g) return "also named by the deleted file " + nameFrom11(groups[other].n11);
+        return QString();
+    };
+    for (int g = 0; g < groups.size(); ++g) {
+        QVector<QPair<int, QString>> gone;
+        for (int b : std::as_const(blocks[g])) {
+            const QString why = whyGone(b, g);
+            if (!why.isEmpty()) gone << qMakePair(b, why);
         }
-        d.key = key.join(',');
-        d.size = records * 128;
-        d.sizeExact = false;
-        const int bc = quint8(m_dir[lastEntry][13]);       // the last record's byte count, where it was kept
-        if (bc > 0 && bc < 128 && records > 0) { d.size -= 128 - bc; d.sizeExact = true; }
-        d.units = blocks.size();
-        d.why = c.why;
-        if (d.why.isEmpty()) {
-            // the blocks that are gone, in runs of one reason
-            QStringList parts;
-            QVector<QPair<int, QString>> gone;
-            std::sort(blocks.begin(), blocks.end());
-            for (int b : std::as_const(blocks)) {
-                QString r;
-                if (b < f.dirBlocks || b > f.dsm) r = "outside the data area";
-                else if (used[b]) r = live.contains(b) ? "now part of " + live.value(b) : QString("in use");
-                else if (claims.value(b).size() > 1) {
-                    const auto claimants = claims.value(b);
-                    for (int other : claimants)
-                        if (other != ci) { r = "also named by the deleted file " + nameFrom11(cands[other].n11); break; }
-                }
-                if (!r.isEmpty()) gone << qMakePair(b, r);
-            }
-            for (int k = 0; k < gone.size();) {
-                int j = k;
-                while (j + 1 < gone.size() && gone[j + 1].first == gone[j].first + 1 && gone[j + 1].second == gone[k].second) ++j;
-                parts << (j == k ? QString("block %1 is %2").arg(gone[k].first).arg(gone[k].second)
-                                 : QString("blocks %1 to %2 are %3").arg(gone[k].first).arg(gone[j].first).arg(gone[k].second));
-                k = j + 1;
-            }
-            d.why = parts.join("; ");
-        }
-        d.restorable = d.why.isEmpty();
-        out << d;
+        out[g].why = groups[g].why.isEmpty() ? goneText(gone) : groups[g].why;
+        out[g].restorable = out[g].why.isEmpty();
     }
     return out;
 }

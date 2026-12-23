@@ -27,6 +27,8 @@
 #include <functional>
 #include <memory>
 
+#include <QMap>
+
 #include "cpmstore.h"
 #include "torchfs.h"
 
@@ -107,6 +109,16 @@ private:
     QVector<int> entryBlocks(const QByteArray &e) const;
     int recordsIn(const QByteArray &e) const;
     int logicalExtent(const QByteArray &e) const;
+    using DeletedExtents = QMap<QByteArray, QVector<QPair<int, int>>>;      // name -> (logical extent, entry)
+    struct DeletedGroup {                          // a deleted file
+        QByteArray n11;                            // its 11-byte name
+        QVector<int> entries;
+        QString why;                               // its entries can't be told to be one file's: why
+    };
+    DeletedExtents deletedExtents() const;
+    void addDeletedGroups(const QByteArray &n11, const QVector<QPair<int, int>> &extents,
+                          QVector<DeletedGroup> *out) const;
+    dw::fs::Deleted describeDeleted(const DeletedGroup &g, QVector<int> *blocks) const;
     QVector<bool> allocation() const;               // in use: the directory's blocks, files' blocks, and misfit ones
     // Blocks with a sector on a track of another sector size (a Sharp MZ disc read outback has its 256-byte IPL track
     // where the last logical track would be): never free, never written, system in the map. Found by parse().
