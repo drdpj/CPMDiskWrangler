@@ -240,6 +240,13 @@ bool Volume::stampSlot(int entry, QByteArray *sfcb, int *slotOffset) const {
     return true;
 }
 
+// An 11-byte name with its attribute bits (bit 7 of each byte) cleared.
+static QByteArray plainName(const QByteArray &e) {
+    QByteArray n = e.mid(1, 11);
+    for (char &c : n) c = char(c & 0x7F);
+    return n;
+}
+
 bool Volume::parse(QString *err) {
     m_files.clear();
     m_dir.clear();
@@ -250,83 +257,81 @@ bool Volume::parse(QString *err) {
     if (!readBytes(0, m_fmt.maxdir * 32, &raw, err)) return false;
     for (int i = 0; i < m_fmt.maxdir; ++i) m_dir.append(raw.mid(i * 32, 32));
     for (int i = 3; i < m_dir.size(); i += 4) if (quint8(m_dir[i][0]) == 0x21) m_stamps = true;
+    parseLabel();
+    QMap<QByteArray, QVector<QPair<int, int>>> extents;  // user byte and name -> (logical extent, entry)
     for (int i = 0; i < m_dir.size(); ++i) {
         const QByteArray &e = m_dir[i];
-        if (quint8(e[0]) == 0x20 && !m_label.present) {
-            m_label.present = true;
-            m_label.index = i;
-            QByteArray n = e.mid(1, 11);
-            for (char &c : n) c = char(c & 0x7F);
-            m_label.name = nameFrom11(n);
-            m_label.mode = quint8(e[12]);
-            m_label.created = decodeStamp(e, 24);
-            m_label.updated = decodeStamp(e, 28);
-        }
+        if (!isFileEntry(quint8(e[0])) || inertEntry(e)) continue;
+        extents[e.left(1) + plainName(e)].append(qMakePair(logicalExtent(e), i));
     }
-    QMap<QByteArray, File> byKey;
-    QMap<QByteArray, QVector<QPair<int, int>>> ext;      // key -> (logical extent, entry)
-    for (int i = 0; i < m_dir.size(); ++i) {
-        const QByteArray &e = m_dir[i];
-        quint8 st = quint8(e[0]);
-        if (!isFileEntry(st) || inertEntry(e)) continue;
-        QByteArray n = e.mid(1, 11);
-        for (char &c : n) c = char(c & 0x7F);
-        QByteArray k = QByteArray(1, char(st)) + n;
-        if (!byKey.contains(k)) {
-            File f;
-            f.user = st;
-            f.name11 = n;
-            f.name = nameFrom11(n);
-            byKey[k] = f;
-        }
-        ext[k].append(qMakePair(logicalExtent(e), i));
-    }
-    for (auto it = byKey.begin(); it != byKey.end(); ++it) {
-        File &f = it.value();
-        auto &l = ext[it.key()];
-        std::sort(l.begin(), l.end());
-        int prev = -1;
-        for (const auto &p : l) {
-            f.entries.append(p.second);
-            if (p.first == prev) f.problem = QString("two directory entries for extent %1").arg(p.first);
-            prev = p.first;
-        }
-        const QByteArray &first = m_dir[l.first().second];
-        f.attrs = quint16(((quint8(first[9]) & 0x80) ? AttrRO : 0) | ((quint8(first[10]) & 0x80) ? AttrSYS : 0) |
-                          ((quint8(first[11]) & 0x80) ? AttrARC : 0));
-        for (int k = 0; k < 4; ++k) if (quint8(first[1 + k]) & 0x80) f.attrs |= quint16(AttrF1 << k);
-        qint64 recs = 0;
-        for (const auto &p : l) {
-            const QByteArray &e = m_dir[p.second];
-            qint64 end = qint64(p.first & ~m_fmt.exm) * 128 + recordsIn(e);
-            recs = qMax(recs, end);
-            const auto blocks = entryBlocks(e);
-            for (int b : blocks) if (b) f.blocks++;
-        }
-        f.records = recs;
-        f.size = recs * 128;
-        const QByteArray &last = m_dir[l.last().second];
-        int bc = quint8(last[13]);
-        // The last record's byte count (CP/M 3; cpmtools writes it for every format; CP/M 2.2 leaves it 0)
-        if (bc > 0 && bc < 128 && recs > 0) { f.size -= 128 - bc; f.exactSize = true; }
-        // a gap between extents (that isn't a whole-extent hole) usually means a lost directory entry
-        int expectEntries = int((recs + (m_fmt.exm + 1) * 128 - 1) / ((m_fmt.exm + 1) * 128));
-        if (f.problem.isEmpty() && recs > 0 && l.size() < expectEntries)
-            f.problem = QString("%1 of %2 directory entries present").arg(l.size()).arg(expectEntries);
-        QByteArray sf;
-        int so;
-        if (stampSlot(l.first().second, &sf, &so)) {
-            QDateTime a = decodeStamp(sf, so), u = decodeStamp(sf, so + 4);
-            if (m_label.present && (m_label.mode & 0x40)) f.accessed = a; else f.created = a;
-            f.updated = u;
-        }
-        m_files.append(f);
+    for (auto it = extents.begin(); it != extents.end(); ++it) {
+        std::sort(it->begin(), it->end());
+        m_files.append(fileOf(it.key(), *it));
     }
     std::sort(m_files.begin(), m_files.end(), [](const File &a, const File &b) {
         if (a.user != b.user) return a.user < b.user;
         return a.name < b.name;
     });
     return true;
+}
+
+// The first label entry.
+void Volume::parseLabel() {
+    for (int i = 0; i < m_dir.size(); ++i) {
+        const QByteArray &e = m_dir[i];
+        if (quint8(e[0]) != 0x20) continue;
+        m_label.present = true;
+        m_label.index = i;
+        m_label.name = nameFrom11(plainName(e));
+        m_label.mode = quint8(e[12]);
+        m_label.created = decodeStamp(e, 24);
+        m_label.updated = decodeStamp(e, 28);
+        return;
+    }
+}
+
+static quint16 attrsOf(const QByteArray &e) {
+    quint16 a = quint16(((quint8(e[9]) & 0x80) ? AttrRO : 0) | ((quint8(e[10]) & 0x80) ? AttrSYS : 0) |
+                        ((quint8(e[11]) & 0x80) ? AttrARC : 0));
+    for (int k = 0; k < 4; ++k) if (quint8(e[1 + k]) & 0x80) a |= quint16(AttrF1 << k);
+    return a;
+}
+
+// The file made of these extents (logical extent, entry), in order. key: its user byte and name.
+File Volume::fileOf(const QByteArray &key, const QVector<QPair<int, int>> &extents) const {
+    File f;
+    f.user = quint8(key[0]);
+    f.name11 = key.mid(1);
+    f.name = nameFrom11(f.name11);
+    f.attrs = attrsOf(m_dir[extents.first().second]);
+    int prev = -1;
+    qint64 recs = 0;
+    for (const auto &p : extents) {
+        f.entries.append(p.second);
+        if (p.first == prev) f.problem = QString("two directory entries for extent %1").arg(p.first);
+        prev = p.first;
+        const QByteArray &e = m_dir[p.second];
+        recs = qMax(recs, qint64(p.first & ~m_fmt.exm) * 128 + recordsIn(e));
+        const auto blocks = entryBlocks(e);
+        for (int b : blocks) if (b) f.blocks++;
+    }
+    f.records = recs;
+    f.size = recs * 128;
+    // The last record's byte count (CP/M 3; cpmtools writes it for every format; CP/M 2.2 leaves it 0)
+    const int bc = quint8(m_dir[extents.last().second][13]);
+    if (bc > 0 && bc < 128 && recs > 0) { f.size -= 128 - bc; f.exactSize = true; }
+    // a gap between extents (that isn't a whole-extent hole) usually means a lost directory entry
+    const int perEntry = (m_fmt.exm + 1) * 128, expected = int((recs + perEntry - 1) / perEntry);
+    if (f.problem.isEmpty() && recs > 0 && extents.size() < expected)
+        f.problem = QString("%1 of %2 directory entries present").arg(extents.size()).arg(expected);
+    QByteArray sf;
+    int so;
+    if (stampSlot(extents.first().second, &sf, &so)) {
+        const bool access = m_label.present && (m_label.mode & 0x40);
+        (access ? f.accessed : f.created) = decodeStamp(sf, so);
+        f.updated = decodeStamp(sf, so + 4);
+    }
+    return f;
 }
 
 int Store::indexOf(int user, const QString &name) const {
@@ -525,80 +530,97 @@ bool Volume::writeStamps(int entry, const QDateTime &first, const QDateTime &upd
 
 bool Volume::addFile(int user, const QString &nameIn, const QByteArray &data, quint16 attrs, const QDateTime &when,
                      bool replace, QString *err) {
-    QString name = m_extraNameChars.contains('a') ? nameIn : nameIn.toUpper(), why;   // a-z in the extras: lower-case names are kept
-    if (!validName(name, &why, m_extraNameChars)) { *err = name + ": " + why; return false; }
-    int maxUser = m_fmt.os == Os::V3 ? 15 : 31;
-    if (user < 0 || user > maxUser) { *err = QString("user number %1 is out of range (0-%2)").arg(user).arg(maxUser); return false; }
-    auto fail = [err](const QString &e) { *err = e; return false; };
-    int ix = indexOf(user, name);
-    if (ix >= 0) {
-        if (!replace) return fail(QString("%1 already exists in user %2").arg(name, QString::number(user)));
-        if (m_files[ix].attrs & AttrRO) return fail(QString("%1 is read-only").arg(name));
-        QString e;
-        if (!deleteFile(user, name, &e)) return fail(e);
-    }
-    const int bls = m_fmt.blocksize;
-    qint64 records = (qint64(data.size()) + 127) / 128;
-    int nblocks = int((qint64(data.size()) + bls - 1) / bls);
-    qint64 recsPerEntry = qint64(m_fmt.exm + 1) * 128;
-    int nentries = qMax(1, int((records + recsPerEntry - 1) / recsPerEntry));
-    if (records > 65535LL * 128) return fail(name + ": too large for CP/M");
-    QVector<bool> used = allocation();
-    QVector<int> freeB;
-    for (int b = 0; b < used.size() && freeB.size() < nblocks; ++b) if (!used[b]) freeB.append(b);
-    if (freeB.size() < nblocks)
-        return fail(QString("%1: the disc is full (%2K needed, %3K free)")
-                        .arg(name, QString::number(qint64(nblocks) * bls / 1024), QString::number(freeBytes() / 1024)));
-    QVector<int> freeSlotList;
-    for (int i = 0; i < m_dir.size() && freeSlotList.size() < nentries; ++i) if (freeSlot(i)) freeSlotList.append(i);
-    if (freeSlotList.size() < nentries) return fail(QString("%1: the directory is full").arg(name));
+    // a-z in the extras: lower-case names are kept
+    const QString name = m_extraNameChars.contains('a') ? nameIn : nameIn.toUpper();
+    if (!makeWay(user, name, replace, err)) return false;
+    NewFile f;
+    f.user = user;
+    f.n11 = name11(name);
+    f.attrs = attrs;
+    f.size = data.size();
+    f.records = (f.size + 127) / 128;
+    if (!findRoom(name, &f, err)) return false;
 
-    QByteArray padded = data;
-    padded.append(QByteArray(int(records * 128 - data.size()), char(0x1A)));
-    for (int j = 0; j < nblocks; ++j) {
+    const int bls = m_fmt.blocksize;
+    const QByteArray padded = data + QByteArray(int(f.records * 128 - data.size()), char(0x1A));
+    for (int j = 0; j < f.blocks.size(); ++j) {
         QByteArray chunk = padded.mid(j * bls, bls);
         chunk.append(QByteArray(bls - chunk.size(), char(0xE5)));
-        QString e;
-        if (!writeBytes(qint64(freeB[j]) * bls, chunk, &e)) return fail(e);
+        if (!writeBytes(qint64(f.blocks[j]) * bls, chunk, err)) return false;
     }
-    QByteArray n11 = name11(name);
-    for (int k = 0; k < nentries; ++k) {
-        QByteArray e(32, '\0');
-        e[0] = char(user);
-        for (int c = 0; c < 11; ++c) e[1 + c] = n11[c];
-        for (int b = 0; b < 4; ++b) if (attrs & (AttrF1 << b)) e[1 + b] = char(e[1 + b] | 0x80);
-        if (attrs & AttrRO) e[9] = char(e[9] | 0x80);
-        if (attrs & AttrSYS) e[10] = char(e[10] | 0x80);
-        if (attrs & AttrARC) e[11] = char(e[11] | 0x80);
-        qint64 recsHere = qMin(recsPerEntry, records - k * recsPerEntry);
-        int lext;
-        int rc;
-        if (recsHere <= 0) { lext = k * (m_fmt.exm + 1); rc = 0; }
-        else {
-            int within = int((recsHere - 1) / 128);
-            lext = k * (m_fmt.exm + 1) + within;
-            rc = int(recsHere - qint64(within) * 128);
-        }
-        e[12] = char(lext & 0x1F);
-        e[14] = char(lext >> 5);
-        e[15] = char(rc);
-        if (k == nentries - 1) e[13] = char(data.size() % 128);    // exact size, as CP/M 3 and cpmtools record it
-        int perEntry = m_fmt.ptrsPerEntry;
-        for (int p = 0; p < perEntry; ++p) {
-            int bi = k * perEntry + p;
-            if (bi >= nblocks) break;
-            int b = freeB[bi];
-            if (m_fmt.ptr16) { e[16 + 2 * p] = char(b & 0xFF); e[17 + 2 * p] = char(b >> 8); }
-            else e[16 + p] = char(b);
-        }
-        QString er;
-        if (!writeEntry(freeSlotList[k], e, &er)) return fail(er);
-    }
-    QDateTime t = when.isValid() ? when : dw::now();
-    QString er;
-    if (!writeStamps(freeSlotList[0], t, t, &er)) return fail(er);
+    for (int k = 0; k < f.entries.size(); ++k)
+        if (!writeEntry(f.entries[k], newEntry(f, k), err)) return false;
+    const QDateTime t = when.isValid() ? when : dw::now();
+    if (!writeStamps(f.entries[0], t, t, err)) return false;
     reload();
     return true;
+}
+
+// Before a file is added: its name and user are good, and a file of that name, if it may be replaced, is deleted.
+bool Volume::makeWay(int user, const QString &name, bool replace, QString *err) {
+    QString why;
+    if (!validName(name, &why, m_extraNameChars)) { *err = name + ": " + why; return false; }
+    const int maxUser = m_fmt.os == Os::V3 ? 15 : 31;
+    if (user < 0 || user > maxUser) {
+        *err = QString("user number %1 is out of range (0-%2)").arg(user).arg(maxUser);
+        return false;
+    }
+    const int ix = indexOf(user, name);
+    if (ix < 0) return true;
+    if (!replace) { *err = QString("%1 already exists in user %2").arg(name, QString::number(user)); return false; }
+    if (m_files[ix].attrs & AttrRO) { *err = QString("%1 is read-only").arg(name); return false; }
+    return deleteFile(user, name, err);
+}
+
+// The free blocks and directory entries the file will take, the lowest first.
+bool Volume::findRoom(const QString &name, NewFile *f, QString *err) const {
+    const int bls = m_fmt.blocksize;
+    const int nblocks = int((f->size + bls - 1) / bls);
+    const qint64 recsPerEntry = qint64(m_fmt.exm + 1) * 128;
+    const int nentries = qMax(1, int((f->records + recsPerEntry - 1) / recsPerEntry));
+    if (f->records > 65535LL * 128) { *err = name + ": too large for CP/M"; return false; }
+    const QVector<bool> used = allocation();
+    for (int b = 0; b < used.size() && f->blocks.size() < nblocks; ++b) if (!used[b]) f->blocks.append(b);
+    if (f->blocks.size() < nblocks) {
+        *err = QString("%1: the disc is full (%2K needed, %3K free)")
+                   .arg(name, QString::number(qint64(nblocks) * bls / 1024), QString::number(freeBytes() / 1024));
+        return false;
+    }
+    for (int i = 0; i < m_dir.size() && f->entries.size() < nentries; ++i) if (freeSlot(i)) f->entries.append(i);
+    if (f->entries.size() == nentries) return true;
+    *err = QString("%1: the directory is full").arg(name);
+    return false;
+}
+
+// The k'th directory entry of a new file.
+QByteArray Volume::newEntry(const NewFile &f, int k) const {
+    QByteArray e(32, '\0');
+    e[0] = char(f.user);
+    for (int c = 0; c < 11; ++c) e[1 + c] = f.n11[c];
+    for (int b = 0; b < 4; ++b) if (f.attrs & (AttrF1 << b)) e[1 + b] = char(e[1 + b] | 0x80);
+    if (f.attrs & AttrRO) e[9] = char(e[9] | 0x80);
+    if (f.attrs & AttrSYS) e[10] = char(e[10] | 0x80);
+    if (f.attrs & AttrARC) e[11] = char(e[11] | 0x80);
+
+    // the entry's last extent, and the records in that
+    const qint64 perEntry = qint64(m_fmt.exm + 1) * 128, recs = qMin(perEntry, f.records - k * perEntry);
+    const int within = recs > 0 ? int((recs - 1) / 128) : 0;
+    const int lext = k * (m_fmt.exm + 1) + within;
+    e[12] = char(lext & 0x1F);
+    if (k == f.entries.size() - 1) e[13] = char(f.size % 128);     // exact size, as CP/M 3 and cpmtools record it
+    e[14] = char(lext >> 5);
+    e[15] = char(recs > 0 ? int(recs - qint64(within) * 128) : 0);
+
+    for (int p = 0; p < m_fmt.ptrsPerEntry; ++p) {
+        const int b = f.blocks.value(k * m_fmt.ptrsPerEntry + p, 0);
+        if (m_fmt.ptr16) {
+            e[16 + 2 * p] = char(b & 0xFF);
+            e[17 + 2 * p] = char(b >> 8);
+        } else {
+            e[16 + p] = char(b);
+        }
+    }
+    return e;
 }
 
 bool Volume::deleteFile(int user, const QString &name, QString *err) {

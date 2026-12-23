@@ -105,6 +105,18 @@ public:
 
 private:
     bool parse(QString *err);
+    void parseLabel();
+    File fileOf(const QByteArray &key, const QVector<QPair<int, int>> &extents) const;
+    struct NewFile {                               // a file being added: what addFile's steps share
+        int user = 0;
+        QByteArray n11;
+        quint16 attrs = 0;
+        qint64 size = 0, records = 0;
+        QVector<int> blocks, entries;              // the free ones it takes
+    };
+    bool makeWay(int user, const QString &name, bool replace, QString *err);
+    bool findRoom(const QString &name, NewFile *f, QString *err) const;
+    QByteArray newEntry(const NewFile &f, int k) const;
     bool writeEntry(int index, const QByteArray &e, QString *err);
     QVector<int> entryBlocks(const QByteArray &e) const;
     int recordsIn(const QByteArray &e) const;

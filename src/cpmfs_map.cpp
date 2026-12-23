@@ -40,61 +40,92 @@ static void markReserved(dw::fs::UsageSink *sink, const Format &f, const dw::dev
     }
 }
 
+namespace {
+// Marks blocks on the disc map, sector by sector: block b covers the data area's sectors first(b) to last(b) (a sector
+// may hold more than one block).
+class BlockMarker {
+public:
+    BlockMarker(dw::fs::UsageSink *sink, const Format &f, const dw::device::Container *img)
+        : m_sink(sink), m_f(f), m_img(img) {}
+    void oddTracks(const QVector<bool> &misfit);
+    void setUsed(const QVector<bool> &used);
+    void mark(int b, dw::fs::Use u, int owner);
+    void markFree(int b, int deleted);
+
+private:
+    int first(int b) const { return int(qint64(b) * m_f.blocksize / m_f.seclen); }
+    int last(int b) const { return int((qint64(b + 1) * m_f.blocksize - 1) / m_f.seclen); }
+    static quint64 trackKey(int c, int h) { return quint64(quint32(c)) << 8 | quint64(h & 0xFF); }
+    bool locate(int s, int *c, int *h, int *i) const {           // false for a sector that isn't the filesystem's
+        return m_f.locate(m_f.dataStart + s, c, h, i) && !m_odd.contains(trackKey(*c, *h));
+    }
+
+    dw::fs::UsageSink *m_sink;
+    const Format &m_f;
+    const dw::device::Container *m_img;
+    QSet<quint64> m_odd;
+    QVector<bool> m_free;                                        // by data sector
+};
+}
+
+// A track the data area falls on whose sectors are of another size is not the filesystem's (CP/M couldn't read
+// or write it): the whole track is system, never free (a Sharp MZ-80B / MZ-2000 disc read outback puts its last
+// logical track on cylinder 0 side 1, the 256-byte IPL boot track), and none of its sectors is a block's.
+void BlockMarker::oddTracks(const QVector<bool> &misfit) {
+    for (int b = 0; b <= m_f.dsm && b < misfit.size(); ++b) {
+        if (!misfit[b]) continue;
+        for (int s = first(b); s <= last(b); ++s) {
+            int c, h, i;
+            if (!locate(s, &c, &h, &i)) continue;
+            const dw::device::Sector *ps = m_img->sector(c, h, i);
+            if (!ps || ps->size == m_f.seclen) continue;
+            m_odd.insert(trackKey(c, h));
+            for (int k = 0; k < m_img->sectorCount(c, h); ++k) m_sink->markSector(c, h, k, dw::fs::Use::System);
+        }
+    }
+}
+
+// Which blocks are in use: a sector is free only if every block in it is.
+void BlockMarker::setUsed(const QVector<bool> &used) {
+    m_free = QVector<bool>(last(m_f.dsm) + 1, true);
+    for (int b = 0; b <= m_f.dsm; ++b)
+        if (used[b]) for (int s = first(b); s <= last(b); ++s) m_free[s] = false;
+}
+
+void BlockMarker::mark(int b, dw::fs::Use u, int owner) {
+    for (int s = first(b); s <= last(b); ++s) {
+        int c, h, i;
+        if (locate(s, &c, &h, &i)) m_sink->markSector(c, h, i, u, owner, b);
+    }
+}
+
+void BlockMarker::markFree(int b, int deleted) {
+    for (int s = first(b); s <= last(b); ++s) {
+        int c, h, i;
+        if (m_free[s] && locate(s, &c, &h, &i)) m_sink->markFreeSector(c, h, i, {}, deleted, b);
+    }
+}
+
 void Volume::usage(dw::fs::UsageSink *sink) const {
     using dw::fs::Use;
     if (!m_img) return;
     const Format &f = m_fmt;
-    const int sl = f.seclen, bs = f.blocksize;
     sink->setUnitName("block");
     markReserved(sink, f, m_img);
-    // A track the data area falls on whose sectors are of another size is not the filesystem's (CP/M couldn't read
-    // or write it): the whole track is system, never free (a Sharp MZ-80B / MZ-2000 disc read outback puts its last
-    // logical track on cylinder 0 side 1, the 256-byte IPL boot track), and none of its sectors is a block's.
-    QSet<quint64> odd;
-    auto trackKey = [](int c, int h) { return quint64(quint32(c)) << 8 | quint64(h & 0xFF); };
-    for (int b = 0; b <= f.dsm && b < m_misfit.size(); ++b) {
-        if (!m_misfit[b]) continue;
-        for (int s = int(qint64(b) * bs / sl); s <= int((qint64(b + 1) * bs - 1) / sl); ++s) {
-            int c, h, i;
-            if (!f.locate(f.dataStart + s, &c, &h, &i)) continue;
-            const dw::device::Sector *ps = m_img->sector(c, h, i);
-            if (!ps || ps->size == sl || odd.contains(trackKey(c, h))) continue;
-            odd.insert(trackKey(c, h));
-            for (int k = 0; k < m_img->sectorCount(c, h); ++k) sink->markSector(c, h, k, Use::System);
-        }
-    }
-    auto ours = [&](int c, int h, int) { return !odd.contains(trackKey(c, h)); };
-    // block b covers the data area's sectors first(b) to last(b) (a sector may hold more than one block)
-    auto firstSec = [&](int b) { return int(qint64(b) * bs / sl); };
-    auto lastSec = [&](int b) { return int((qint64(b + 1) * bs - 1) / sl); };
-    auto markBlock = [&](int b, Use u, int owner) {
-        for (int s = firstSec(b); s <= lastSec(b); ++s) {
-            int c, h, i;
-            if (f.locate(f.dataStart + s, &c, &h, &i) && ours(c, h, i)) sink->markSector(c, h, i, u, owner, b);
-        }
-    };
     const QVector<bool> used = allocation();
-    // a sector is free only if every block in it is
-    const int dataSecs = lastSec(f.dsm) + 1;
-    QVector<bool> secFree(dataSecs, true);
-    for (int b = 0; b <= f.dsm; ++b)
-        if (used[b]) for (int s = firstSec(b); s <= lastSec(b); ++s) secFree[s] = false;
-    auto markFreeBlock = [&](int b, int deleted) {
-        for (int s = firstSec(b); s <= lastSec(b); ++s) {
-            int c, h, i;
-            if (secFree[s] && f.locate(f.dataStart + s, &c, &h, &i) && ours(c, h, i)) sink->markFreeSector(c, h, i, {}, deleted, b);
-        }
-    };
-    for (int b = 0; b < f.dirBlocks && b <= f.dsm; ++b) markBlock(b, Use::Directory, -1);
+    BlockMarker blocks(sink, f, m_img);
+    blocks.oddTracks(m_misfit);
+    blocks.setUsed(used);
+    for (int b = 0; b < f.dirBlocks && b <= f.dsm; ++b) blocks.mark(b, Use::Directory, -1);
     for (const File &file : m_files) {
         const int owner = sink->owner(dw::fs::Path({userLevel(file.user), file.name}));
         for (int ei : file.entries) {
-            const auto blocks = entryBlocks(m_dir[ei]);
-            for (int b : blocks)
-                if (b >= f.dirBlocks && b <= f.dsm) markBlock(b, Use::File, owner);
+            const auto of = entryBlocks(m_dir[ei]);
+            for (int b : of)
+                if (b >= f.dirBlocks && b <= f.dsm) blocks.mark(b, Use::File, owner);
         }
     }
-    for (int b = 0; b <= f.dsm; ++b) if (!used[b]) markFreeBlock(b, -1);
+    for (int b = 0; b <= f.dsm; ++b) if (!used[b]) blocks.markFree(b, -1);
 
     const DeletedExtents deleted = deletedExtents();
     for (auto it = deleted.begin(); it != deleted.end(); ++it) {
@@ -102,13 +133,13 @@ void Volume::usage(dw::fs::UsageSink *sink) const {
         int owner = -1;
         for (const auto &x : it.value()) {
             const QByteArray &e = m_dir[x.second];
-            const int need = (recordsIn(e) * 128 + bs - 1) / bs;
+            const int need = (recordsIn(e) * 128 + f.blocksize - 1) / f.blocksize;
             const QVector<int> bl = entryBlocks(e);
             for (int k = 0; k < need && k < bl.size(); ++k) {
                 const int b = bl[k];
                 if (b < f.dirBlocks || b > f.dsm || used[b]) continue;
                 if (owner < 0) owner = sink->owner(dw::fs::Path({"?", name}), name + " (deleted)", true);
-                markFreeBlock(b, owner);
+                blocks.markFree(b, owner);
             }
         }
     }
