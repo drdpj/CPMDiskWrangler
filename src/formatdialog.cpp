@@ -149,13 +149,44 @@ QString detectionText(const Detect::Result &r) {
     return t;
 }
 
-FormatDialog::FormatDialog(dw::device::Container *img, const Detect::Result &det, int currentIndex, bool writable, QWidget *parent)
+FormatDialog::FormatDialog(dw::device::Container *img, const Detect::Result &det, int currentIndex, bool writable,
+                           QWidget *parent)
     : QDialog(parent), m_img(img) {
     setWindowTitle("Disc format");
     resize(1120, 680);
     auto *phys = new QLabel("<b>Physical:</b> " + det.physical.toHtmlEscaped() + "<br><b>Detection:</b> " +
                             QString("confidence %1. ").arg(det.confidence) + detectionText(det).toHtmlEscaped());
     phys->setWordWrap(true);
+    makeReadings();
+    QGroupBox *form = makeForm();
+
+    auto *right = new QSplitter(Qt::Vertical);
+    right->addWidget(m_list);
+    right->addWidget(m_details);
+    auto *mid = new QSplitter;
+    mid->addWidget(right);
+    mid->addWidget(form);
+    mid->setStretchFactor(0, 3);
+    mid->setSizes({700, 300});
+    m_list->setColumnWidth(1, fontMetrics().horizontalAdvance("ibm-3740 (chosen)  "));
+
+    m_allow = new QCheckBox("Allow changes to the disc with this format (I have checked the file list)");
+    m_allow->setChecked(writable);
+    QDialogButtonBox *bb = makeButtons();
+    auto *lay = new QVBoxLayout(this);
+    lay->addWidget(phys);
+    lay->addWidget(mid, 1);
+    lay->addWidget(m_allow);
+    lay->addWidget(bb);
+    connect(m_list, &QTreeWidget::currentItemChanged, this, &FormatDialog::selectionChanged);
+
+    for (const Detect::Candidate &c : det.ranked) addCandidate(c, false);
+    if (!m_cands.isEmpty()) m_list->setCurrentItem(m_list->topLevelItem(qBound(0, currentIndex, m_cands.size() - 1)));
+    else m_details->setPlainText("No reading of this disc gives a CP/M directory. Try a format by hand on the right.");
+}
+
+// The readings found, and what the chosen one is and lists.
+void FormatDialog::makeReadings() {
     m_list = new QTreeWidget;
     m_list->setHeaderLabels({"Score", "Format", "Files", "Layout"});
     m_list->setRootIsDecorated(false);
@@ -165,64 +196,35 @@ FormatDialog::FormatDialog(dw::device::Container *img, const Detect::Result &det
     m_details = new QPlainTextEdit;
     m_details->setReadOnly(true);
     m_details->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
+}
 
-    // ----- the hand-made format
+// The hand-made format: its fields and "Try these settings".
+QGroupBox *FormatDialog::makeForm() {
     auto *form = new QGroupBox("Try a format by hand");
-    m_seclen = new QComboBox; m_seclen->addItems({"128", "256", "512", "1024"});
-    m_sectrk = new QSpinBox; m_sectrk->setRange(1, 65535);   // a raw hard-disc image can have 256 or more
-    m_tracks = new QSpinBox; m_tracks->setRange(1, 4096);
-    m_heads = new QSpinBox; m_heads->setRange(1, 2);
-    m_sides = new QComboBox; m_sides->addItems({"alt", "outback", "outout", "alt, side 1 first"});
-    m_boot = new QSpinBox; m_boot->setRange(0, 64);
-    m_skew = new QSpinBox; m_skew->setRange(0, 64);
-    m_skewtab = new QLineEdit; m_skewtab->setPlaceholderText("or a table: 0,2,4,...");
-    m_bls = new QComboBox; m_bls->addItems({"1024", "2048", "4096", "8192", "16384"});
-    m_maxdir = new QSpinBox; m_maxdir->setRange(16, 8192);
-    m_dirblks = new QSpinBox; m_dirblks->setRange(0, 64); m_dirblks->setSpecialValueText("auto");
-    m_dsm = new QSpinBox; m_dsm->setRange(0, 65535); m_dsm->setSpecialValueText("from the tracks");
-    m_dsm->setToolTip("The last block number (DSM in the disc parameter block). Normally worked out from the tracks.\n"
-                      "Set it for a system that used fewer blocks than its tracks hold (Research Machines' MP/M II hard disc: "
-                      "DSM 2013 where the tracks hold 2016 blocks): new files then stay inside the system's blocks.\n"
-                      "It also sets the pointer width: one-byte block numbers up to DSM 255, two-byte above.");
-    m_os = new QComboBox; m_os->addItems({"2.2", "3", "p2dos", "zsys"});
-    m_ptr16 = new QCheckBox("Two-byte block pointers");
-    m_ptr16->setToolTip("A directory entry holds block numbers: normally sixteen one-byte numbers, or eight two-byte numbers "
-                        "on a disc of more than 256 blocks.\n"
-                        "Tick this for a smaller disc that uses two-byte numbers anyway (the Tatung Einstein does).\n"
-                        "A sign: read as one-byte numbers, the pointers come out as 1, 0, 2, 0, 3, 0 ... with a zero after "
-                        "each block number.\n"
-                        "It only changes how the directory is read; the disc's real size still limits the blocks.");
-    m_complement = new QCheckBox("Data stored inverted");
-    m_complement->setToolTip("Every byte on the disc is inverted: empty space reads 1A where a CP/M disc has E5. Some Sharp "
-                             "discs (the sds400 format, for one) are written like this (libdsk's \"complement\"); most CP/M discs, "
-                             "Sharp's others included, are not.\nA sign: a disc that is mostly 1A bytes, with no E5.");
-    // track 0 of its own shape: a single-density boot track on a double-density disc (Osborne, Research Machines)
-    m_t0sectrk = new QSpinBox; m_t0sectrk->setRange(0, 255); m_t0sectrk->setSpecialValueText("like the others");
-    m_t0seclen = new QComboBox; m_t0seclen->addItems({"128", "256", "512", "1024"});
-    m_t0fm = new QComboBox; m_t0fm->addItems({"FM (single density)", "MFM"});
-    const QString t0tip = "Some discs have a track 0 of their own: a single-density boot track (FM) with fewer or smaller sectors on "
-                          "an otherwise double-density disc (Osborne, Research Machines, Vector Graphic).\n"
-                          "It must be inside the boot tracks; CP/M never reads it for files.\n"
-                          "In a raw image such a track 0 is either kept at its own size (the file is shorter than every track "
-                          "full; the rest of the disc then starts earlier) or padded to a full track: set it here so a file "
-                          "of the shorter size is read correctly.\n"
-                          "A raw image can't say whether track 0 was FM or MFM; saving as ImageDisk records what you choose.";
-    m_t0sectrk->setToolTip(t0tip); m_t0seclen->setToolTip(t0tip); m_t0fm->setToolTip(t0tip);
-    connect(m_t0sectrk, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int n) {
-        m_t0seclen->setEnabled(n > 0);
-        m_t0fm->setEnabled(n > 0);
-    });
-    m_formErr = new QLabel; m_formErr->setWordWrap(true);
+    makeGeometryFields();
+    makeFilesystemFields();
+    makeTrack0Fields();
+    m_formErr = new QLabel;
+    m_formErr->setWordWrap(true);
     auto *fl = new QFormLayout;
     fl->addRow("Sector size", m_seclen);
     fl->addRow("Sectors per track", m_sectrk);
     fl->addRow("Tracks (all sides)", m_tracks);
-    auto *hs = new QHBoxLayout; hs->addWidget(m_heads); hs->addWidget(new QLabel("order")); hs->addWidget(m_sides);
+    auto *hs = new QHBoxLayout;
+    hs->addWidget(m_heads);
+    hs->addWidget(new QLabel("order"));
+    hs->addWidget(m_sides);
     fl->addRow("Sides", hs);
     fl->addRow("Boot tracks", m_boot);
-    auto *t0 = new QHBoxLayout; t0->addWidget(m_t0sectrk); t0->addWidget(new QLabel("x")); t0->addWidget(m_t0seclen); t0->addWidget(m_t0fm);
+    auto *t0 = new QHBoxLayout;
+    t0->addWidget(m_t0sectrk);
+    t0->addWidget(new QLabel("x"));
+    t0->addWidget(m_t0seclen);
+    t0->addWidget(m_t0fm);
     fl->addRow("Track 0 sectors", t0);
-    auto *sk = new QHBoxLayout; sk->addWidget(m_skew); sk->addWidget(m_skewtab, 1);
+    auto *sk = new QHBoxLayout;
+    sk->addWidget(m_skew);
+    sk->addWidget(m_skewtab, 1);
     fl->addRow("Skew", sk);
     fl->addRow("Block size", m_bls);
     fl->addRow("Directory entries", m_maxdir);
@@ -237,39 +239,95 @@ FormatDialog::FormatDialog(dw::device::Container *img, const Detect::Result &det
     fv->addWidget(tryBtn);
     fv->addWidget(m_formErr);
     fv->addStretch();
+    connect(tryBtn, &QPushButton::clicked, this, &FormatDialog::tryCustom);
+    return form;
+}
 
-    auto *right = new QSplitter(Qt::Vertical);
-    right->addWidget(m_list);
-    right->addWidget(m_details);
-    auto *mid = new QSplitter;
-    mid->addWidget(right);
-    mid->addWidget(form);
-    mid->setStretchFactor(0, 3);
-    mid->setSizes({700, 300});
-    m_list->setColumnWidth(1, fontMetrics().horizontalAdvance("ibm-3740 (chosen)  "));
+void FormatDialog::makeGeometryFields() {
+    m_seclen = new QComboBox;
+    m_seclen->addItems({"128", "256", "512", "1024"});
+    m_sectrk = new QSpinBox;
+    m_sectrk->setRange(1, 65535);   // a raw hard-disc image can have 256 or more
+    m_tracks = new QSpinBox;
+    m_tracks->setRange(1, 4096);
+    m_heads = new QSpinBox;
+    m_heads->setRange(1, 2);
+    m_sides = new QComboBox;
+    m_sides->addItems({"alt", "outback", "outout", "alt, side 1 first"});
+    m_boot = new QSpinBox;
+    m_boot->setRange(0, 64);
+    m_skew = new QSpinBox;
+    m_skew->setRange(0, 64);
+    m_skewtab = new QLineEdit;
+    m_skewtab->setPlaceholderText("or a table: 0,2,4,...");
+}
 
-    m_allow = new QCheckBox("Allow changes to the disc with this format (I have checked the file list)");
-    m_allow->setChecked(writable);
+void FormatDialog::makeFilesystemFields() {
+    m_bls = new QComboBox;
+    m_bls->addItems({"1024", "2048", "4096", "8192", "16384"});
+    m_maxdir = new QSpinBox;
+    m_maxdir->setRange(16, 8192);
+    m_dirblks = new QSpinBox;
+    m_dirblks->setRange(0, 64);
+    m_dirblks->setSpecialValueText("auto");
+    m_dsm = new QSpinBox;
+    m_dsm->setRange(0, 65535);
+    m_dsm->setSpecialValueText("from the tracks");
+    m_dsm->setToolTip("The last block number (DSM in the disc parameter block). Normally worked out from the tracks.\n"
+                      "Set it for a system that used fewer blocks than its tracks hold (Research Machines' MP/M II hard disc: "
+                      "DSM 2013 where the tracks hold 2016 blocks): new files then stay inside the system's blocks.\n"
+                      "It also sets the pointer width: one-byte block numbers up to DSM 255, two-byte above.");
+    m_os = new QComboBox;
+    m_os->addItems({"2.2", "3", "p2dos", "zsys"});
+    m_ptr16 = new QCheckBox("Two-byte block pointers");
+    m_ptr16->setToolTip("A directory entry holds block numbers: normally sixteen one-byte numbers, or eight two-byte numbers "
+                        "on a disc of more than 256 blocks.\n"
+                        "Tick this for a smaller disc that uses two-byte numbers anyway (the Tatung Einstein does).\n"
+                        "A sign: read as one-byte numbers, the pointers come out as 1, 0, 2, 0, 3, 0 ... with a zero after "
+                        "each block number.\n"
+                        "It only changes how the directory is read; the disc's real size still limits the blocks.");
+    m_complement = new QCheckBox("Data stored inverted");
+    m_complement->setToolTip("Every byte on the disc is inverted: empty space reads 1A where a CP/M disc has E5. Some Sharp "
+                             "discs (the sds400 format, for one) are written like this (libdsk's \"complement\"); most CP/M discs, "
+                             "Sharp's others included, are not.\nA sign: a disc that is mostly 1A bytes, with no E5.");
+}
+
+// Track 0 of its own shape: a single-density boot track on a double-density disc (Osborne, Research Machines).
+void FormatDialog::makeTrack0Fields() {
+    m_t0sectrk = new QSpinBox;
+    m_t0sectrk->setRange(0, 255);
+    m_t0sectrk->setSpecialValueText("like the others");
+    m_t0seclen = new QComboBox;
+    m_t0seclen->addItems({"128", "256", "512", "1024"});
+    m_t0fm = new QComboBox;
+    m_t0fm->addItems({"FM (single density)", "MFM"});
+    const QString t0tip = "Some discs have a track 0 of their own: a single-density boot track (FM) with fewer or smaller sectors on "
+                          "an otherwise double-density disc (Osborne, Research Machines, Vector Graphic).\n"
+                          "It must be inside the boot tracks; CP/M never reads it for files.\n"
+                          "In a raw image such a track 0 is either kept at its own size (the file is shorter than every track "
+                          "full; the rest of the disc then starts earlier) or padded to a full track: set it here so a file "
+                          "of the shorter size is read correctly.\n"
+                          "A raw image can't say whether track 0 was FM or MFM; saving as ImageDisk records what you choose.";
+    m_t0sectrk->setToolTip(t0tip);
+    m_t0seclen->setToolTip(t0tip);
+    m_t0fm->setToolTip(t0tip);
+    connect(m_t0sectrk, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int n) {
+        m_t0seclen->setEnabled(n > 0);
+        m_t0fm->setEnabled(n > 0);
+    });
+}
+
+QDialogButtonBox *FormatDialog::makeButtons() {
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     bb->button(QDialogButtonBox::Ok)->setText("Use this format");
     auto *copyBtn = bb->addButton("Copy as diskdef", QDialogButtonBox::ActionRole);
     auto *helpBtn = bb->addButton("How scoring works", QDialogButtonBox::HelpRole);
     helpBtn->setToolTip("What the scores mean, and how a reading is chosen");
-    auto *lay = new QVBoxLayout(this);
-    lay->addWidget(phys);
-    lay->addWidget(mid, 1);
-    lay->addWidget(m_allow);
-    lay->addWidget(bb);
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(copyBtn, &QPushButton::clicked, this, &FormatDialog::copyDiskdef);
     connect(helpBtn, &QPushButton::clicked, this, [this] { showScoringHelp(this); });
-    connect(tryBtn, &QPushButton::clicked, this, &FormatDialog::tryCustom);
-    connect(m_list, &QTreeWidget::currentItemChanged, this, &FormatDialog::selectionChanged);
-
-    for (const Detect::Candidate &c : det.ranked) addCandidate(c, false);
-    if (!m_cands.isEmpty()) m_list->setCurrentItem(m_list->topLevelItem(qBound(0, currentIndex, m_cands.size() - 1)));
-    else m_details->setPlainText("No reading of this disc gives a CP/M directory. Try a format by hand on the right.");
+    return bb;
 }
 
 void FormatDialog::addCandidate(const Detect::Candidate &c, bool select) {

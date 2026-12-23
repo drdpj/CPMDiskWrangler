@@ -27,6 +27,8 @@ QString detectionText(const Detect::Result &r);
 
 class QCheckBox;
 class QComboBox;
+class QDialogButtonBox;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QPlainTextEdit;
@@ -49,6 +51,12 @@ private slots:
     void copyDiskdef();
 
 private:
+    void makeReadings();             // the parts of the dialog
+    QGroupBox *makeForm();
+    void makeGeometryFields();
+    void makeFilesystemFields();
+    void makeTrack0Fields();
+    QDialogButtonBox *makeButtons();
     void addCandidate(const Detect::Candidate &c, bool select);
     void fillForm(const Cpm::Format &f);
     bool formFormat(Cpm::Format *f, QString *err) const;
