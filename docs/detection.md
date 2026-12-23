@@ -1,7 +1,7 @@
 # How detection works - CP/M Disk Wrangler
 
-A CP/M disc doesn't record its own layout, so `src/detect.cpp` tries the possibilities and scores them (`src/detect_score.cpp`). This is how,
-and why. The "How scoring works" help in `src/formatdialog.cpp` must match these rules: when a score, bonus or
+A CP/M disc doesn't record its own layout, so `src/detect.cpp` tries the possibilities and `src/detect_score.cpp`
+scores them. This is how, and why. The "How scoring works" help in `src/formatdialog.cpp` must match these rules: when a score, bonus or
 tie-break changes here, change the help too (`guitest` checks it mentions the main sections). The format facts it
 relies on are in [disc-formats.md](disc-formats.md).
 
