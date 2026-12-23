@@ -342,68 +342,79 @@ static void markMap(QByteArray *map, const QVector<int> &sectors, bool inUse) {
 // Changes. One that fails says why and stops: what it has staged is put back by the caller's dw::fs::Disc::transact,
 // which then has every volume reload (step 6b: this class keeps no snapshot of its own).
 
-bool Fs::addFile(int user, const QString &nameIn, const QByteArray &data, quint16 attrs, const QDateTime &, bool replace, QString *err) {
-    QString name = keepCase() ? nameIn : nameIn.toUpper(), why;
-    if (!Volume::validName(name, &why, m_extraNameChars)) { *err = name + ": " + why; return false; }
-    if (user < 0 || user > MaxUser) { *err = QString("user number %1 is out of range (0-31)").arg(user); return false; }
-    auto fail = [err](const QString &e) { *err = e; return false; };
-    QString er;
-    int ix = indexOf(user, name);
-    if (ix >= 0) {
-        if (!replace) return fail(QString("%1 already exists in user %2").arg(name, QString::number(user)));
-        if (m_files[ix].attrs & AttrRO) return fail(QString("%1 is read-only").arg(name));
-        if (!deleteFile(user, name, &er)) return fail(er);
-    }
+bool Fs::addFile(int user, const QString &nameIn, const QByteArray &data, quint16 attrs, const QDateTime &, bool replace,
+                 QString *err) {
+    const QString name = keepCase() ? nameIn : nameIn.toUpper();
+    if (!makeWay(user, name, replace, err)) return false;
     // an empty file gets one record of ^Z (address FFFF marks a deleted entry, so an entry can't be without data)
-    qint64 records = qMax<qint64>(1, (data.size() + 127) / 128);
-    if (records > 65536) return fail(name + ": too large for a Torch CP/N disc");
-    QByteArray padded = data;
-    padded.append(QByteArray(int(records * 128 - data.size()), char(0x1A)));
-    int nData = int((records + 1) / 2);
-    int nIndex = nData <= PtrsPerSector ? 1 : 1 + (nData + PtrsPerSector - 1) / PtrsPerSector;
-    if (nIndex > 1 + PtrsPerSector) return fail(name + ": too large for a Torch CP/N disc");
+    const qint64 records = qMax<qint64>(1, (data.size() + 127) / 128);
+    const int nData = int((records + 1) / 2);
+    const int nIndex = nData <= PtrsPerSector ? 1 : 1 + (nData + PtrsPerSector - 1) / PtrsPerSector;
+    if (records > 65536 || nIndex > 1 + PtrsPerSector) { *err = name + ": too large for a Torch CP/N disc"; return false; }
     int slot = -1;
     for (int i = 0; i < m_dir.size() && slot < 0; ++i) if (entryIsFree(m_dir[i])) slot = i;   // unused or deleted
-    if (slot < 0) return fail("the directory is full");
-    // free: reached by no file and not marked in the map (a sector the map holds is never taken, even if lost)
+    if (slot < 0) { *err = "the directory is full"; return false; }
+
     QByteArray map;
-    if (!readBytes(qint64(MapSector) * SecLen, 2 * SecLen, &map, &er)) return fail(er);
-    QVector<bool> used = inUse();
     QVector<int> got;
-    for (int n = Reserved; n < Sectors && got.size() < nIndex + nData; ++n)
-        if (!used[n] && !(word(map, n / SecPerTrack) & (1 << (n % SecPerTrack)))) got << n;
-    if (got.size() < nIndex + nData)
-        return fail(QString("the disc is full (%1 needs %2 sectors)").arg(name, QString::number(nIndex + nData)));
-    QVector<int> index = got.mid(0, nIndex), dataSecs = got.mid(nIndex);
+    if (!findSectors(name, nIndex + nData, &map, &got, err)) return false;
+    const QVector<int> index = got.mid(0, nIndex), dataSecs = got.mid(nIndex);
+    const QByteArray padded = data + QByteArray(int(records * 128 - data.size()), char(0x1A));
     for (int k = 0; k < nData; ++k)
-        if (!writeSector(dataSecs[k], padded.mid(k * SecLen, SecLen), &er)) return fail(er);
-    // L3 sectors (the last index sectors), then the L2 that lists them
-    QVector<int> l3 = nIndex == 1 ? index : index.mid(1);
-    for (int j = 0; j < l3.size(); ++j) {
-        QByteArray s(SecLen, '\0');
-        for (int i = 0; i < PtrsPerSector; ++i) {
-            int k = j * PtrsPerSector + i;
-            if (k >= nData) break;
-            bool second = qint64(k) * 2 + 1 < records;
-            setWord(&s, i, quint16(addrOf(dataSecs[k]) | FirstRecord | (second ? SecondRecord : 0)));
-        }
-        if (!writeSector(l3[j], s, &er)) return fail(er);
-    }
-    if (nIndex > 1) {
-        QByteArray s(SecLen, '\0');
-        for (int j = 0; j < l3.size(); ++j) setWord(&s, j, addrOf(l3[j]));
-        if (!writeSector(index[0], s, &er)) return fail(er);
-    }
+        if (!writeSector(dataSecs[k], padded.mid(k * SecLen, SecLen), err)) return false;
+    if (!writeIndex(index, dataSecs, records, err)) return false;
     markMap(&map, got, true);
-    if (!writeBytes(qint64(MapSector) * SecLen, map, &er)) return fail(er);
+    if (!writeBytes(qint64(MapSector) * SecLen, map, err)) return false;
+
     QByteArray e(EntrySize, '\0');
     setWord(&e, 0, quint16(addrOf(index[0]) | (nIndex > 1 ? L2Flag : 0)));
     setWord(&e, 1, quint16(records - 1));
     e[4] = char(user);
     putName(&e, Volume::name11(name), attrs);
-    if (!writeBytes(qint64(slot) * EntrySize, e, &er)) return fail(er);
-    if (!parse(&er)) return fail(er);
-    return true;
+    return writeBytes(qint64(slot) * EntrySize, e, err) && parse(err);
+}
+
+// Before a file is added: its name and user are good, and a file of that name, if it may be replaced, is deleted.
+bool Fs::makeWay(int user, const QString &name, bool replace, QString *err) {
+    QString why;
+    if (!Volume::validName(name, &why, m_extraNameChars)) { *err = name + ": " + why; return false; }
+    if (user < 0 || user > MaxUser) { *err = QString("user number %1 is out of range (0-31)").arg(user); return false; }
+    const int ix = indexOf(user, name);
+    if (ix < 0) return true;
+    if (!replace) { *err = QString("%1 already exists in user %2").arg(name, QString::number(user)); return false; }
+    if (m_files[ix].attrs & AttrRO) { *err = QString("%1 is read-only").arg(name); return false; }
+    return deleteFile(user, name, err);
+}
+
+// The first count free sectors, and the map as it is. Free: reached by no file and not marked in the map (a sector the
+// map holds is never taken, even if lost).
+bool Fs::findSectors(const QString &name, int count, QByteArray *map, QVector<int> *got, QString *err) const {
+    if (!readBytes(qint64(MapSector) * SecLen, 2 * SecLen, map, err)) return false;
+    const QVector<bool> used = inUse();
+    for (int n = Reserved; n < Sectors && got->size() < count; ++n)
+        if (!used[n] && !(word(*map, n / SecPerTrack) & (1 << (n % SecPerTrack)))) *got << n;
+    if (got->size() == count) return true;
+    *err = QString("the disc is full (%1 needs %2 sectors)").arg(name, QString::number(count));
+    return false;
+}
+
+// A file's index: one L3 sector listing its data sectors, or several and (index[0]) the L2 sector that lists them.
+bool Fs::writeIndex(const QVector<int> &index, const QVector<int> &dataSecs, qint64 records, QString *err) {
+    const QVector<int> l3 = index.size() == 1 ? index : index.mid(1);
+    for (int j = 0; j < l3.size(); ++j) {
+        QByteArray s(SecLen, '\0');
+        for (int i = 0; i < PtrsPerSector; ++i) {
+            const int k = j * PtrsPerSector + i;
+            if (k >= dataSecs.size()) break;
+            const bool second = qint64(k) * 2 + 1 < records;
+            setWord(&s, i, quint16(addrOf(dataSecs[k]) | FirstRecord | (second ? SecondRecord : 0)));
+        }
+        if (!writeSector(l3[j], s, err)) return false;
+    }
+    if (index.size() == 1) return true;
+    QByteArray s(SecLen, '\0');
+    for (int j = 0; j < l3.size(); ++j) setWord(&s, j, addrOf(l3[j]));
+    return writeSector(index[0], s, err);
 }
 
 bool Fs::deleteFile(int user, const QString &name, QString *err) {
@@ -474,14 +485,9 @@ void Fs::usage(dw::fs::UsageSink *sink) const {
     using dw::fs::Use;
     if (!m_img) return;
     sink->setUnitName("sector");
-    auto place = [&](int n, int *c, int *h, int *i) { return m_fmt.locate(m_fmt.dataStart + n, c, h, i); };
     auto mark = [&](int n, Use u, int owner) {
         int c, h, i;
-        if (place(n, &c, &h, &i)) sink->markSector(c, h, i, u, owner, n);
-    };
-    auto markFree = [&](int n, int deleted) {
-        int c, h, i;
-        if (place(n, &c, &h, &i)) sink->markFreeSector(c, h, i, {}, deleted, n);
+        if (m_fmt.locate(m_fmt.dataStart + n, &c, &h, &i)) sink->markSector(c, h, i, u, owner, n);
     };
     for (int n = 0; n < DirSectors; ++n) mark(n, Use::Directory, -1);
     for (int n = MapSector; n < FormatterSector; ++n) mark(n, Use::Map, -1);
@@ -496,30 +502,33 @@ void Fs::usage(dw::fs::UsageSink *sink) const {
         *out = secs[n];
         return true;
     };
+    QVector<bool> reached(Sectors, false);
     for (const Cpm::File &f : m_files) {
         const Walk w = walk(read, word(m_dir[f.entries.value(0)], 0), f.records);
         const int owner = sink->owner(dw::fs::Path({Cpm::userLevel(f.user), f.name}));
         const auto sectors = w.index + w.data;
-        for (int n : sectors) mark(n, Use::File, owner);
-    }
-    {
-        const QByteArray map = secs[MapSector] + secs[MapSector + 1];
-        auto inMap = [&](int n) { return readable[MapSector] && readable[MapSector + 1] && (word(map, n / SecPerTrack) >> (n % SecPerTrack)) & 1; };
-        QVector<bool> reached(Sectors, false);
-        for (const Cpm::File &f : m_files) {
-            const Walk w = walk(read, word(m_dir[f.entries.value(0)], 0), f.records);
-            const auto sectors = w.index + w.data;
-            for (int n : sectors) reached[n] = true;
-        }
-        for (int n = Reserved; n < Sectors; ++n) {
-            if (reached[n]) continue;
-            if (free[n]) markFree(n, -1);
-            else if (inMap(n)) mark(n, Use::Lost, -1);
+        for (int n : sectors) {
+            mark(n, Use::File, owner);
+            reached[n] = true;
         }
     }
+    const bool mapRead = readable[MapSector] && readable[MapSector + 1];
+    const QByteArray map = secs[MapSector] + secs[MapSector + 1];
+    for (int n = Reserved; n < Sectors; ++n) {
+        if (reached[n]) continue;
+        if (free[n]) markFree(sink, n, -1);
+        else if (mapRead && ((word(map, n / SecPerTrack) >> (n % SecPerTrack)) & 1)) mark(n, Use::Lost, -1);
+    }
+    markDeleted(sink, findDeleted(read, free));
+}
 
-    // Deleted files: only where the candidates fit the entries one for one (findDeleted)
-    const DeletedSearch ds = findDeleted(read, free);
+void Fs::markFree(dw::fs::UsageSink *sink, int n, int deleted) const {
+    int c, h, i;
+    if (m_fmt.locate(m_fmt.dataStart + n, &c, &h, &i)) sink->markFreeSector(c, h, i, {}, deleted, n);
+}
+
+// Deleted files: only where the candidates fit the entries one for one (findDeleted)
+void Fs::markDeleted(dw::fs::UsageSink *sink, const DeletedSearch &ds) const {
     for (auto it = ds.byRecords.begin(); it != ds.byRecords.end(); ++it) {
         QVector<int> entries;
         for (const auto &d : ds.dels) if (d.second == it.key()) entries << d.first;
@@ -533,7 +542,7 @@ void Fs::usage(dw::fs::UsageSink *sink) const {
         const QByteArray &first = m_dir[entries.first()];
         const dw::fs::Path path({Cpm::userLevel(quint8(first[4])), Cpm::Volume::nameFrom11(name11Of(first))});
         const int owner = sink->owner(path, names.join(" or ") + " (deleted)", true);
-        for (const Candidate &c : it.value()) for (int s : c.sectors) markFree(s, owner);
+        for (const Candidate &c : it.value()) for (int s : c.sectors) markFree(sink, s, owner);
     }
 }
 

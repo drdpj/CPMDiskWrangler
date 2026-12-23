@@ -154,6 +154,12 @@ private:
         QMap<int, int> claims;                                   // sector -> how many record counts' candidates reach it
     };
     DeletedSearch findDeleted(const SectorReader &read, const QVector<bool> &free) const;
+    void markFree(dw::fs::UsageSink *sink, int n, int deleted) const;
+    void markDeleted(dw::fs::UsageSink *sink, const DeletedSearch &ds) const;
+    // addFile's steps
+    bool makeWay(int user, const QString &name, bool replace, QString *err);
+    bool findSectors(const QString &name, int count, QByteArray *map, QVector<int> *got, QString *err) const;
+    bool writeIndex(const QVector<int> &index, const QVector<int> &dataSecs, qint64 records, QString *err);
     // Every sector read once into secs (readable says which could be); returns which are free (no file reaches them and
     // the map frees them).
     QVector<bool> freeSectors(QVector<QByteArray> *secs, QVector<bool> *readable) const;
