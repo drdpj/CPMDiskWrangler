@@ -45,81 +45,122 @@ QString osName(Os o) {
     }
 }
 
-bool Format::derive(QString *err) {
-    derived = false;
-    if (seclen < 128 || seclen > 8192 || (seclen & (seclen - 1))) { *err = "sector length must be a power of two from 128 to 8192"; return false; }
+// ----- derive's steps, each checking what it works from. False: why.
+
+static bool powerOfTwo(int n, int least, int most) { return n >= least && n <= most && (n & (n - 1)) == 0; }
+
+static bool checkNumbers(const Format &f, QString *err) {
+    if (!powerOfTwo(f.seclen, 128, 8192)) *err = "sector length must be a power of two from 128 to 8192";
     // a hard disc's track can have 256 or more sectors (cpmtools' nc200cf, z80pack-hdb); only a raw image holds one
-    if (sectrk < 1 || sectrk > 65535) { *err = "sectors per track must be 1-65535"; return false; }
-    if (tracks < 1 || tracks > 65535) { *err = "track count out of range"; return false; }
-    if (qint64(tracks) * sectrk > 0x7FFFFFFF) { *err = "too many sectors"; return false; }
-    if (blocksize < 1024 || blocksize > 16384 || (blocksize & (blocksize - 1))) { *err = "block size must be 1K, 2K, 4K, 8K or 16K"; return false; }
-    if (maxdir < 1 || maxdir > 8192) { *err = "maxdir out of range"; return false; }
+    else if (f.sectrk < 1 || f.sectrk > 65535) *err = "sectors per track must be 1-65535";
+    else if (f.tracks < 1 || f.tracks > 65535) *err = "track count out of range";
+    else if (qint64(f.tracks) * f.sectrk > 0x7FFFFFFF) *err = "too many sectors";
+    else if (!powerOfTwo(f.blocksize, 1024, 16384)) *err = "block size must be 1K, 2K, 4K, 8K or 16K";
+    else if (f.maxdir < 1 || f.maxdir > 8192) *err = "maxdir out of range";
+    else return true;
+    return false;
+}
+
+static bool deriveSides(Format *f, QString *err) {
     // an even track count over 86 means two sides on a floppy, not on a hard disc's layout (only ever a raw image,
     // whose bytes are the same either way)
-    physHeads = heads > 0 ? heads : (tracks > 86 && tracks % 2 == 0 && !rawOnly() ? 2 : 1);
-    if (separateSides) physHeads = 2;
-    if (physHeads > 2) { *err = "more than two sides"; return false; }
-    if (physHeads == 1 && sides != SideOrder::Alt) sides = SideOrder::Alt;
-    cylinders = separateSides ? tracks : (tracks + physHeads - 1) / physHeads;
-    if (fixedHead < 0 || fixedHead > 1) fixedHead = 0;
-    int reserved = bootsec >= 0 ? bootsec : boottrk * sectrk;
-    if (reserved < 0 || reserved >= tracks * sectrk) { *err = "the boot area fills the disc"; return false; }
-    if (acornDfs && (seclen != 256 || reserved < 2 || offsetSectors || separateSides)) {
+    const bool looksTwoSided = f->tracks > 86 && f->tracks % 2 == 0 && !f->rawOnly();
+    f->physHeads = f->heads > 0 ? f->heads : looksTwoSided ? 2 : 1;
+    if (f->separateSides) f->physHeads = 2;
+    if (f->physHeads > 2) { *err = "more than two sides"; return false; }
+    if (f->physHeads == 1) f->sides = SideOrder::Alt;
+    f->cylinders = f->separateSides ? f->tracks : (f->tracks + f->physHeads - 1) / f->physHeads;
+    if (f->fixedHead < 0 || f->fixedHead > 1) f->fixedHead = 0;
+    return true;
+}
+
+// The boot area (reserved sectors), and what the layouts with something special in it need.
+static bool checkBootArea(const Format &f, int reserved, QString *err) {
+    if (reserved < 0 || reserved >= f.tracks * f.sectrk) { *err = "the boot area fills the disc"; return false; }
+    if (f.acornDfs && (f.seclen != 256 || reserved < 2 || f.offsetSectors || f.separateSides)) {
         *err = "acorndfs needs 256-byte sectors and a boot area holding track 0's first two sectors";
         return false;
     }
-    if (torch && (seclen != 256 || sectrk != 10 || tracks != 160 || heads != 2 || sides != SideOrder::Alt || reserved ||
-                  offsetSectors || separateSides || skew > 1 || !skewtab.isEmpty() || t0sectrk || acornDfs)) {
-        *err = "torchcpn needs 2 sides of 80 tracks of 10 x 256 bytes, cylinder by cylinder (sides alt), with no skew or boot area";
+    if (f.torch && (f.seclen != 256 || f.sectrk != 10 || f.tracks != 160 || f.heads != 2 || f.sides != SideOrder::Alt ||
+                    reserved || f.offsetSectors || f.separateSides || f.skew > 1 || !f.skewtab.isEmpty() ||
+                    f.t0sectrk || f.acornDfs)) {
+        *err = "torchcpn needs 2 sides of 80 tracks of 10 x 256 bytes, cylinder by cylinder (sides alt), "
+               "with no skew or boot area";
         return false;
     }
-    if (t0sectrk > 0) {
-        if (reserved < sectrk) { *err = "a track 0 of its own shape must be in the boot area (boottrk 1 or more)"; return false; }
-        if (t0seclen < 128 || t0seclen > 8192 || (t0seclen & (t0seclen - 1)) || t0sectrk > 255) { *err = "track0: bad sector size or count"; return false; }
+    if (f.t0sectrk <= 0) return true;
+    if (reserved < f.sectrk) {
+        *err = "a track 0 of its own shape must be in the boot area (boottrk 1 or more)";
+        return false;
     }
-    dataStart = offsetSectors + reserved;
-    qint64 dataBytes = qint64(tracks * sectrk - reserved) * seclen;
-    dsm = int(dataBytes / blocksize) - 1;
-    if (dsm < 1 || dsm > 65535) { *err = "block count out of range"; return false; }
-    if (dsmGiven > 0) {
-        if (dsmGiven > dsm) { *err = QString("dsm %1 is past the end of the disc (its data tracks hold blocks 0-%2)").arg(dsmGiven).arg(dsm); return false; }
-        dsm = dsmGiven;
+    if (powerOfTwo(f.t0seclen, 128, 8192) && f.t0sectrk <= 255) return true;
+    *err = "track0: bad sector size or count";
+    return false;
+}
+
+// The data area's blocks, the extent mask and the directory's blocks: the disc parameter block's numbers.
+static bool deriveBlocks(Format *f, int reserved, QString *err) {
+    const qint64 dataBytes = qint64(f->tracks * f->sectrk - reserved) * f->seclen;
+    f->dsm = int(dataBytes / f->blocksize) - 1;
+    if (f->dsm < 1 || f->dsm > 65535) { *err = "block count out of range"; return false; }
+    if (f->dsmGiven > f->dsm) {
+        *err = QString("dsm %1 is past the end of the disc (its data tracks hold blocks 0-%2)")
+                   .arg(f->dsmGiven).arg(f->dsm);
+        return false;
     }
-    ptr16 = dsm > 255 || ptr16Forced;
-    ptrsPerEntry = ptr16 ? 8 : 16;
-    int ext = logicalExtents > 0 ? logicalExtents : ptrsPerEntry * blocksize / 16384;
+    if (f->dsmGiven > 0) f->dsm = f->dsmGiven;
+    f->ptr16 = f->dsm > 255 || f->ptr16Forced;
+    f->ptrsPerEntry = f->ptr16 ? 8 : 16;
+    const int ext = f->logicalExtents > 0 ? f->logicalExtents : f->ptrsPerEntry * f->blocksize / 16384;
     if (ext < 1) { *err = "1K blocks with two-byte block pointers is not a valid CP/M layout"; return false; }
-    exm = ext - 1;
-    if (exm > 15) { *err = "extent mask too large"; return false; }
-    drm = maxdir - 1;
-    dirBlocks = dirblks > 0 ? dirblks : (maxdir * 32 + blocksize - 1) / blocksize;
-    if (dirBlocks > 16 && dirblks == 0) { *err = "the directory needs more than 16 blocks"; return false; }
-    if (dirBlocks >= dsm) { *err = "the directory fills the disc"; return false; }
-    if (maxdir * 32 > dirBlocks * blocksize) { *err = "maxdir does not fit in dirblks"; return false; }
-    secsPerBlock = qMax(1, blocksize / seclen);
-    // skew
-    xlat.clear();
-    if (!skewtab.isEmpty()) {
-        if (skewtab.size() != sectrk) { *err = "the skew table does not have one entry per sector"; return false; }
+    f->exm = ext - 1;
+    if (f->exm > 15) { *err = "extent mask too large"; return false; }
+    f->drm = f->maxdir - 1;
+    const int dirBytes = f->maxdir * 32;
+    f->dirBlocks = f->dirblks > 0 ? f->dirblks : (dirBytes + f->blocksize - 1) / f->blocksize;
+    if (f->dirBlocks > 16 && f->dirblks == 0) { *err = "the directory needs more than 16 blocks"; return false; }
+    if (f->dirBlocks >= f->dsm) { *err = "the directory fills the disc"; return false; }
+    if (dirBytes > f->dirBlocks * f->blocksize) { *err = "maxdir does not fit in dirblks"; return false; }
+    f->secsPerBlock = qMax(1, f->blocksize / f->seclen);
+    return true;
+}
+
+// The order of the sectors on a track: the table given, or stepping by the skew.
+static bool deriveSkew(Format *f, QString *err) {
+    f->xlat.clear();
+    if (!f->skewtab.isEmpty()) {
+        if (f->skewtab.size() != f->sectrk) { *err = "the skew table does not have one entry per sector"; return false; }
         QSet<int> seen;
-        for (int v : std::as_const(skewtab)) {
-            if (v < 0 || v >= sectrk || seen.contains(v)) { *err = "the skew table is not a permutation of 0..sectrk-1"; return false; }
+        for (int v : std::as_const(f->skewtab)) {
+            if (v < 0 || v >= f->sectrk || seen.contains(v)) {
+                *err = "the skew table is not a permutation of 0..sectrk-1";
+                return false;
+            }
             seen.insert(v);
         }
-        xlat = skewtab;
-    } else {
-        // cpmtools' algorithm: step by skew, moving on to the next free sector when one is taken
-        QVector<bool> used(sectrk, false);
-        int j = 0;
-        for (int i = 0; i < sectrk; ++i) {
-            while (used[j]) j = (j + 1) % sectrk;
-            xlat.append(j);
-            used[j] = true;
-            j = (j + qMax(skew, 1)) % sectrk;
-        }
+        f->xlat = f->skewtab;
+        return true;
     }
-    derived = true;
+    // cpmtools' algorithm: step by skew, moving on to the next free sector when one is taken
+    QVector<bool> used(f->sectrk, false);
+    int j = 0;
+    for (int i = 0; i < f->sectrk; ++i) {
+        while (used[j]) j = (j + 1) % f->sectrk;
+        f->xlat.append(j);
+        used[j] = true;
+        j = (j + qMax(f->skew, 1)) % f->sectrk;
+    }
     return true;
+}
+
+bool Format::derive(QString *err) {
+    derived = false;
+    if (!checkNumbers(*this, err) || !deriveSides(this, err)) return false;
+    const int reserved = bootsec >= 0 ? bootsec : boottrk * sectrk;
+    if (!checkBootArea(*this, reserved, err)) return false;
+    dataStart = offsetSectors + reserved;
+    derived = deriveBlocks(this, reserved, err) && deriveSkew(this, err);
+    return derived;
 }
 
 bool Format::locate(int lsec, int *cyl, int *head, int *idx) const {
