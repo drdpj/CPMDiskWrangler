@@ -37,6 +37,7 @@
 #include <QSpinBox>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <algorithm>
 
 namespace {
 // What the window reads from each incoming item: the CP/M user, the name and the attributes, from the "cpm", "fat" or
@@ -389,73 +390,95 @@ void MainWindow::renameSelected() {
     refresh();
 }
 
+namespace {
+// The attributes' tick boxes: half ticked where the files differ, and left so, unchanged.
+class AttrBoxes {
+public:
+    AttrBoxes(const QVector<quint16> &files, QFormLayout *form) {
+        static const struct { quint16 bit; const char *label; } all[] = {
+            {Cpm::AttrRO, "Read-only (T1')"}, {Cpm::AttrSYS, "System - hidden from DIR (T2')"},
+            {Cpm::AttrARC, "Archived (T3')"}, {Cpm::AttrF1, "F1'"}, {Cpm::AttrF2, "F2'"},
+            {Cpm::AttrF3, "F3'"}, {Cpm::AttrF4, "F4'"}};
+        for (const auto &a : all) {
+            auto *box = new QCheckBox(a.label);
+            const auto on = std::count_if(files.begin(), files.end(), [&](quint16 f) { return f & a.bit; });
+            if (on == 0) box->setCheckState(Qt::Unchecked);
+            else if (on == files.size()) box->setCheckState(Qt::Checked);
+            else { box->setTristate(true); box->setCheckState(Qt::PartiallyChecked); }
+            form->addRow(box);
+            m_boxes << qMakePair(a.bit, box);
+        }
+    }
+    quint16 applied(quint16 a) const {
+        for (const auto &b : m_boxes) {
+            if (b.second->checkState() == Qt::Checked) a |= b.first;
+            else if (b.second->checkState() == Qt::Unchecked) a &= quint16(~b.first);
+        }
+        return a;
+    }
+
+private:
+    QVector<QPair<quint16, QCheckBox *>> m_boxes;
+};
+} // namespace
+
+// What the form says of a file that can't be changed: its size, dates, and what is wrong with it. unit: "block" or "sector".
+static void addFileFacts(const Cpm::File &f, const QString &unit, QFormLayout *form) {
+    form->addRow("Size", new QLabel(QString("%1 bytes (%2 records%3), %4 %8%5, %6 directory entr%7")
+                                        .arg(f.size).arg(f.records).arg(f.exactSize ? ", exact size recorded" : "")
+                                        .arg(f.blocks).arg(f.blocks == 1 ? "" : "s").arg(f.entries.size())
+                                        .arg(f.entries.size() == 1 ? "y" : "ies").arg(unit)));
+    const QString format = "yyyy-MM-dd HH:mm";
+    if (f.created.isValid()) form->addRow("Created", new QLabel(f.created.toString(format)));
+    if (f.accessed.isValid()) form->addRow("Accessed", new QLabel(f.accessed.toString(format)));
+    if (f.updated.isValid()) form->addRow("Updated", new QLabel(f.updated.toString(format)));
+    if (!f.problem.isEmpty()) form->addRow("Problem", new QLabel(f.problem));
+}
+
 // Properties: the dialog is this program's, the change the kit's (DiscWindow::editProperties applies what this returns
 // in one Disc::transact and refreshes). Per file: the attribute bits that differ, then a rename (a new name or user).
 bool MainWindow::propertiesEditor(const QVector<Item> &items, PropertiesEdit *edit) {
     QVector<FileRef> refs;
-    for (const Item &i : items) refs << refOf(i);
-    auto fileAt = [this](const FileRef &r) -> const Cpm::File & {
+    QVector<quint16> attrs;
+    for (const Item &i : items) {
+        const FileRef r = refOf(i);
         const Cpm::Store *st = m_doc.store(r.side);
-        return st->files()[st->indexOf(r.user, r.name)];
-    };
+        refs << r;
+        attrs << st->files()[st->indexOf(r.user, r.name)].attrs;
+    }
     QDialog d(this);
-    d.setWindowTitle(refs.size() == 1 ? "Properties - " + toHostName(refs[0].name) : QString("Properties - %1 files").arg(refs.size()));
-    auto *fl = new QFormLayout;
-    const Cpm::File *one = refs.size() == 1 ? &fileAt(refs[0]) : nullptr;
+    d.setWindowTitle(refs.size() == 1 ? "Properties - " + toHostName(refs[0].name)
+                                      : QString("Properties - %1 files").arg(refs.size()));
+    auto *form = new QFormLayout;
+    const Cpm::File *one = refs.size() == 1 ? fileOf(refs[0].side, refs[0].user, refs[0].name) : nullptr;
     QLineEdit *name = nullptr;
     if (one) {
         name = new QLineEdit(toHostName(one->name));
-        fl->addRow("Name", name);
+        form->addRow("Name", name);
         const dw::fs::Volume *v = m_doc.disc().volume(refs[0].side);
-        const QString unit = v && v->fsId() == "torch" ? "sector" : "block";   // Torch: index sectors included
-        fl->addRow("Size", new QLabel(QString("%1 bytes (%2 records%3), %4 %8%5, %6 directory entr%7")
-                                          .arg(one->size).arg(one->records).arg(one->exactSize ? ", exact size recorded" : "")
-                                          .arg(one->blocks).arg(one->blocks == 1 ? "" : "s").arg(one->entries.size())
-                                          .arg(one->entries.size() == 1 ? "y" : "ies").arg(unit)));
-        if (one->created.isValid()) fl->addRow("Created", new QLabel(one->created.toString("yyyy-MM-dd HH:mm")));
-        if (one->accessed.isValid()) fl->addRow("Accessed", new QLabel(one->accessed.toString("yyyy-MM-dd HH:mm")));
-        if (one->updated.isValid()) fl->addRow("Updated", new QLabel(one->updated.toString("yyyy-MM-dd HH:mm")));
-        if (!one->problem.isEmpty()) fl->addRow("Problem", new QLabel(one->problem));
+        addFileFacts(*one, v && v->fsId() == "torch" ? "sector" : "block", form);   // Torch: index sectors included
     }
     auto *user = new QSpinBox;
     user->setRange(-1, maxUser());
     user->setSpecialValueText("(unchanged)");
     user->setValue(one ? one->user : -1);
-    fl->addRow("User number", user);
-    struct Box { quint16 bit; const char *label; QCheckBox *cb; };
-    QVector<Box> boxes = {{Cpm::AttrRO, "Read-only (T1')", nullptr}, {Cpm::AttrSYS, "System - hidden from DIR (T2')", nullptr},
-                          {Cpm::AttrARC, "Archived (T3')", nullptr}, {Cpm::AttrF1, "F1'", nullptr}, {Cpm::AttrF2, "F2'", nullptr},
-                          {Cpm::AttrF3, "F3'", nullptr}, {Cpm::AttrF4, "F4'", nullptr}};
-    for (Box &b : boxes) {
-        b.cb = new QCheckBox(b.label);
-        int on = 0;
-        for (const FileRef &r : std::as_const(refs)) if (fileAt(r).attrs & b.bit) ++on;
-        if (on == 0) b.cb->setCheckState(Qt::Unchecked);
-        else if (on == refs.size()) b.cb->setCheckState(Qt::Checked);
-        else { b.cb->setTristate(true); b.cb->setCheckState(Qt::PartiallyChecked); }
-        fl->addRow(b.cb);
-    }
+    form->addRow("User number", user);
+    const AttrBoxes boxes(attrs, form);
     auto *bb = new QDialogButtonBox(writable() ? QDialogButtonBox::Ok | QDialogButtonBox::Cancel : QDialogButtonBox::Close);
     auto *lay = new QVBoxLayout(&d);
-    lay->addLayout(fl);
+    lay->addLayout(form);
     if (!writable()) lay->addWidget(new QLabel("Read-only: " + readOnlyReason()));
     lay->addWidget(bb);
     connect(bb, &QDialogButtonBox::accepted, &d, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     if (d.exec() != QDialog::Accepted || !writable()) return false;
     for (const FileRef &r : std::as_const(refs)) {
-        const Cpm::Store *st = m_doc.store(r.side);
-        const int i = st->indexOf(r.user, r.name);
-        if (i < 0) continue;
-        const quint16 was = st->files()[i].attrs;
-        quint16 a = was;
-        for (const Box &b : boxes) {
-            if (b.cb->checkState() == Qt::Checked) a |= b.bit;
-            else if (b.cb->checkState() == Qt::Unchecked) a &= quint16(~b.bit);
-        }
+        const Cpm::File *f = fileOf(r.side, r.user, r.name);
+        if (!f) continue;
         PropertyChange c;
         c.item = itemOf(r);
-        if (a != was) c.attrs = Cpm::CpmVolume::attrValues(a);
+        const quint16 a = boxes.applied(f->attrs);
+        if (a != f->attrs) c.attrs = Cpm::CpmVolume::attrValues(a);
         const QString newName = name ? toDiscName(name->text().trimmed()) : r.name;
         const int newUser = user->value() >= 0 ? user->value() : r.user;
         if (newName != r.name || newUser != r.user) c.to = itemOf(FileRef(r.side, newUser, newName)).path;

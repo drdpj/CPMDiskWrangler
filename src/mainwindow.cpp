@@ -493,56 +493,79 @@ QString MainWindow::checkText(const dw::fs::Report &, const QVector<dw::fs::Repo
     return s.trimmed();
 }
 
-void MainWindow::discInfo() {
+// Disc information, line by line: the image file and the disc's tracks.
+static QStringList imageInfo(const dw::device::Container &img) {
+    const dw::device::Shape sh = img.shape();
     QStringList l;
-    dw::device::Shape sh = image().shape();
-    l << "<h3>" + QFileInfo(image().path()).fileName().toHtmlEscaped() + "</h3>";
-    l << "<b>Container:</b> " + dw::device::kindName(image().kind());
-    if (!image().headerLine().isEmpty()) l << "<b>ImageDisk header:</b> " + image().headerLine().toHtmlEscaped();
-    if (!image().comment().isEmpty()) l << "<b>Comment / creator:</b> " + image().comment().toHtmlEscaped().replace("\n", "<br>");
+    l << "<h3>" + QFileInfo(img.path()).fileName().toHtmlEscaped() + "</h3>";
+    l << "<b>Container:</b> " + dw::device::kindName(img.kind());
+    if (!img.headerLine().isEmpty()) l << "<b>ImageDisk header:</b> " + img.headerLine().toHtmlEscaped();
+    if (!img.comment().isEmpty())
+        l << "<b>Comment / creator:</b> " + img.comment().toHtmlEscaped().replace("\n", "<br>");
     l << QString("<b>Physical:</b> %1 cylinders, %2 side(s); %3 tracks of %4 x %5 bytes, sector IDs from %6")
-             .arg(image().cylinders()).arg(image().heads()).arg(sh.uniformTracks).arg(sh.sectrk).arg(sh.seclen).arg(sh.firstId);
-    if (sh.oddTracks) l << QString("&nbsp;&nbsp;%1 track(s) of another shape (often a single-density boot track)").arg(sh.oddTracks);
+             .arg(img.cylinders()).arg(img.heads()).arg(sh.uniformTracks).arg(sh.sectrk).arg(sh.seclen).arg(sh.firstId);
+    if (sh.oddTracks)
+        l << QString("&nbsp;&nbsp;%1 track(s) of another shape (often a single-density boot track)").arg(sh.oddTracks);
     if (sh.badSectors) l << QString("&nbsp;&nbsp;%1 bad, missing or duplicated sector(s)").arg(sh.badSectors);
-    if (image().kind() == dw::device::Kind::Raw) l << QString("<b>Raw file size:</b> %1 bytes").arg(image().rawFileSize());
-    if (sides()) {
-        const Cpm::Format &f = vol(0).format();
-        l << "<b>Format:</b> " + f.displayName().toHtmlEscaped() + " (" + f.origin.toHtmlEscaped() + ")";
-        l << "&nbsp;&nbsp;" + f.summary().toHtmlEscaped();
-        if (!f.source.isEmpty()) l << "&nbsp;&nbsp;Source: " + f.source.toHtmlEscaped();
-        if (m_doc.disc().volume(0)->fsId() == "torch") {          // asked of the volume, not of the format (step 5b / 5f)
-            const Cpm::Store &v = *m_doc.store(0);
-            l << QString("<b>Filesystem:</b> Torch CP/N - 256 directory entries of 16 bytes in track 0 and track 1 sectors 0-5, "
-                         "an allocation map in track 1 sectors 6-7; each file reached through index sectors (one L3 sector "
-                         "for up to 128 data sectors, an L2 sector above more), two 128-byte records to a sector");
-            l << QString("<b>Directory:</b> %1 of %2 entries used; %3 of %4 sectors free")
-                     .arg(v.usedEntries()).arg(Torch::Entries).arg(v.freeBlocks()).arg(Torch::Sectors - Torch::Reserved);
-            l << QString("<b>Detection:</b> confidence %1. %2").arg(m_det.confidence, detectionText(m_det).toHtmlEscaped());
-            l << "<b>As a definition:</b><pre>" + f.toDiskdef().toHtmlEscaped() + "</pre>";
-        } else {
-            int bsh = 0;
-            while ((128 << bsh) < f.blocksize) ++bsh;
-            quint16 al = 0;
-            for (int b = 0; b < qMin(16, f.dirBlocks); ++b) al |= quint16(0x8000 >> b);
-            l << QString("<b>Disc parameter block:</b> SPT %1, BSH %2, BLM %3, EXM %4, DSM %5, DRM %6, AL0 %7H, AL1 %8H, OFF %9")
-                     .arg(f.sectrk * f.seclen / 128).arg(bsh).arg((1 << bsh) - 1).arg(f.exm).arg(f.dsm).arg(f.drm)
-                     .arg(al >> 8, 2, 16, QChar('0')).arg(al & 0xFF, 2, 16, QChar('0')).arg(f.bootsec >= 0 ? f.bootsec / f.sectrk : f.boottrk);
-            QString xl;
-            for (int v : f.xlat) xl += QString::number(v + 1) + " ";
-            l << "<b>Sector order on a track:</b> " + xl;
-            for (int side = 0; side < sides(); ++side) {
-                const Cpm::Store &v = vol(side);
-                const auto *cv = dynamic_cast<const Cpm::Volume *>(&v);     // only a CP/M directory has time stamps
-                l << QString("<b>Directory%5:</b> %1 of %2 entries used; %3; label %4")
-                         .arg(v.usedEntries()).arg(f.maxdir)
-                         .arg((v.hasStamps() && cv) ? "time stamps: " + cv->stampKinds() : QString("no time stamps"),
-                              v.label().present ? "'" + v.label().name.toHtmlEscaped() + "'" : QString("none"),
-                              sides() > 1 ? QString(" (side %1)").arg(side) : QString());
-            }
-            l << QString("<b>Detection:</b> confidence %1. %2").arg(m_det.confidence, detectionText(m_det).toHtmlEscaped());
-            l << "<b>As a cpmtools definition:</b><pre>" + f.toDiskdef().toHtmlEscaped() + "</pre>";
-        }
+    if (img.kind() == dw::device::Kind::Raw) l << QString("<b>Raw file size:</b> %1 bytes").arg(img.rawFileSize());
+    return l;
+}
+
+static QStringList torchInfo(const Cpm::Store &v) {
+    return {QString("<b>Filesystem:</b> Torch CP/N - 256 directory entries of 16 bytes in track 0 and track 1 sectors 0-5, "
+                    "an allocation map in track 1 sectors 6-7; each file reached through index sectors (one L3 sector "
+                    "for up to 128 data sectors, an L2 sector above more), two 128-byte records to a sector"),
+            QString("<b>Directory:</b> %1 of %2 entries used; %3 of %4 sectors free")
+                .arg(v.usedEntries()).arg(Torch::Entries).arg(v.freeBlocks()).arg(Torch::Sectors - Torch::Reserved)};
+}
+
+// CP/M's own numbers for the format: the disc parameter block, and the skew.
+static QStringList parameterInfo(const Cpm::Format &f) {
+    int bsh = 0;
+    while ((128 << bsh) < f.blocksize) ++bsh;
+    quint16 al = 0;
+    for (int b = 0; b < qMin(16, f.dirBlocks); ++b) al |= quint16(0x8000 >> b);
+    QString xl;
+    for (int v : f.xlat) xl += QString::number(v + 1) + " ";
+    return {QString("<b>Disc parameter block:</b> SPT %1, BSH %2, BLM %3, EXM %4, DSM %5, DRM %6, AL0 %7H, AL1 %8H, OFF %9")
+                .arg(f.sectrk * f.seclen / 128).arg(bsh).arg((1 << bsh) - 1).arg(f.exm).arg(f.dsm).arg(f.drm)
+                .arg(al >> 8, 2, 16, QChar('0')).arg(al & 0xFF, 2, 16, QChar('0'))
+                .arg(f.bootsec >= 0 ? f.bootsec / f.sectrk : f.boottrk),
+            "<b>Sector order on a track:</b> " + xl};
+}
+
+// side: -1 on a disc with one filesystem.
+static QString directoryInfo(const Cpm::Store &v, const Cpm::Format &f, int side) {
+    const auto *cv = dynamic_cast<const Cpm::Volume *>(&v);     // only a CP/M directory has time stamps
+    return QString("<b>Directory%5:</b> %1 of %2 entries used; %3; label %4")
+        .arg(v.usedEntries()).arg(f.maxdir)
+        .arg((v.hasStamps() && cv) ? "time stamps: " + cv->stampKinds() : QString("no time stamps"),
+             v.label().present ? "'" + v.label().name.toHtmlEscaped() + "'" : QString("none"),
+             side >= 0 ? QString(" (side %1)").arg(side) : QString());
+}
+
+QStringList MainWindow::formatInfo() const {
+    const Cpm::Format &f = vol(0).format();
+    QStringList l;
+    l << "<b>Format:</b> " + f.displayName().toHtmlEscaped() + " (" + f.origin.toHtmlEscaped() + ")";
+    l << "&nbsp;&nbsp;" + f.summary().toHtmlEscaped();
+    if (!f.source.isEmpty()) l << "&nbsp;&nbsp;Source: " + f.source.toHtmlEscaped();
+    const bool torch = m_doc.disc().volume(0)->fsId() == "torch";      // asked of the volume, not of the format (step 5b / 5f)
+    if (torch) {
+        l << torchInfo(*m_doc.store(0));
+    } else {
+        l << parameterInfo(f);
+        for (int side = 0; side < sides(); ++side) l << directoryInfo(vol(side), f, sides() > 1 ? side : -1);
     }
+    l << QString("<b>Detection:</b> confidence %1. %2").arg(m_det.confidence, detectionText(m_det).toHtmlEscaped());
+    l << QString(torch ? "<b>As a definition:</b>" : "<b>As a cpmtools definition:</b>") + "<pre>" +
+             f.toDiskdef().toHtmlEscaped() + "</pre>";
+    return l;
+}
+
+void MainWindow::discInfo() {
+    QStringList l = imageInfo(image());
+    if (sides()) l << formatInfo();
     if (autoAnswer) { m_status->setText("info shown"); return; }
     QDialog d(this);
     d.setWindowTitle("Disc information");

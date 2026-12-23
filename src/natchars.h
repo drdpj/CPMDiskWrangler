@@ -69,6 +69,9 @@ public:
 private slots:
     void render();
 private:
+    QString discNote() const;
+    QString incomingNote(const QStringList &fits) const;
+    void suggest(const QString &id);
     Evidence m_ev;
     QStringList m_incoming;
     QVector<const Cpm::Store *> m_vols;

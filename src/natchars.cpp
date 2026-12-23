@@ -175,39 +175,10 @@ Dialog::Dialog(const QVector<const Cpm::Store *> &vols, const QString &current, 
     m_preview->setLineWrapMode(QPlainTextEdit::NoWrap);                 // long lines scroll, not wrap
     m_preview->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
 
-    QString note = "These discs are 7-bit: on machines sold in many countries the characters @ [ \\ ] ^ ` { | } ~ held that "
-                   "country's letters. Nothing on the disc says which, so choose the one that reads right below. Only the "
-                   "way names and text are shown, extracted, added and viewed changes; the disc is never altered.";
-    if (m_ev.any()) {
-        note += QString("\n\nThis disc uses those characters next to letters in %1 file name%2 and %3 place%4 in its text files")
-                    .arg(m_ev.nameFiles).arg(m_ev.nameFiles == 1 ? "" : "s").arg(m_ev.textHits).arg(m_ev.textHits == 1 ? "" : "s");
-        if (!m_ev.guess.isEmpty()) note += QString(", and its text reads best as %1.").arg(Nat::find(m_ev.guess).name.section("  (", 0, 0));
-        else note += ".";
-    } else if (m_incoming.isEmpty()) {
-        note += "\n\nNothing on this disc clearly uses them.";
-    }
-    QString suggest;
-    if (!m_incoming.isEmpty()) {
-        const QString letters = QStringList(foreignLetters(m_incoming).split("", Qt::SkipEmptyParts)).join(" ");
-        const QStringList cands = candidatesFor(m_incoming);
-        QStringList nm;
-        for (const QString &id : cands) nm << Nat::find(id).name.section("  (", 0, 0);
-        QString why = QString("The files being added have the letter%1 %2, which plain ASCII has no place for. ")
-                          .arg(letters.size() > 1 ? "s" : "", letters);
-        if (nm.isEmpty()) why += "None of these sets has all of them, so some would still be replaced with -.";
-        else if (nm.size() == 1) why += QString("That is %1: it is selected below.").arg(nm.first());
-        else why += QString("Those are used by %1 (selected: %2); check the preview and choose the one that matches the disc.")
-                        .arg(nm.join(" and "), nm.first());
-        note = why + "\n\n" + note;
-        suggest = cands.value(0);
-    }
-    m_note->setText(note);
-    if (m_list->currentItem()->data(Qt::UserRole).toString() == "ascii" && !suggest.isEmpty())
-        for (int i = 0; i < m_list->count(); ++i)
-            if (m_list->item(i)->data(Qt::UserRole).toString() == suggest) { m_list->setCurrentRow(i); break; }
-    if (m_list->currentItem()->data(Qt::UserRole).toString() == "ascii" && !m_ev.guess.isEmpty())
-        for (int i = 0; i < m_list->count(); ++i)
-            if (m_list->item(i)->data(Qt::UserRole).toString() == m_ev.guess) { m_list->setCurrentRow(i); break; }
+    const QStringList fits = m_incoming.isEmpty() ? QStringList() : candidatesFor(m_incoming);
+    m_note->setText(m_incoming.isEmpty() ? discNote() : incomingNote(fits) + "\n\n" + discNote());
+    suggest(fits.value(0));
+    suggest(m_ev.guess);
 
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
     auto *row = new QHBoxLayout;
@@ -221,6 +192,41 @@ Dialog::Dialog(const QVector<const Cpm::Store *> &vols, const QString &current, 
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(m_list, &QListWidget::currentRowChanged, this, &Dialog::render);
     render();
+}
+
+static QString shortName(const QString &id) { return Nat::find(id).name.section("  (", 0, 0); }
+
+// Why there is a choice, and what the disc itself says about it.
+QString Dialog::discNote() const {
+    const QString note = "These discs are 7-bit: on machines sold in many countries the characters @ [ \\ ] ^ ` { | } ~ held "
+                         "that country's letters. Nothing on the disc says which, so choose the one that reads right below. "
+                         "Only the way names and text are shown, extracted, added and viewed changes; the disc is never "
+                         "altered.";
+    if (!m_ev.any()) return note + (m_incoming.isEmpty() ? "\n\nNothing on this disc clearly uses them." : "");
+    return note + QString("\n\nThis disc uses those characters next to letters in %1 file name%2 and %3 place%4 in its text files")
+                      .arg(m_ev.nameFiles).arg(m_ev.nameFiles == 1 ? "" : "s")
+                      .arg(m_ev.textHits).arg(m_ev.textHits == 1 ? "" : "s") +
+           (m_ev.guess.isEmpty() ? QString(".") : QString(", and its text reads best as %1.").arg(shortName(m_ev.guess)));
+}
+
+// Which sets have the letters of the files being added. fits: those that have all of them.
+QString Dialog::incomingNote(const QStringList &fits) const {
+    const QString letters = QStringList(foreignLetters(m_incoming).split("", Qt::SkipEmptyParts)).join(" ");
+    QStringList names;
+    for (const QString &id : fits) names << shortName(id);
+    const QString why = QString("The files being added have the letter%1 %2, which plain ASCII has no place for. ")
+                            .arg(letters.size() > 1 ? "s" : "", letters);
+    if (names.isEmpty()) return why + "None of these sets has all of them, so some would still be replaced with -.";
+    if (names.size() == 1) return why + QString("That is %1: it is selected below.").arg(names.first());
+    return why + QString("Those are used by %1 (selected: %2); check the preview and choose the one that matches the disc.")
+                     .arg(names.join(" and "), names.first());
+}
+
+// Selects the set, if one is given and none but plain ASCII is selected.
+void Dialog::suggest(const QString &id) {
+    if (id.isEmpty() || m_list->currentItem()->data(Qt::UserRole).toString() != "ascii") return;
+    for (int i = 0; i < m_list->count(); ++i)
+        if (m_list->item(i)->data(Qt::UserRole).toString() == id) { m_list->setCurrentRow(i); return; }
 }
 
 QString Dialog::chosen() const {

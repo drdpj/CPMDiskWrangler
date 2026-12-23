@@ -163,6 +163,7 @@ private:
     void makeToolsMenu();
     void addOptions(QMenu *tools);
     void connectTree();
+    QStringList formatInfo() const;                   // Disc information's lines for the format and the directory
 
 private slots:
     void setLabelDialog();
