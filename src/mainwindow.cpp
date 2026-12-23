@@ -513,8 +513,8 @@ static QStringList imageInfo(const dw::device::Container &img) {
 
 static QStringList torchInfo(const Cpm::Store &v) {
     return {QString("<b>Filesystem:</b> Torch CP/N - 256 directory entries of 16 bytes in track 0 and track 1 "
-                    "sectors 0-5, an allocation map in track 1 sectors 6-7; each file reached through index sectors (one L3 sector "
-                    "for up to 128 data sectors, an L2 sector above more), two 128-byte records to a sector"),
+                    "sectors 0-5, an allocation map in track 1 sectors 6-7; each file reached through index "
+                    "sectors (one L3 sector for up to 128 data sectors, an L2 sector above more), two 128-byte records to a sector"),
             QString("<b>Directory:</b> %1 of %2 entries used; %3 of %4 sectors free")
                 .arg(v.usedEntries()).arg(Torch::Entries).arg(v.freeBlocks()).arg(Torch::Sectors - Torch::Reserved)};
 }

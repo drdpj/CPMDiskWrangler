@@ -198,8 +198,8 @@ static QString shortName(const QString &id) { return Nat::find(id).name.section(
 
 // Why there is a choice, and what the disc itself says about it.
 QString Dialog::discNote() const {
-    const QString note = "These discs are 7-bit: on machines sold in many countries the characters @ [ \\ ] ^ ` { | } ~ "
-                         "held that country's letters. Nothing on the disc says which, so choose the one that reads "
+    const QString note = "These discs are 7-bit: on machines sold in many countries the characters @ [ \\ ] ^ ` { | "
+                         "} ~ held that country's letters. Nothing on the disc says which, so choose the one that reads "
                          "right below. Only the way names and text are shown, extracted, added and viewed changes; the "
                          "disc is never altered.";
     if (!m_ev.any()) return note + (m_incoming.isEmpty() ? "\n\nNothing on this disc clearly uses them." : "");
