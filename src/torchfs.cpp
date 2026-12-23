@@ -342,15 +342,18 @@ static void markMap(QByteArray *map, const QVector<int> &sectors, bool inUse) {
 // Changes. One that fails says why and stops: what it has staged is put back by the caller's dw::fs::Disc::transact,
 // which then has every volume reload (step 6b: this class keeps no snapshot of its own).
 
-bool Fs::addFile(int user, const QString &nameIn, const QByteArray &data, quint16 attrs, const QDateTime &, bool replace,
-                 QString *err) {
+bool Fs::addFile(int user, const QString &nameIn, const QByteArray &data, quint16 attrs, const QDateTime &,
+                 bool replace, QString *err) {
     const QString name = keepCase() ? nameIn : nameIn.toUpper();
     if (!makeWay(user, name, replace, err)) return false;
     // an empty file gets one record of ^Z (address FFFF marks a deleted entry, so an entry can't be without data)
     const qint64 records = qMax<qint64>(1, (data.size() + 127) / 128);
     const int nData = int((records + 1) / 2);
     const int nIndex = nData <= PtrsPerSector ? 1 : 1 + (nData + PtrsPerSector - 1) / PtrsPerSector;
-    if (records > 65536 || nIndex > 1 + PtrsPerSector) { *err = name + ": too large for a Torch CP/N disc"; return false; }
+    if (records > 65536 || nIndex > 1 + PtrsPerSector) {
+        *err = name + ": too large for a Torch CP/N disc";
+        return false;
+    }
     int slot = -1;
     for (int i = 0; i < m_dir.size() && slot < 0; ++i) if (entryIsFree(m_dir[i])) slot = i;   // unused or deleted
     if (slot < 0) { *err = "the directory is full"; return false; }

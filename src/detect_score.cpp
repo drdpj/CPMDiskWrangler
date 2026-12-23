@@ -116,9 +116,9 @@ EInfo classify(const unsigned char *e, int index) {
 
 namespace {
 
-// Two-byte pointers read as one-byte ones come out as block, 0, block, 0, ...: read as words, at least two small numbers
-// in a row, then zeros, as many as the records need. A disc that really has one-byte pointers has a nonzero byte next
-// to each of them, so its words are 256 or more. p: the entry's 16 bytes of pointers.
+// Two-byte pointers read as one-byte ones come out as block, 0, block, 0, ...: read as words, at least two small
+// numbers in a row, then zeros, as many as the records need. A disc that really has one-byte pointers has a nonzero
+// byte next to each of them, so its words are 256 or more. p: the entry's 16 bytes of pointers.
 bool pointersLookWide(const unsigned char *p, int need) {
     int words = 0;
     for (int k = 0; k < 8; ++k) {

@@ -422,7 +422,8 @@ private:
 };
 } // namespace
 
-// What the form says of a file that can't be changed: its size, dates, and what is wrong with it. unit: "block" or "sector".
+// What the form says of a file that can't be changed: its size, dates, and what is wrong with it. unit: "block" or
+// "sector".
 static void addFileFacts(const Cpm::File &f, const QString &unit, QFormLayout *form) {
     form->addRow("Size", new QLabel(QString("%1 bytes (%2 records%3), %4 %8%5, %6 directory entr%7")
                                         .arg(f.size).arg(f.records).arg(f.exactSize ? ", exact size recorded" : "")

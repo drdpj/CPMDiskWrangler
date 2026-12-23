@@ -38,8 +38,8 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
-// What the scores mean: kept next to the numbers in detect_score.cpp (scoreDir, scoreContents, the known-format bonuses and
-// the confidence rules at the end of detect()). Change one, change the other.
+// What the scores mean: kept in step with the numbers in detect_score.cpp (scoreDir, scoreContents, the known-format
+// bonuses) and the confidence rules at the end of detect(), in detect.cpp. Change one, change the other.
 static void showScoringHelp(QWidget *parent) {
     const QString html = QStringLiteral(
         "<h3>How the readings are scored</h3>"

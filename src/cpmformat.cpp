@@ -129,7 +129,10 @@ static bool deriveBlocks(Format *f, int reserved, QString *err) {
 static bool deriveSkew(Format *f, QString *err) {
     f->xlat.clear();
     if (!f->skewtab.isEmpty()) {
-        if (f->skewtab.size() != f->sectrk) { *err = "the skew table does not have one entry per sector"; return false; }
+        if (f->skewtab.size() != f->sectrk) {
+            *err = "the skew table does not have one entry per sector";
+            return false;
+        }
         QSet<int> seen;
         for (int v : std::as_const(f->skewtab)) {
             if (v < 0 || v >= f->sectrk || seen.contains(v)) {

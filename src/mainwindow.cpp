@@ -512,8 +512,8 @@ static QStringList imageInfo(const dw::device::Container &img) {
 }
 
 static QStringList torchInfo(const Cpm::Store &v) {
-    return {QString("<b>Filesystem:</b> Torch CP/N - 256 directory entries of 16 bytes in track 0 and track 1 sectors 0-5, "
-                    "an allocation map in track 1 sectors 6-7; each file reached through index sectors (one L3 sector "
+    return {QString("<b>Filesystem:</b> Torch CP/N - 256 directory entries of 16 bytes in track 0 and track 1 "
+                    "sectors 0-5, an allocation map in track 1 sectors 6-7; each file reached through index sectors (one L3 sector "
                     "for up to 128 data sectors, an L2 sector above more), two 128-byte records to a sector"),
             QString("<b>Directory:</b> %1 of %2 entries used; %3 of %4 sectors free")
                 .arg(v.usedEntries()).arg(Torch::Entries).arg(v.freeBlocks()).arg(Torch::Sectors - Torch::Reserved)};
@@ -527,7 +527,8 @@ static QStringList parameterInfo(const Cpm::Format &f) {
     for (int b = 0; b < qMin(16, f.dirBlocks); ++b) al |= quint16(0x8000 >> b);
     QString xl;
     for (int v : f.xlat) xl += QString::number(v + 1) + " ";
-    return {QString("<b>Disc parameter block:</b> SPT %1, BSH %2, BLM %3, EXM %4, DSM %5, DRM %6, AL0 %7H, AL1 %8H, OFF %9")
+    return {QString("<b>Disc parameter block:</b> SPT %1, BSH %2, BLM %3, EXM %4, DSM %5, DRM %6, "
+                    "AL0 %7H, AL1 %8H, OFF %9")
                 .arg(f.sectrk * f.seclen / 128).arg(bsh).arg((1 << bsh) - 1).arg(f.exm).arg(f.dsm).arg(f.drm)
                 .arg(al >> 8, 2, 16, QChar('0')).arg(al & 0xFF, 2, 16, QChar('0'))
                 .arg(f.bootsec >= 0 ? f.bootsec / f.sectrk : f.boottrk),
@@ -550,7 +551,7 @@ QStringList MainWindow::formatInfo() const {
     l << "<b>Format:</b> " + f.displayName().toHtmlEscaped() + " (" + f.origin.toHtmlEscaped() + ")";
     l << "&nbsp;&nbsp;" + f.summary().toHtmlEscaped();
     if (!f.source.isEmpty()) l << "&nbsp;&nbsp;Source: " + f.source.toHtmlEscaped();
-    const bool torch = m_doc.disc().volume(0)->fsId() == "torch";      // asked of the volume, not of the format (step 5b / 5f)
+    const bool torch = m_doc.disc().volume(0)->fsId() == "torch";      // asked of the volume, not of the format
     if (torch) {
         l << torchInfo(*m_doc.store(0));
     } else {

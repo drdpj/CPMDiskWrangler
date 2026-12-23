@@ -198,15 +198,17 @@ static QString shortName(const QString &id) { return Nat::find(id).name.section(
 
 // Why there is a choice, and what the disc itself says about it.
 QString Dialog::discNote() const {
-    const QString note = "These discs are 7-bit: on machines sold in many countries the characters @ [ \\ ] ^ ` { | } ~ held "
-                         "that country's letters. Nothing on the disc says which, so choose the one that reads right below. "
-                         "Only the way names and text are shown, extracted, added and viewed changes; the disc is never "
-                         "altered.";
+    const QString note = "These discs are 7-bit: on machines sold in many countries the characters @ [ \\ ] ^ ` { | } ~ "
+                         "held that country's letters. Nothing on the disc says which, so choose the one that reads "
+                         "right below. Only the way names and text are shown, extracted, added and viewed changes; the "
+                         "disc is never altered.";
     if (!m_ev.any()) return note + (m_incoming.isEmpty() ? "\n\nNothing on this disc clearly uses them." : "");
-    return note + QString("\n\nThis disc uses those characters next to letters in %1 file name%2 and %3 place%4 in its text files")
+    return note + QString("\n\nThis disc uses those characters next to letters in %1 file name%2 and %3 place%4 "
+                          "in its text files")
                       .arg(m_ev.nameFiles).arg(m_ev.nameFiles == 1 ? "" : "s")
                       .arg(m_ev.textHits).arg(m_ev.textHits == 1 ? "" : "s") +
-           (m_ev.guess.isEmpty() ? QString(".") : QString(", and its text reads best as %1.").arg(shortName(m_ev.guess)));
+           (m_ev.guess.isEmpty() ? QString(".")
+                                 : QString(", and its text reads best as %1.").arg(shortName(m_ev.guess)));
 }
 
 // Which sets have the letters of the files being added. fits: those that have all of them.
@@ -218,7 +220,8 @@ QString Dialog::incomingNote(const QStringList &fits) const {
                             .arg(letters.size() > 1 ? "s" : "", letters);
     if (names.isEmpty()) return why + "None of these sets has all of them, so some would still be replaced with -.";
     if (names.size() == 1) return why + QString("That is %1: it is selected below.").arg(names.first());
-    return why + QString("Those are used by %1 (selected: %2); check the preview and choose the one that matches the disc.")
+    return why + QString("Those are used by %1 (selected: %2); check the preview and choose the one that matches "
+                         "the disc.")
                      .arg(names.join(" and "), names.first());
 }
 
