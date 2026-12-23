@@ -131,6 +131,126 @@ static void chooseFolder(const QString &dir) {
     });
 }
 
+// Answers what Extract and New disc image ask: the file dialog with path, the program's own dialog with its OK, a
+// question with the button given, its text kept.
+class Answers : public QObject {
+public:
+    QString path, asked;
+    QMessageBox::StandardButton button = QMessageBox::No;
+    Answers() {
+        connect(&m_tick, &QTimer::timeout, this, [this] {
+            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!d) return;
+            if (d->property("answered").toBool()) {          // back at it: it asked, and was told No
+                if (qobject_cast<QFileDialog *>(d)) d->reject();
+                return;
+            }
+            d->setProperty("answered", true);
+            if (auto *f = qobject_cast<QFileDialog *>(d)) {
+                f->findChild<QLineEdit *>("fileNameEdit")->setText(path);
+                QMetaObject::invokeMethod(f, "accept", Qt::QueuedConnection);     // it may ask: not in the timer's slot
+            } else if (auto *b = qobject_cast<QMessageBox *>(d)) {
+                asked += b->text();
+                if (QAbstractButton *x = b->button(button)) x->click(); else b->reject();
+            } else {
+                d->accept();
+            }
+        });
+        m_tick.start(30);
+    }
+private:
+    QTimer m_tick;
+};
+
+static QByteArray slurp(const QString &path) {
+    QFile f(path);
+    return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("<missing>");
+}
+
+static bool spit(const QString &path, const QByteArray &bytes) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QFile f(path);
+    return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size();
+}
+
+// Extract never overwrites a file without asking (deliberate change 26). w: 0:ONE.TXT and 3:TWO.TXT.
+static void extractAsks(MainWindow &w) {
+    DropTree *t = Tree(w);
+    Answers a;
+    QTemporaryDir td;
+    int n = 0;
+    const auto folder = [&] { a.path = td.path() + QString("/out%1").arg(++n); QDir().mkpath(a.path); };
+    const auto extract = [&](QMessageBox::StandardButton answer) {
+        a.button = answer;
+        a.asked.clear();
+        w.action(dw::ui::DiscWindow::Act::Extract)->trigger();
+        pump();
+        return a.asked;
+    };
+    const auto choose = [&](bool both) {
+        t->clearSelection();
+        QTreeWidgetItem *one = findRow(t, RowFile, 0, "ONE.TXT"), *two = findRow(t, RowFile, 3, "TWO.TXT");
+        CHECK(one && two, "both files are listed");
+        if (one) one->setSelected(true);
+        if (two && both) two->setSelected(true);
+        w.updateUi();
+        pump();
+    };
+    choose(false);
+    folder();
+    QString asked = extract(QMessageBox::No);
+    const QByteArray one = slurp(a.path + "/one.txt");
+    CHECK(asked.isEmpty() && one.startsWith("one"), "nothing there: extracted, not asked: " + asked);
+    CHECK(spit(a.path + "/one.txt", "mine"), "a file of that name there");
+    asked = extract(QMessageBox::No);
+    CHECK(asked == "one.txt already exists in that folder. Overwrite it?", "asked: " + asked);
+    CHECK(slurp(a.path + "/one.txt") == "mine", "No: it is as it was");
+    CHECK(!extract(QMessageBox::Yes).isEmpty() && slurp(a.path + "/one.txt") == one, "Yes: overwritten");
+#ifdef Q_OS_UNIX
+    folder();
+    CHECK(QFile::link(td.path() + "/nowhere", a.path + "/one.txt"), "a broken link of that name");
+    CHECK(!extract(QMessageBox::No).isEmpty() && QFileInfo(a.path + "/one.txt").isSymLink(),
+          "asked; No leaves the link");
+#endif
+    choose(true);
+    folder();
+    CHECK(spit(a.path + "/user3/two.txt", "mine"), "a file in one user's folder");
+    asked = extract(QMessageBox::No);
+    CHECK(asked == "user3/two.txt already exists in that folder. Overwrite it?", "asked: " + asked);
+    CHECK(slurp(a.path + "/user3/two.txt") == "mine" && !QFileInfo::exists(a.path + "/user0/one.txt"),
+          "No: nothing of the others written either");
+    CHECK(!extract(QMessageBox::Yes).isEmpty() && slurp(a.path + "/user3/two.txt").startsWith("two") &&
+              slurp(a.path + "/user0/one.txt") == one, "Yes: all of them written");
+}
+
+// New disc image, a name typed without its extension: added, and a file of that name asked about (deliberate change
+// 26).
+static void newImageAsks(MainWindow &w) {
+    Answers a;
+    QTemporaryDir td;
+    a.path = td.path() + "/untitled";
+    QStringList made;
+    const auto create = [&](QMessageBox::StandardButton answer) {
+        a.button = answer;
+        a.asked.clear();
+        QMetaObject::invokeMethod(&w, "newImageDialog", Qt::DirectConnection);
+        pump();
+        made = QDir(td.path()).entryList(QDir::Files);
+    };
+    create(QMessageBox::No);
+    CHECK(a.asked.isEmpty() && made.size() == 1 && made.first().startsWith("untitled."), "made as " + made.join(","));
+    const QString file = td.path() + "/" + made.value(0);
+    const QByteArray blank = slurp(file);
+    for (MainWindow *m : openWindows()) if (m != &w && m->document()->path() == file) m->close();
+    CHECK(spit(file, "mine"), "another file of that name");
+    create(QMessageBox::No);
+    CHECK(a.asked == made.value(0) + " already exists in that folder. Overwrite it?", "asked: " + a.asked);
+    CHECK(made.size() == 1 && slurp(file) == "mine", "No: it is as it was");
+    create(QMessageBox::Yes);
+    CHECK(!a.asked.isEmpty() && made.size() == 1 && slurp(file).size() == blank.size(), "Yes: the new image");
+    for (MainWindow *m : openWindows()) if (m != &w && m->document()->path() == file) m->close();
+}
+
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QApplication::setOrganizationName("cpmdiskwrangler-test");
@@ -1133,6 +1253,21 @@ int main(int argc, char **argv) {
         pump();
         finderOpen(wd + "/fo2.imd");
         CHECK(openWindows().size() == n + 2 && holding(wd + "/fo2.imd").value(0) == empty, "an empty window takes it");
+    }
+
+    printf("== files already there: Extract, New disc image\n");
+    {
+        CHECK(spit(wd + "/ask/one.txt", "one") && spit(wd + "/ask/user3/two.txt", "two"), "two files to copy in");
+        MainWindow X;
+        X.show();
+        const Cpm::Format &f = *Cpm::findFormat("ibm-3740");
+        CHECK(X.newImage(wd + "/ask.imd", dw::device::Kind::Imd, f, false, QString()), "a disc");
+        X.importPaths({wd + "/ask/one.txt", wd + "/ask/user3"}, -1);
+        MainWindow::autoAnswer = false;
+        extractAsks(X);
+        newImageAsks(X);
+        MainWindow::autoAnswer = true;
+        CHECK(X.save(), "saved");
     }
 
     shot(&A, wd + "/shots/pcw.png");

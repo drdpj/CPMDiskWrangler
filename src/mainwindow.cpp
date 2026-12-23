@@ -594,6 +594,8 @@ void MainWindow::newImageDialog() {
     QString p = QFileDialog::getSaveFileName(this, "New disc image", AppSettings().value("lastDir").toString() + "/" + f.name + (f.separateSides ? "-2sides" : "") + "." + ext,
                                              QString("Disc image (*.%1)").arg(ext));
     if (p.isEmpty()) return;
+    p = withExtension("New disc image", p, ext);
+    if (p.isEmpty()) return;
     MainWindow *w = image().isOpen() ? static_cast<MainWindow *>(createWindow()) : this;
     w->newImage(p, d.kind(), f, d.stamps(), d.label(), d.track0());
 }
