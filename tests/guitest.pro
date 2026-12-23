@@ -5,7 +5,8 @@ CONFIG += c++17 console
 CONFIG -= app_bundle
 TARGET = guitest
 SOURCES += guitest.cpp ../src/mainwindow.cpp ../src/formatdialog.cpp ../src/newdisc.cpp ../src/natchars.cpp ../src/natsets.cpp ../src/viewer.cpp ../src/viewtext.cpp ../src/icon.cpp \
-           ../src/dragout.cpp ../src/hostpolicy.cpp ../src/cpmformat.cpp ../src/cpmfs.cpp ../src/torchfs.cpp \
+           ../src/dragout.cpp ../src/hostpolicy.cpp ../src/cpmformat.cpp ../src/cpmfs.cpp ../src/cpmfs_map.cpp \
+           ../src/torchfs.cpp \
            ../src/detect.cpp ../src/detect_score.cpp ../src/cpmvolume.cpp
 HEADERS += ../src/mainwindow.h ../src/mainwindow_p.h ../src/formatdialog.h ../src/newdisc.h ../src/natchars.h ../src/natsets.h ../src/viewer.h ../src/viewtext.h ../src/icon.h \
            ../src/dragout.h ../src/hostpolicy.h ../src/cpmformat.h ../src/cpmfs.h ../src/torchfs.h ../src/detect.h \

@@ -18,7 +18,8 @@ unix:!macx {
     INSTALLS += target
 }
 RESOURCES += src/resources.qrc                      # the built-in and cpmtools diskdefs
-SOURCES += src/cli/main.cpp src/cli/backend.cpp src/cpmformat.cpp src/cpmfs.cpp src/torchfs.cpp src/detect.cpp \
+SOURCES += src/cli/main.cpp src/cli/backend.cpp src/cpmformat.cpp src/cpmfs.cpp src/cpmfs_map.cpp src/torchfs.cpp \
+    src/detect.cpp \
     src/detect_score.cpp src/cpmvolume.cpp \
            src/natsets.cpp src/hostpolicy.cpp
 HEADERS += src/cli/backend.h src/cpmformat.h src/cpmstore.h src/cpmfs.h src/torchfs.h src/detect.h src/detect_p.h \
