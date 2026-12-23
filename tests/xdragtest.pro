@@ -7,6 +7,7 @@ TARGET = xdragtest
 LIBS += -lxcb                                        # the strict drop target (core/tests/xdndtarget.h)
 SOURCES += xdragtest.cpp ../src/mainwindow.cpp ../src/formatdialog.cpp ../src/newdisc.cpp ../src/natchars.cpp ../src/natsets.cpp ../src/viewer.cpp ../src/viewtext.cpp ../src/icon.cpp \
            ../src/dragout.cpp ../src/hostpolicy.cpp ../src/cpmformat.cpp ../src/cpmfs.cpp ../src/cpmfs_map.cpp \
+           ../src/cpmfs_new.cpp \
            ../src/torchfs.cpp \
            ../src/detect.cpp ../src/detect_score.cpp ../src/cpmvolume.cpp
 HEADERS += ../core/tests/xdndtarget.h ../src/mainwindow.h ../src/mainwindow_p.h ../src/formatdialog.h ../src/newdisc.h ../src/natchars.h ../src/natsets.h ../src/viewer.h \

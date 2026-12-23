@@ -4,7 +4,8 @@ QT -= gui
 CONFIG += c++17 console
 CONFIG -= app_bundle
 TARGET = fstest
-SOURCES += fstest.cpp ../src/cpmformat.cpp ../src/cpmfs.cpp ../src/cpmfs_map.cpp ../src/torchfs.cpp ../src/detect.cpp \
+SOURCES += fstest.cpp ../src/cpmformat.cpp ../src/cpmfs.cpp ../src/cpmfs_map.cpp ../src/cpmfs_new.cpp \
+    ../src/torchfs.cpp ../src/detect.cpp \
     ../src/detect_score.cpp
 HEADERS += ../src/cpmformat.h ../src/cpmfs.h ../src/torchfs.h ../src/detect.h ../src/detect_p.h
 RESOURCES += ../src/resources.qrc

@@ -32,7 +32,8 @@ if(APPLE)
 endif()
 add_executable(cpmdiskwrangler MACOSX_BUNDLE ${CPMDW_RC} ${CPMDW_ICNS} src/resources.qrc src/licences.qrc
     src/main.cpp src/mainwindow.cpp src/formatdialog.cpp src/newdisc.cpp src/natchars.cpp src/natsets.cpp src/viewer.cpp src/viewtext.cpp src/icon.cpp src/dragout.cpp src/hostpolicy.cpp
-    src/cpmformat.cpp src/cpmfs.cpp src/cpmfs_map.cpp src/torchfs.cpp src/detect.cpp src/detect_score.cpp
+    src/cpmformat.cpp src/cpmfs.cpp src/cpmfs_map.cpp src/cpmfs_new.cpp src/torchfs.cpp src/detect.cpp
+    src/detect_score.cpp
     src/cpmvolume.cpp
     src/mainwindow.h src/mainwindow_p.h src/formatdialog.h src/newdisc.h src/natchars.h src/natsets.h src/viewer.h src/viewtext.h src/icon.h src/dragout.h src/hostpolicy.h
     src/cpmformat.h src/cpmstore.h src/cpmfs.h src/torchfs.h src/detect.h src/detect_p.h src/cpmvolume.h)
@@ -52,7 +53,7 @@ set_target_properties(cpmdiskwrangler PROPERTIES
 install(TARGETS cpmdiskwrangler RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} BUNDLE DESTINATION .)
 # cpmdw: the command-line program (QtCore only; no window, no display). Built beside the GUI program.
 add_executable(cpmdw src/resources.qrc src/cli/main.cpp src/cli/backend.cpp src/cpmformat.cpp src/cpmfs.cpp
-    src/cpmfs_map.cpp
+    src/cpmfs_map.cpp src/cpmfs_new.cpp
     src/torchfs.cpp src/detect.cpp src/detect_score.cpp
     src/cpmvolume.cpp src/natsets.cpp src/hostpolicy.cpp
     src/cli/backend.h src/cpmformat.h src/cpmstore.h src/cpmfs.h src/torchfs.h src/detect.h src/detect_p.h
