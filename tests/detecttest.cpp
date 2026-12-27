@@ -53,6 +53,7 @@ int main(int argc, char **argv) {
             printf("  %2d. %7.1f  %-14s %s\n", i + 1, c.score, qPrintable(c.fmt.name), qPrintable(c.fmt.summary()));
             if (verbose || i == 0) printf("        %s\n", qPrintable(c.evidence.mid(1).join("; ")));
             if (verbose) printf("        key %s\n", qPrintable(c.key()));
+            if (verbose && c.readsOn) printf("        files read on: %.2f (%d looked at)\n", *c.readsOn, int(qMax(c.seams.size(), c.records.size())));
         }
         {   // detection by tiers (DiskWranglerCore): what the program does with it - open, ask, or hand it to Acorn Disk Wrangler
             const dw::fs::Verdict vd = Cpm::verdict(img, p, r);

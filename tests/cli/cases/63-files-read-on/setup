@@ -1,0 +1,31 @@
+#!/bin/bash
+# a raw Research Machines single-density disc, a disc on each side, whose second side is nearly empty (as bbcto380Z.img). Read as
+# 8 x 256 its directory is right, and every piece of its text is still text, but the pieces are in the wrong order
+mkdir h
+python3 -I - <<'PY'
+import random
+words = """the disc drive reads each sector of a track and the program then writes what it found to the other drive so that a copy may
+be made of any file which was on it before you type the name of the file wait for the light to go out if there is no room left the
+machine will say so and nothing is lost press return when you are ready to begin again with another disc in the same drive""".split()
+r = random.Random(380)
+for n in range(1, 6):
+    lines, line = [], ""
+    while sum(map(len, lines)) < 900 * n + 700:
+        w = r.choice(words)
+        if len(line) + len(w) > 64:
+            lines.append(line + "\r\n")
+            line = ""
+        line += (" " if line else "") + w
+    open("h/PAGE%d.TXT" % n, "wb").write("".join(lines).encode())
+# files with a record that isn't text before their end-of-file mark: read right they count against a layout, and with the
+# record of the mark moved forward they don't
+text = open("h/PAGE5.TXT", "rb").read()
+for n in range(1, 7):
+    part = text[n * 300:][:640]
+    open("h/FORM%d.X" % n, "wb").write(part[:128] + bytes(i % 7 for i in range(128)) + part[256:] + part[:90] + bytes([26]) * 38)
+PY
+printf 'One short file.\r\n' > h/SIDE1.TXT
+touch -d '2000-01-01 00:00:00' h/*
+$TOOL new img.raw --container=raw --format=rm-sd --separate-sides --quiet
+$TOOL --vol=side0 put img.raw h/PAGE*.TXT h/FORM*.X / --format=rm-sd --quiet
+$TOOL --vol=side1 put img.raw h/SIDE1.TXT 15: --format=rm-sd --quiet

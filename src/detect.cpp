@@ -850,6 +850,11 @@ static void reportFiles(const Rivals &rivals, bool badSectors, const QString &fo
     // unless it is only a search result and the known format is the sensible reading.
     res->safeToWrite = clean && !badSectors && !rivals.other &&
                        (best.remembered || (best.fromLibrary && !rivals.sameFiles));
+    // A known format has more to go by than this, and some files' sectors do have nothing to do with each other.
+    if (best.scrambled() && !best.fromLibrary && !best.remembered) {
+        res->confidence = "low";
+        res->why += " But its files don't read on from one sector to the next, so they may be scrambled.";
+    }
     if (!foreign.isEmpty() && !best.remembered) {
         res->safeToWrite = false;
         if (res->confidence == "high") res->confidence = "medium";
@@ -953,6 +958,7 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
     const Dropped dropped = dropEmptyButUsed(img, &all);
     if (raw && !img.rawLayout().sameShape(lastLayout)) useLayout(img, lastLayout, lastLayout.firstId);
     for (Candidate &c : all) adjustScore(img, &c);
+    scoreSeams(img, &all);
     res.ranked = rankReadings(all, raw, keep);
 
     if (raw && (!res.ranked.isEmpty() || dropped.layout.valid())) {

@@ -75,6 +75,20 @@ relies on are in [disc-formats.md](disc-formats.md).
    tracks have whole and that takes in most of a track. Nothing says beforehand which reading is right: the files' contents do, as for any
    other rival. No number is special (0 is a real sector on Acorn, Torch, Kaypro and Einstein discs). The physical description names what was left out.
 
+7c. Whether the files read on (`scoreSeams`, `JoinModel`; an addition to the checks above, which are as they were). A wrong skew or sector size can list every
+   file and give each piece of its text as text, but in the wrong order: a raw `rm-sd` disc read as 8 x 256 was "high" like that. So the last byte before
+   each sector is compared with the first of it, and the same at the 128-byte records inside a sector (a layout can have one right and not the other: the worse
+   counts). `JoinModel` learns which byte follows which on this disc, from the insides of its records, which no layout changes; nothing is learnt beforehand.
+   `readsOn` puts it on a scale from 0, no better than the same pieces in any order, to 1, as well as neighbouring bytes inside a record.
+   Files whose neighbouring bytes have nothing to do with each other (compressed ones; `fstest`'s random ones) say nothing: that needs to be three standard
+   deviations beyond what the orders give by chance.
+   - A reading loses 8 points a file (a text file that doesn't stay text) when another, listing as many files or more, is better by over half the scale.
+   - An unknown layout nearer 0 than 1 (`scrambled()`), with none better, has confidence `low`. A known format is never judged by this alone: some files are
+     128-byte records with nothing to do with each other (Pascal's error messages), and 10 of 463 readings known to be right are below 0.5.
+   - Measured (27 Dec 2026): 453 of those 463 are above 0.5, most from 0.7 to 1; wrong orders gather about 0. Tried first and dropped: the raw sums, which can't be
+     compared (a wrong reading may take a file's blocks from data with more pattern in it), and a fixed limit at 0.5 (`LOGO4.IMD`, right at 0.46).
+   - `detecttest -v` prints it for each reading.
+
 ## A format named or chosen by hand
 `Detect::evaluateChosen` (`cpmdw --format`, and Try these settings in the format window) reads a raw image in each way its size allows for that format - the
 layouts step 1 tries for a known one: cylinder by cylinder or side after side, track 0 at its own size or padded - and keeps the best. Before, only the first was

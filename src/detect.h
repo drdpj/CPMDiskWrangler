@@ -28,6 +28,7 @@
 
 #include <QStringList>
 #include <QVector>
+#include <optional>
 
 #include "cpmformat.h"
 #include <diskwrangler/device/container.h>
@@ -43,6 +44,11 @@ struct Candidate {
     int files = 0, fileEntries = 0, badEntries = 0, badPointers = 0, crossLinks = 0, exactCounts = 0;
     int widePointers = 0;            // entries whose block pointers read as two bytes wide (see scoreDir)
     int textGood = 0, textBad = 0, startsBlank = 0;
+    // For each file looked at, three bytes for each of its sectors after the first: the last byte before it and its first
+    // two (see JoinModel). records: the same for the 128-byte records that start inside a sector.
+    QVector<QByteArray> seams, records;
+    std::optional<double> readsOn;   // JoinModel::readsOn of them, the worse of the two; in detect()'s results
+    bool scrambled() const { return readsOn && *readsOn <= 0.5; }        // nearer to any order than to the right one
     QStringList evidence;            // for the format dialog
     double base = 0;                 // the part of score that evaluate() gave (the rest: known format, IDs, ...)
     int baseLines = 0;               // the evidence lines evaluate() wrote (the first ones)

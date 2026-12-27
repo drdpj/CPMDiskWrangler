@@ -1,0 +1,164 @@
+{
+    "changes": [
+        {
+            "from": "FORM1.X",
+            "note": null,
+            "op": "add",
+            "path": "form1.x",
+            "vol": "side 0"
+        },
+        {
+            "from": "FORM2.X",
+            "note": null,
+            "op": "add",
+            "path": "form2.x",
+            "vol": "side 0"
+        },
+        {
+            "from": "FORM3.X",
+            "note": null,
+            "op": "add",
+            "path": "form3.x",
+            "vol": "side 0"
+        },
+        {
+            "from": "FORM4.X",
+            "note": null,
+            "op": "add",
+            "path": "form4.x",
+            "vol": "side 0"
+        },
+        {
+            "from": "FORM5.X",
+            "note": null,
+            "op": "add",
+            "path": "form5.x",
+            "vol": "side 0"
+        },
+        {
+            "from": "FORM6.X",
+            "note": null,
+            "op": "add",
+            "path": "form6.x",
+            "vol": "side 0"
+        },
+        {
+            "from": "PAGE1.TXT",
+            "note": null,
+            "op": "add",
+            "path": "page1.txt",
+            "vol": "side 0"
+        },
+        {
+            "from": "PAGE2.TXT",
+            "note": null,
+            "op": "add",
+            "path": "page2.txt",
+            "vol": "side 0"
+        },
+        {
+            "from": "PAGE3.TXT",
+            "note": null,
+            "op": "add",
+            "path": "page3.txt",
+            "vol": "side 0"
+        },
+        {
+            "from": "PAGE4.TXT",
+            "note": null,
+            "op": "add",
+            "path": "page4.txt",
+            "vol": "side 0"
+        },
+        {
+            "from": "PAGE5.TXT",
+            "note": null,
+            "op": "add",
+            "path": "page5.txt",
+            "vol": "side 0"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.raw",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "FORM1.X",
+                "host": "form1.x",
+                "sidecar": false,
+                "size": 768
+            },
+            {
+                "from": "FORM2.X",
+                "host": "form2.x",
+                "sidecar": false,
+                "size": 768
+            },
+            {
+                "from": "FORM3.X",
+                "host": "form3.x",
+                "sidecar": false,
+                "size": 768
+            },
+            {
+                "from": "FORM4.X",
+                "host": "form4.x",
+                "sidecar": false,
+                "size": 768
+            },
+            {
+                "from": "FORM5.X",
+                "host": "form5.x",
+                "sidecar": false,
+                "size": 768
+            },
+            {
+                "from": "FORM6.X",
+                "host": "form6.x",
+                "sidecar": false,
+                "size": 768
+            },
+            {
+                "from": "PAGE1.TXT",
+                "host": "page1.txt",
+                "sidecar": false,
+                "size": 1625
+            },
+            {
+                "from": "PAGE2.TXT",
+                "host": "page2.txt",
+                "sidecar": false,
+                "size": 2519
+            },
+            {
+                "from": "PAGE3.TXT",
+                "host": "page3.txt",
+                "sidecar": false,
+                "size": 3444
+            },
+            {
+                "from": "PAGE4.TXT",
+                "host": "page4.txt",
+                "sidecar": false,
+                "size": 4358
+            },
+            {
+                "from": "PAGE5.TXT",
+                "host": "page5.txt",
+                "sidecar": false,
+                "size": 5261
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "side 0",
+    "warnings": [
+    ]
+}

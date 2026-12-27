@@ -1,0 +1,293 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.raw",
+    "ok": true,
+    "result": {
+        "app": {
+            "charset": "ascii",
+            "confidence": "medium",
+            "format": {
+                "description": "Research Machines 380Z/480Z single density (MDS), 40 track, FM 16 x 128",
+                "diskdef": "diskdef rm-sd\n  seclen 128\n  tracks 40\n  separatesides yes\n  sectrk 16\n  blocksize 1024\n  maxdir 64\n  skew 3\n  boottrk 3\n  os 2.2\nend",
+                "name": "rm-sd",
+                "origin": "built-in",
+                "summary": "16 x 128 bytes/track, 40 tracks (per side; 2 sides, a disc on each), skew 3, 3 boot tracks, 1K blocks, 64 directory entries, CP/M 2.2, 74K"
+            },
+            "fromLibrary": true,
+            "kind": "cpm",
+            "lowerCaseNames": false,
+            "os": "2.2",
+            "physical": "raw sector image: 40 cylinders, 2 sides, 16 x 128-byte sectors per track (raw: 163840 bytes, side 0 then side 1)",
+            "safeToWrite": false,
+            "separateSides": true,
+            "why": "No other layout comes close. The best reading still has inconsistencies."
+        },
+        "candidates": [
+            {
+                "description": "CP/M disc (rm-sd)",
+                "evidence": [
+                    "signature:d84d8e7b1faf2bb7d61290a52320ae63",
+                    "11 files in 11 directory entries",
+                    "block counts match record counts in 11 of 11 entries",
+                    "the first file block follows the directory",
+                    "text files read as text: 5 of 11",
+                    "a known format (built-in), a separate disc on each side",
+                    "side 1: 1 files, a sensible directory"
+                ],
+                "fsId": "cpm",
+                "name": "CP/M",
+                "notes": [
+                    "No other layout comes close. The best reading still has inconsistencies."
+                ],
+                "probe": "cpm",
+                "safeToWrite": false,
+                "supported": true,
+                "tier": "likely"
+            }
+        ],
+        "chosen": {
+            "description": "CP/M disc (rm-sd)",
+            "evidence": [
+                "signature:d84d8e7b1faf2bb7d61290a52320ae63",
+                "11 files in 11 directory entries",
+                "block counts match record counts in 11 of 11 entries",
+                "the first file block follows the directory",
+                "text files read as text: 5 of 11",
+                "a known format (built-in), a separate disc on each side",
+                "side 1: 1 files, a sensible directory"
+            ],
+            "fsId": "cpm",
+            "name": "CP/M",
+            "notes": [
+                "No other layout comes close. The best reading still has inconsistencies."
+            ],
+            "probe": "cpm",
+            "safeToWrite": false,
+            "supported": true,
+            "tier": "likely"
+        },
+        "container": {
+            "kind": "raw",
+            "name": "raw sector image",
+            "readOnly": false,
+            "size": 163840
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 64,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 53,
+                    "free": 47104,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 75776
+                },
+                "label": "side 0",
+                "readOnly": true,
+                "readOnlyWhy": "the format is not confirmed; use --format=rm-sd",
+                "vol": "side0",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            },
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 64,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 63,
+                    "free": 72704,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 75776
+                },
+                "label": "side 1",
+                "readOnly": true,
+                "readOnlyWhy": "the format is not confirmed; use --format=rm-sd",
+                "vol": "side1",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

@@ -21,6 +21,7 @@
 #include "detect.h"
 
 #include <climits>
+#include <optional>
 
 namespace Detect {
 
@@ -46,7 +47,24 @@ bool readLogical(const dw::device::Container &img, const Cpm::Format &f, qint64 
 QVector<EInfo> classifyAll(const QByteArray &dir);
 DirScore scoreDir(const Cpm::Format &f, const QVector<EInfo> &ent);
 QByteArray discStart(const dw::device::Container &img, int n, int *seclen);
+// Which byte follows which on this disc, learnt from the insides of its 128-byte records: they are the same however the
+// disc is laid out. It tells whether a reading's files read on from one sector to the next.
+class JoinModel {
+public:
+    explicit JoinModel(const dw::device::Container &img);
+    // 1: the files read on across their sectors' seams as they do inside a sector; 0: no better than with their sectors
+    // in any other order. files: Candidate::seams. None: they say nothing, as their
+    // bytes don't go together even inside a sector by more than chance explains (compressed files), or all start alike.
+    std::optional<double> readsOn(const QVector<QByteArray> &files) const;
+
+private:
+    double likelier(int first, int second) const;            // how much likelier second is after first than anywhere
+    QVector<int> m_pairs, m_first, m_second;                 // counts: of a pair (first * 256 + second), of each byte
+    int m_total = 0;
+};
 bool emptyButUsed(const dw::device::Container &img, const Cpm::Format &f);
+// Tells apart the readings that list the same files, by whether the files read on from sector to sector (JoinModel).
+void scoreSeams(const dw::device::Container &img, QVector<Candidate> *all);
 // The library's format of f's layout, one with the disc's sector IDs first; null if none.
 const Cpm::Format *libraryMatch(const Cpm::Format &f, int firstId, bool haveIds);
 

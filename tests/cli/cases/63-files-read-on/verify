@@ -1,0 +1,2 @@
+for i in 1 2 3 4 5; do head -c $(stat -c %s h/PAGE$i.TXT) out/page$i.txt | cmp - h/PAGE$i.TXT; done
+for i in 1 2 3 4 5 6; do cmp out/form$i.x h/FORM$i.X; done
