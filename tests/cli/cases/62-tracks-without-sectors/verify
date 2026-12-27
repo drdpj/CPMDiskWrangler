@@ -1,0 +1,1 @@
+for s in a b c; do for i in 1 2 3; do cmp out/$s/text$i.txt h/TEXT$i.TXT; done; done

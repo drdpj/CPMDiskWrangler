@@ -1,0 +1,60 @@
+{
+    "changes": [
+        {
+            "from": "TEXT1.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text1.txt",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT2.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text2.txt",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT3.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text3.txt",
+            "vol": "CP/M"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_first.imd",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "TEXT1.TXT",
+                "host": "text1.txt",
+                "sidecar": false,
+                "size": 2048
+            },
+            {
+                "from": "TEXT2.TXT",
+                "host": "text2.txt",
+                "sidecar": false,
+                "size": 2048
+            },
+            {
+                "from": "TEXT3.TXT",
+                "host": "text3.txt",
+                "sidecar": false,
+                "size": 2048
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

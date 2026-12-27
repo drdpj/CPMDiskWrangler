@@ -1,0 +1,8 @@
+$TOOL info img_middle.imd --json
+$TOOL get img_middle.imd '*' out/a --json
+$TOOL info img_end.imd --json
+$TOOL get img_end.imd '*' out/b --json
+$TOOL info img_first.imd --json
+$TOOL get img_first.imd '*' out/c --json
+$TOOL map img_middle.imd --json
+$TOOL check img_middle.imd --json

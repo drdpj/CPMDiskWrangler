@@ -1,0 +1,27 @@
+#!/bin/bash
+# a disc with tracks that have no sectors at all, as a capture of an 80-track disc with unused tracks had (v1.11.1 crashed on it):
+# in the middle of the data, at the end, and on track 0
+mkdir h
+for i in 1 2 3; do for n in $(seq 1 400); do echo "File $i, line $n."; done | head -c 2048 > h/TEXT$i.TXT; done
+touch -d '2000-01-01 00:00:00' h/*
+$TOOL new whole.imd --container=imd --format=rm-dd --quiet
+$TOOL put whole.imd h/TEXT*.TXT / --format=rm-dd --quiet
+python3 -I - <<'PY'
+d = open("whole.imd", "rb").read()
+
+def without(name, cylinders):
+    p = d.index(b"\x1a") + 1
+    out = bytearray(d[:p])
+    while p < len(d):
+        mode, cyl, head, n, size = d[p:p + 5]
+        start = p
+        p += 5 + n
+        for _ in range(n):
+            p += 1 if d[p] == 0 else 2 if d[p] % 2 == 0 else 1 + (128 << size)
+        out += bytes([0, cyl, head, 0, 0]) if cyl in cylinders else d[start:p]
+    open(name, "wb").write(out)
+
+without("img_middle.imd", range(20, 30))
+without("img_end.imd", range(36, 40))
+without("img_first.imd", [0])
+PY

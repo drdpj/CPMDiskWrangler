@@ -173,7 +173,7 @@ static double oddTrackPenalty(const dw::device::Container &img, const Cpm::Forma
         if (!f.locate(t * f.sectrk, &c, &h, &i)) continue;
         const dw::device::Track *tr = img.track(c, h);
         const auto holdsAll = [&] { return int(tr->secs.size()) == f.sectrk || numbers.heldBy(*tr) == f.sectrk; };
-        if (tr && tr->secs[0].size == f.seclen && holdsAll()) continue;
+        if (tr && !tr->secs.isEmpty() && tr->secs[0].size == f.seclen && holdsAll()) continue;
         const double after = double(f.tracks - 1 - t) / dataTracks;
         if (after > 0) {
             p += 3.0 * after;
