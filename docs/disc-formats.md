@@ -256,6 +256,20 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
 - **DSK / EDSK**: standard (fixed track size) and extended (track size table); sector data in recorded order;
   weak or short sectors (stored length != nominal) are read but never written.
 
+## Sectors that aren't the format's
+A disc's tracks can hold sectors besides the ones CP/M uses, and a capture can lose one or give it twice. So each side of a disc has a
+`Cpm::Numbering`, worked out from the format and from what most of that side's tracks hold, and `Cpm::SectorFinder` looks sectors up by number:
+- **Extra sectors** are passed over: never read, written, cleared or counted as bad. The file keeps them as they were.
+- **A sector read twice** counts once (the first), and the track can't be written.
+- **A lost sector** can't be read, and the ones after it stay where they are. Before, they moved up one and files came out scrambled.
+- When most tracks don't have the numbers whole, or the image is raw, sectors are found by their position, as before.
+
+Seen on real discs:
+- **Research Machines single density, a sector 0 after 1-16**, normally on cylinders 2-39 (confidence: high, from RM's own `FORMAT.COM` V 4.2B). Its table
+  of sector numbers ends in a 0, and the loop that builds a track takes that for one more. There is no room for it: it runs into the index hole and holds only
+  the start of the track again. Images made through TeleDisk have it without a read error.
+- The same discs captured another way: sectors numbered 117 or 128, and tracks read more than once round (27 sectors, most of them twice).
+
 ## Behaviour that follows from the formats
 * Exact file sizes are kept where the disc can record them: the last-record byte count used by CP/M 3 and
   cpmtools.

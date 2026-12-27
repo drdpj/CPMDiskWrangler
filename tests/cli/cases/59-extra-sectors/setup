@@ -1,0 +1,59 @@
+#!/bin/bash
+# discs whose tracks hold sectors that aren't the format's. Research Machines single density, with the sector 0 that its FORMAT
+# leaves on cylinders 2-39, with and without the read error a capture gives it; the same with a sector lost and one read twice
+# too; and blank. Then other formats with other numbers: Osborne with 78 and 199, and a Kaypro (whose own numbers start at 0)
+mkdir h
+for i in 1 2 3 4 5 6; do for n in $(seq 1 400); do echo "File $i, line $n."; done | head -c $((i * 900)) > h/TEXT$i.TXT; done
+printf 'A new file.\r\n' > h/NEW.TXT
+touch -d '2000-01-01 00:00:00' h/*
+$TOOL new clean.imd --container=imd --format=rm-sd --quiet
+cp clean.imd blank.imd
+for f in osborne1 kpii; do
+  $TOOL new $f.imd --container=imd --format=$f --quiet
+  $TOOL put $f.imd h/TEXT*.TXT / --format=$f --quiet
+done
+$TOOL put clean.imd h/TEXT*.TXT / --format=rm-sd --quiet
+cat > stray.py <<'PY'
+import sys
+JUNK = bytes([0xE5]) * 80 + bytes(6) + b"\xFE" + bytes(range(41))      # what the capture holds: the track's start again
+
+def tracks(d):
+    p = d.index(b"\x1a") + 1
+    while p < len(d):
+        mode, cyl, head, n, size = d[p:p + 5]
+        ids = d[p + 5:p + 5 + n]
+        p += 5 + n
+        secs = []
+        for r in ids:
+            length = 1 if d[p] == 0 else 2 if d[p] % 2 == 0 else 1 + (128 << size)
+            secs.append((r, d[p:p + length]))
+            p += length
+        yield mode, cyl, head, size, secs
+
+def add(src, dst, kind, damage=False, extra=(0,)):
+    d = open(src, "rb").read()
+    out = bytearray(d[:d.index(b"\x1a") + 1])
+    for mode, cyl, head, size, secs in tracks(d):
+        if damage and cyl == 39:
+            secs = [s for s in secs if s[0] != 5]                       # a sector lost, where no file is
+        if damage and cyl == 3:
+            secs = [secs[0]] + secs                                     # one read twice, in the directory's track
+        if cyl >= 2:
+            secs = secs + [(r, bytes([kind]) + JUNK * (1 << size)) for r in extra]
+        out += bytes([mode, cyl, head, len(secs), size]) + bytes(r for r, _ in secs) + b"".join(x for _, x in secs)
+    open(dst, "wb").write(out)
+
+def strays(path):
+    return [(c, x) for _, c, _, _, secs in tracks(open(path, "rb").read()) for r, x in secs if r == 0]
+PY
+python3 -I - <<'PY'
+import sys
+sys.path.insert(0, ".")
+from stray import add
+add("clean.imd", "img.imd", 5)                       # 5: a data error
+add("clean.imd", "img_noerror.imd", 1)
+add("clean.imd", "img_damaged.imd", 5, damage=True)
+add("blank.imd", "img_blank.imd", 5)
+add("osborne1.imd", "img_osborne.imd", 1, extra=(78, 199))
+add("kpii.imd", "img_kaypro.imd", 1, extra=(77,))
+PY

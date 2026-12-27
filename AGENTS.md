@@ -38,7 +38,9 @@ the file or topic you need, then read that row.
 ## The rules that must not be broken
 1. **Nothing is written to the file except by `Container::commit()` / `saveAs()`.** Filesystem code writes through
    `Container::write`, which stages; every read overlays the staging.
-2. **Sectors are addressed by sector ID order, never file order.** `Track::byId` maps a logical index to the
+2. **A format's sectors are found by their numbers, through `Cpm::SectorFinder`, never by counting along the track** (that is only
+   the fallback, when the numbers aren't known: raw images have none). Extra sectors are then passed over, and a lost or repeated one
+   doesn't move the others. `Format::locate` alone doesn't know the disc. And sector ID order, never file order: `Track::byId` maps a logical index to the
    recorded order. ImageDisk/TeleDisk tracks are often rotated (Osborne single density: IDs 2,3,...,10,1);
    reading in file order gives a plausible but wrong directory. (Others have made this mistake: see the
    o1next repository's notes.)
@@ -131,4 +133,5 @@ is built but not run by `run_all.sh`: run it by hand to show the owner a new or 
 Other BBC Micro CP/M systems; a check of Torch CP/N discs written here on a real Torch (or an emulator running CP/N);
 unsqueezing .?Q? files in the viewer; per-head sector bases
 (Kaypro 4 side 1); TeleDisk 1.x LZW; DateStamper stamps; CP/M 3 passwords (kept, not
-checked); an MBASIC detokeniser for the viewer; writing TeleDisk.
+checked); an MBASIC detokeniser for the viewer; writing TeleDisk; reading a disc with a sector missing from every track by the known
+format it was (the gap allowed for, so that files without a part in it read correctly; docs/detection.md, 7a, only reports it now).

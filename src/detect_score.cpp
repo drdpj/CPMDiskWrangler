@@ -31,12 +31,13 @@ bool readLogical(const dw::device::Container &img, const Cpm::Format &f, qint64 
     out->clear();
     out->reserve(len);
     const int sl = f.seclen;
+    const Cpm::SectorFinder finder(img, f);
     qint64 abs = qint64(f.dataStart) * sl + off;
     QByteArray s;
     while (len > 0) {
         int lsec = int(abs / sl), within = int(abs % sl);
         int c, h, i;
-        if (!f.locate(lsec, &c, &h, &i) || c >= img.cylinders() || h >= img.heads()) return false;
+        if (!finder.locate(lsec, &c, &h, &i) || c >= img.cylinders() || h >= img.heads()) return false;
         if (!img.read(c, h, i, &s) || s.size() != sl) return false;
         if (f.complement) Cpm::invertBytes(&s);
         int n = qMin(len, sl - within);
@@ -366,16 +367,22 @@ int strayRecords(const dw::device::Container &img, const Cpm::Format &f) {
             QString e;
             if (!g.derive(&e)) continue;
         }
+        const Cpm::SectorFinder finder(img, g);
         int c, h, i;
         for (int l = g.offsetSectors; l < g.dataStart; ++l)
-            if (g.locate(l, &c, &h, &i)) boot.insert(key(c, h, i));
+            if (finder.locate(l, &c, &h, &i)) boot.insert(key(c, h, i));
     }
+    const Cpm::Numbering numbers = Cpm::numberingOn(img, f);
+    const auto leftOut = [&](int c, int h, int i) {              // a sector that isn't the format's: junk
+        const dw::device::Track *t = img.track(c, h);
+        return t && numbers.covers(*t) && !numbers.has(h, t->secs[t->byId[i]].r);
+    };
     int n = 0;
     QByteArray s;
     for (int c = 0; c < img.cylinders(); ++c)
         for (int h = 0; h < img.heads(); ++h)
             for (int i = 0; i < img.sectorCount(c, h); ++i) {
-                if (boot.contains(key(c, h, i)) || !img.read(c, h, i, &s)) continue;
+                if (leftOut(c, h, i) || boot.contains(key(c, h, i)) || !img.read(c, h, i, &s)) continue;
                 for (int r = 0; r + 128 <= s.size(); r += 128)
                     if (s.mid(r, 128).count(s[r]) != 128) ++n;
             }
@@ -527,7 +534,7 @@ Candidate evaluateSide(const dw::device::Container &img, const Cpm::Format &f, i
 void scoreKnownFormat(Candidate *cp, const Cpm::Format &lib, const dw::device::Container &img) {
     Candidate &c = *cp;
     const bool haveIds = img.kind() != dw::device::Kind::Raw;
-    const dw::device::Shape sh = img.shape();
+    const dw::device::Shape sh = Cpm::shapeFor(img, lib);
     c.fromLibrary = true;
     c.score += 3;
     c.evidence << "a known format (" + lib.origin + ")";

@@ -1,0 +1,5 @@
+$TOOL info img.imd --json
+# a low confidence, read-only, and the reason
+$TOOL info img_lost.imd --json
+$TOOL put img_lost.imd h/TEXT1.TXT 1: --json
+$TOOL info img_odd.imd --json

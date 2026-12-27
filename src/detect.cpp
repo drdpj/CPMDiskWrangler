@@ -165,12 +165,14 @@ static double oddTrackPenalty(const dw::device::Container &img, const Cpm::Forma
     const int reserved = f.dataStart / f.sectrk;
     const int dataTracks = f.tracks - reserved;
     if (dataTracks < 4) return 0;
+    const Cpm::Numbering numbers = Cpm::numberingOn(img, f);
     double p = 0;
     for (int t = reserved; t < f.tracks; ++t) {
         int c, h, i;
         if (!f.locate(t * f.sectrk, &c, &h, &i)) continue;
         const dw::device::Track *tr = img.track(c, h);
-        if (tr && int(tr->secs.size()) == f.sectrk && tr->secs[0].size == f.seclen) continue;
+        const auto holdsAll = [&] { return int(tr->secs.size()) == f.sectrk || numbers.heldBy(*tr) == f.sectrk; };
+        if (tr && tr->secs[0].size == f.seclen && holdsAll()) continue;
         const double after = double(f.tracks - 1 - t) / dataTracks;
         if (after > 0) {
             p += 3.0 * after;
@@ -321,15 +323,27 @@ static bool useLayout(dw::device::Container &img, RawLayout l, int firstId = 1) 
 }
 
 namespace {
-// The image as one physical layout reads it: a raw image's layout being tried, or the container's own shape.
+// The image as one physical layout reads it: a raw image's layout being tried, or the container's own shape, with every
+// sector or (numbers) with only some of them.
 struct Attempt {
-    Attempt(const dw::device::Container &image, const RawLayout &l)
-        : img(image), shape(image.shape()), raw(image.kind() == dw::device::Kind::Raw), heads(raw ? l.heads : shape.heads),
+    Attempt(const dw::device::Container &image, const RawLayout &l, const Cpm::Numbering &n = Cpm::Numbering())
+        : img(image), numbers(n), shape(shapeWith(image, n)),
+          raw(image.kind() == dw::device::Kind::Raw), heads(raw ? l.heads : shape.heads),
           cyls(raw ? l.cyls : shape.cyls), seclen(raw ? l.seclen : shape.seclen), sectrk(raw ? l.sectrk : shape.sectrk),
           sideAfterSide(raw && l.sideBySide && l.heads == 2 && l.t0sectrk == 0) {}
     bool fits(const Cpm::Format &f) const { return physicallyFits(f, img, shape); }
 
+    static dw::device::Shape shapeWith(const dw::device::Container &img, const Cpm::Numbering &n) {
+        const dw::device::Shape sh = img.shape();
+        Cpm::Format f;
+        f.seclen = sh.seclen;
+        f.sectrk = n.known() ? n.count : sh.sectrk;
+        f.secbase = n.firstOn(0);
+        return Cpm::shapeFor(img, f);
+    }
+
     const dw::device::Container &img;
+    const Cpm::Numbering numbers;
     const dw::device::Shape shape;
     const bool raw;
     const int heads, cyls, seclen, sectrk;
@@ -459,6 +473,7 @@ static Cpm::Format directoryLocator(const Attempt &a, Cpm::SideOrder order, bool
     f.seclen = a.seclen; f.sectrk = a.sectrk; f.tracks = a.cyls * a.heads; f.heads = a.heads;
     f.sides = order; f.boottrk = boot; f.skew = skew;
     f.blocksize = 16384; f.maxdir = 32;
+    if (a.numbers.firstOn(0) != 1) f.secbase = a.numbers.firstOn(0);       // (1 needs no saying; -1 is the default)
     return f;
 }
 
@@ -564,10 +579,12 @@ static void recordOwnTrack0(const dw::device::Container &img, Candidate *c) {
         n = c->raw.t0sectrk;
         len = c->raw.t0seclen;
     } else if (const dw::device::Track *t0 = img.track(0, 0)) {
-        const dw::device::Shape sh = img.shape();
+        const dw::device::Shape sh = Cpm::shapeFor(img, f);
         bool oneSize = !t0->secs.isEmpty();
         for (const auto &x : t0->secs) oneSize = oneSize && x.size == t0->secs[0].size;
-        if (oneSize && (t0->secs.size() != sh.sectrk || t0->secs[0].size != sh.seclen)) {
+        const Cpm::Numbering numbers = Cpm::numberingOn(img, f);
+        const int sectors = numbers.covers(*t0) ? numbers.heldBy(*t0) : int(t0->secs.size());
+        if (oneSize && (sectors != sh.sectrk || t0->secs[0].size != sh.seclen)) {
             n = t0->secs.size();
             len = t0->secs[0].size;
             fm = t0->mode >= 0 && t0->mode <= 2;
@@ -681,25 +698,39 @@ static QVector<Candidate> findReadings(dw::device::Container &img, const QVector
     QVector<Candidate> all;
     for (const RawLayout &layout : layouts) {
         if (raw && !useLayout(img, layout)) continue;
-        const Attempt a(img, layout);
-        if (a.seclen <= 0 || a.sectrk <= 0) continue;
-        tryKnownFormats(a, &all);
-        tryBootSectorSpec(a, &all);
-        if (!chosenBefore.isEmpty()) tryRememberedFormat(a, chosenBefore.first(), &all);
-        addBestFound(a, searchLayouts(a, raw ? img.rawLayout() : RawLayout()), &all);
+        const auto tryAll = [&](const Attempt &a) {
+            if (a.seclen <= 0 || a.sectrk <= 0) return;
+            tryKnownFormats(a, &all);
+            tryBootSectorSpec(a, &all);
+            if (!chosenBefore.isEmpty()) tryRememberedFormat(a, chosenBefore.first(), &all);
+            addBestFound(a, searchLayouts(a, raw ? img.rawLayout() : RawLayout()), &all);
+        };
+        tryAll(Attempt(img, layout));
+        // tracks with sectors too many: read without them too, and what the files hold decides
+        const QVector<Cpm::Numbering> within = Cpm::numberingsWithin(img);
+        for (const Cpm::Numbering &n : within) tryAll(Attempt(img, layout, n));
     }
     return all;
 }
 
 // ------------------------------------------------------------- detection, stage 5: the report
 
-static QString physicalInWords(const dw::device::Container &img) {
+static QString numbersInWords(const QVector<int> &numbers) {
+    QStringList l;
+    for (int n : numbers) l << QString::number(n);
+    return l.join(", ");
+}
+
+// best: the best reading, if there is one: the disc is described as its format sees it.
+static QString physicalInWords(const dw::device::Container &img, const Candidate *best) {
     const bool raw = img.kind() == dw::device::Kind::Raw;
-    const dw::device::Shape sh = img.shape();
+    const dw::device::Shape sh = best && !raw ? Cpm::shapeFor(img, best->fmt) : img.shape();
     QString s = QString("%1: %2 cylinder%3, %4 side%5, %6 x %7-byte sectors per track")
                     .arg(dw::device::kindName(img.kind())).arg(sh.cyls).arg(sh.cyls == 1 ? "" : "s").arg(sh.heads)
                     .arg(sh.heads == 1 ? "" : "s").arg(sh.sectrk).arg(sh.seclen);
     if (!raw) s += QString(", sector IDs from %1").arg(sh.firstId);
+    const QVector<int> extra = best ? Cpm::sectorsLeftOut(img, best->fmt) : QVector<int>();
+    if (!extra.isEmpty()) s += ", without the extra sectors numbered " + numbersInWords(extra);
     if (sh.oddTracks) s += QString(", %1 track%2 of another shape").arg(sh.oddTracks).arg(sh.oddTracks == 1 ? "" : "s");
     if (sh.allHeads > sh.heads) s += QString(" (side %1 has only odd tracks)").arg(sh.allHeads - 1);
     if (sh.badSectors) s += QString(", %1 bad or missing sector%2").arg(sh.badSectors).arg(sh.badSectors == 1 ? "" : "s");
@@ -799,6 +830,47 @@ static void reportFiles(const Rivals &rivals, bool badSectors, const QString &fo
     if (!res->safeToWrite) res->next << Next::ConfirmFormat;
 }
 
+// The sector IDs no track has, though the others run on either side of them: a disc numbered 1, 2, 4 ... 9 has lost its
+// sector 3 everywhere. Some real formats do skip numbers, so it counts only when the numbers with the gap filled are a
+// known format's and the disc has most of them. Empty: none, or the best reading, in f, has all its numbers.
+static QVector<int> sectorsMissingEverywhere(const dw::device::Container &img, const Cpm::Format &f) {
+    if (img.kind() == dw::device::Kind::Raw || Cpm::numberingOn(img, f).known()) return {};
+    const dw::device::Shape sh = img.shape();
+    QSet<int> ids;
+    for (int c = 0; c < img.cylinders(); ++c)
+        for (int h = 0; h < img.heads(); ++h)
+            if (const dw::device::Track *t = img.track(c, h))
+                for (const auto &s : t->secs) if (s.size == sh.seclen) ids.insert(s.r);
+    if (ids.isEmpty()) return {};
+    const int lowest = *std::min_element(ids.cbegin(), ids.cend());
+    for (const Cpm::Format &l : Cpm::library()) {
+        // (the sides aren't compared: a disc on each side of a one-sided format has two)
+        if (l.seclen != sh.seclen || l.cylinders > img.cylinders() + 1 || l.cylinders < img.cylinders() - 4) continue;
+        for (int first : {l.secbase < 0 ? 1 : l.secbase, l.secbase < 0 ? lowest : l.secbase}) {
+            if (!ids.contains(first) || !ids.contains(first + l.sectrk - 1)) continue;
+            QVector<int> missing;
+            for (int id = first; id < first + l.sectrk; ++id) if (!ids.contains(id)) missing << id;
+            if (!missing.isEmpty() && missing.size() * 2 < l.sectrk) return missing;
+        }
+    }
+    return {};
+}
+
+// A disc with the same sector missing from every track: the sectors after it are taken for the ones before, so a layout
+// can list the files and still read them wrongly. However well it scores, it isn't sure, nor safe to write with; and
+// confirming it is no advice to give.
+static void reportMissingSectors(const dw::device::Container &img, Result *res) {
+    if (res->ranked.first().remembered) return;
+    const QVector<int> missing = sectorsMissingEverywhere(img, res->ranked.first().fmt);
+    if (missing.isEmpty()) return;
+    res->confidence = "low";
+    res->safeToWrite = false;
+    res->next.removeAll(Next::ConfirmFormat);
+    res->why = QString("Sector%1 %2 %3 missing from every track: the disc is damaged or the image incomplete. "
+                       "The files listed may not read correctly.")
+                   .arg(missing.size() == 1 ? "" : "s", numbersInWords(missing), missing.size() == 1 ? "is" : "are");
+}
+
 // Fills in how sure the ranked readings are, whether the best is safe to write with, why, and what to do about it; takes
 // them out if this isn't a CP/M disc after all. emptyDropped: dropEmptyButUsed took some out.
 static void report(const dw::device::Container &img, bool emptyDropped, Result *res) {
@@ -826,9 +898,10 @@ static void report(const dw::device::Container &img, bool emptyDropped, Result *
         return;
     }
     const Rivals rivals = findRivals(res->ranked);
-    const bool badSectors = img.shape().badSectors != 0;
+    const bool badSectors = Cpm::shapeFor(img, best.fmt).badSectors != 0;
     if (best.files == 0) reportEmptyDisc(rivals, badSectors, res);
     else reportFiles(rivals, badSectors, foreign, res);
+    reportMissingSectors(img, res);
 }
 
 Result detect(dw::device::Container &img, const QString &remembered, int keep) {
@@ -858,7 +931,7 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep) {
         const RawLayout l = res.ranked.isEmpty() ? dropped.layout : res.ranked.first().raw;
         useLayout(img, l, l.firstId);
     }
-    res.physical = physicalInWords(img);
+    res.physical = physicalInWords(img, res.ranked.isEmpty() ? nullptr : &res.ranked.first());
     report(img, dropped.count > 0, &res);
     return res;
 }

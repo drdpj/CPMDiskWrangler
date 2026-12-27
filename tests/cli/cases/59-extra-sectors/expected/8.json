@@ -1,0 +1,192 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_osborne.imd",
+    "ok": true,
+    "result": {
+        "app": {
+            "charset": "ascii",
+            "confidence": "high",
+            "format": {
+                "description": "Osborne 1 double density, 185K",
+                "diskdef": "diskdef osborne1\n  seclen 1024\n  tracks 40\n  sectrk 5\n  blocksize 1024\n  maxdir 64\n  skew 0\n  boottrk 3\n  os 2.2\nend",
+                "name": "osborne1",
+                "origin": "cpmtools",
+                "summary": "5 x 1024 bytes/track, 40 tracks (1 side), no skew, 3 boot tracks, 1K blocks, 64 directory entries, CP/M 2.2, 185K"
+            },
+            "fromLibrary": true,
+            "kind": "cpm",
+            "lowerCaseNames": false,
+            "os": "2.2",
+            "physical": "ImageDisk (.IMD): 40 cylinders, 1 side, 5 x 1024-byte sectors per track, sector IDs from 1, without the extra sectors numbered 78, 199",
+            "safeToWrite": true,
+            "separateSides": false,
+            "why": "No other layout comes close."
+        },
+        "candidates": [
+            {
+                "description": "CP/M disc (osborne1)",
+                "evidence": [
+                    "signature:4b990bb5c114cf39b3fa35977cfcf13a",
+                    "6 files in 6 directory entries",
+                    "block counts match record counts in 6 of 6 entries",
+                    "the first file block follows the directory",
+                    "text files read as text: 6 of 6",
+                    "a known format (cpmtools)",
+                    "the same layout is also defined as 1715"
+                ],
+                "fsId": "cpm",
+                "name": "CP/M",
+                "notes": [
+                    "No other layout comes close."
+                ],
+                "probe": "cpm",
+                "safeToWrite": true,
+                "supported": true,
+                "tier": "certain"
+            }
+        ],
+        "chosen": {
+            "description": "CP/M disc (osborne1)",
+            "evidence": [
+                "signature:4b990bb5c114cf39b3fa35977cfcf13a",
+                "6 files in 6 directory entries",
+                "block counts match record counts in 6 of 6 entries",
+                "the first file block follows the directory",
+                "text files read as text: 6 of 6",
+                "a known format (cpmtools)",
+                "the same layout is also defined as 1715"
+            ],
+            "fsId": "cpm",
+            "name": "CP/M",
+            "notes": [
+                "No other layout comes close."
+            ],
+            "probe": "cpm",
+            "safeToWrite": true,
+            "supported": true,
+            "tier": "certain"
+        },
+        "container": {
+            "kind": "imd",
+            "name": "ImageDisk (.IMD)",
+            "readOnly": false,
+            "size": 101359
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 64,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 58,
+                    "free": 165888,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 189440
+                },
+                "label": "CP/M",
+                "readOnly": false,
+                "readOnlyWhy": null,
+                "vol": "cpm",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

@@ -1,0 +1,31 @@
+#!/bin/bash
+# three discs with the same files: whole; without sector 3 on any track (as a damaged Research Machines disc was); and whole
+# but with sector 9 numbered 20, a gap too big to be damage, so it is not taken for that
+mkdir h
+for i in 1 2 3 4 5 6; do yes "File $i of a disc that has lost a sector." | head -c $((i * 1100)) > h/TEXT$i.TXT; done
+touch -d '2000-01-01 00:00:00' h/*
+$TOOL new img.imd --container=imd --format=rm-dd --quiet
+$TOOL put img.imd h/*.TXT / --format=rm-dd --quiet
+python3 -I - <<'PY'
+def rewrite(d, change):
+    p = d.index(b"\x1a") + 1
+    out = bytearray(d[:p])
+    while p < len(d):
+        mode, cyl, head, n, size = d[p:p + 5]
+        ids = d[p + 5:p + 5 + n]
+        p += 5 + n
+        assert head < 2                                 # no cylinder or head maps
+        secs = []
+        for r in ids:
+            length = 1 if d[p] == 0 else 2 if d[p] % 2 == 0 else 1 + (128 << size)
+            secs.append((r, d[p:p + length]))
+            p += length
+        if size == 2:                                   # the data tracks: 512-byte sectors
+            secs = change(secs)
+        out += bytes([mode, cyl, head, len(secs), size]) + bytes(r for r, _ in secs) + b"".join(x for _, x in secs)
+    return out
+
+whole = open("img.imd", "rb").read()
+open("img_lost.imd", "wb").write(rewrite(whole, lambda s: [x for x in s if x[0] != 3]))
+open("img_odd.imd", "wb").write(rewrite(whole, lambda s: [(20 if r == 9 else r, x) for r, x in s]))
+PY

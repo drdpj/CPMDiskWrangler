@@ -62,7 +62,18 @@ relies on are in [disc-formats.md](disc-formats.md).
    that is only Acorn's is opened in Acorn Disk Wrangler, with a message (or, if it isn't installed, the message
    above with a link to it); one that reads as CP/M with files and also looks like Acorn's is asked about.
 7. Confidence: `high` if nothing with a different file listing comes within 6 points; `medium` if a known
-   format with a different layout lists the same files; `low` for empty directories. `safeToWrite` per rule 6 in [AGENTS.md](../AGENTS.md).
+   format with a different layout lists the same files; `low` for empty directories, and for a disc with a sector
+   missing from every track (7a). `safeToWrite` per rule 6 in [AGENTS.md](../AGENTS.md).
+7a. A sector missing from every track (`sectorsMissingEverywhere`): the IDs of all the data tracks together skip a number
+   (1, 2, 4 ... 9), the disc has most of the numbers, and filling the gap gives a known format's sector count, size and
+   cylinders. The sectors after the gap are then taken for the ones before, so a layout found by searching can list every file
+   and read them scrambled. Real example: a Research Machines disc (`RD0031`, sector 3 missing from every data track) read as 8 x 512, skew 4,
+   "high". Now `low`, read-only until a format is confirmed, and the reason names the sector. The scores don't change. It is
+   the only one of our 529 test images this applies to.
+7b. Sectors that aren't the format's (`Cpm::numberingsWithin`; what they are: [disc-formats.md](disc-formats.md)). When the tracks hold more
+   sectors than any known format has, the stages above run again without the extra ones, for each known format's numbering that most
+   tracks have whole and that takes in most of a track. Nothing says beforehand which reading is right: the files' contents do, as for any
+   other rival. No number is special (0 is a real sector on Acorn, Torch, Kaypro and Einstein discs). The physical description names what was left out.
 
 ## Raw images: one row for readings that are the same
 Readings of a raw image that reach the same bytes in the same order - 32 x 128 on one side, 16 x 256 on two,

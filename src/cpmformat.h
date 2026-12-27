@@ -22,6 +22,7 @@
 #include <QString>
 #include <QStringList>
 #include <QVector>
+#include <diskwrangler/device/container.h>
 #include <diskwrangler/fs/presets.h>
 
 namespace Cpm {
@@ -123,6 +124,50 @@ struct Format {
     QString displayName() const { return desc.isEmpty() ? name : name + " - " + desc; }
     // Same logical layout (everything that decides where data lives and what the directory means).
     bool sameLayout(const Format &o) const;
+};
+
+// The sector numbers a format uses on a disc: count of them on each track, from a first number that each side has of
+// its own (a Kaypro 4's or a Sharp's sides differ). The tracks may hold other sectors too, left by the program that
+// formatted the disc or by the one that captured it (docs/disc-formats.md, "Sectors that aren't the format's").
+struct Numbering {
+    QVector<int> first;                                            // by side; -1: not known, so found by their position
+    int count = 0;
+    int firstOn(int head) const { return first.value(head, -1); }
+    bool known() const { return !first.isEmpty() && first.count(-1) < first.size(); }
+    bool knownOnAllSides() const { return !first.isEmpty() && !first.contains(-1); }
+    bool has(int head, int id) const { return firstOn(head) >= 0 && id >= firstOn(head) && id < firstOn(head) + count; }
+    int heldBy(const dw::device::Track &t) const;                  // how many of its side's numbers a track has
+    // Whether a track is numbered this way, if perhaps with sectors lost: it has half the numbers or more.
+    bool covers(const dw::device::Track &t) const { return firstOn(t.head) >= 0 && heldBy(t) * 2 >= count; }
+};
+
+// The numbers f uses on each side of this disc: from its own first number (1 if it gives none), else from the one most
+// of that side's tracks start at, provided that most of them have the numbers whole.
+Numbering numberingOn(const dw::device::Container &img, const Format &f);
+// The disc's shape as f sees it: sectors with other numbers don't count (img.shape() when the numbers aren't known).
+dw::device::Shape shapeFor(const dw::device::Container &img, const Format &f);
+// The numbers of the sectors on the disc that f leaves out, in order.
+QVector<int> sectorsLeftOut(const dw::device::Container &img, const Format &f);
+// The ways to number a disc whose tracks hold more sectors than they should: those of the known formats that most
+// tracks have whole and that take in most of a track. None if a known format has all the sectors of a track.
+QVector<Numbering> numberingsWithin(const dw::device::Container &img);
+// Whether the disc's tracks can be f's: as many sectors of that size, or more as numberingsWithin has it.
+bool tracksFit(const dw::device::Container &img, const Format &f);
+
+// Finds a format's sectors on a disc, by their numbers where they are known: then a sector that isn't the format's is
+// passed over, and one that is lost, or there twice, doesn't move the others. Everything that reads, writes or maps a
+// sector goes through this.
+class SectorFinder {
+public:
+    SectorFinder(const dw::device::Container &img, const Format &f)
+        : m_img(img), m_f(f), m_numbers(numberingOn(img, f)) {}
+    // As Format::locate; idx is -1 for a sector the track has lost, which can't be read or written.
+    bool locate(int lsec, int *cyl, int *head, int *idx) const;
+
+private:
+    const dw::device::Container &m_img;
+    const Format &m_f;
+    const Numbering m_numbers;
 };
 
 // Parses diskdefs text (cpmtools syntax, case-insensitive keys, '#' comments, plus this program's extras:

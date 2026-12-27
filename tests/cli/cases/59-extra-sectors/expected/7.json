@@ -1,0 +1,99 @@
+{
+    "changes": [
+        {
+            "from": "TEXT1.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text1.txt",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT2.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text2.txt",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT3.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text3.txt",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT4.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text4.txt",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT5.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text5.txt",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT6.TXT",
+            "note": null,
+            "op": "add",
+            "path": "text6.txt",
+            "vol": "CP/M"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img_damaged.imd",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "TEXT1.TXT",
+                "host": "text1.txt",
+                "sidecar": false,
+                "size": 900
+            },
+            {
+                "from": "TEXT2.TXT",
+                "host": "text2.txt",
+                "sidecar": false,
+                "size": 1800
+            },
+            {
+                "from": "TEXT3.TXT",
+                "host": "text3.txt",
+                "sidecar": false,
+                "size": 2700
+            },
+            {
+                "from": "TEXT4.TXT",
+                "host": "text4.txt",
+                "sidecar": false,
+                "size": 3600
+            },
+            {
+                "from": "TEXT5.TXT",
+                "host": "text5.txt",
+                "sidecar": false,
+                "size": 4500
+            },
+            {
+                "from": "TEXT6.TXT",
+                "host": "text6.txt",
+                "sidecar": false,
+                "size": 5400
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

@@ -24,6 +24,8 @@
 #include <QHash>
 #include <QMap>
 #include <QSet>
+#include <algorithm>
+#include <climits>
 
 namespace Cpm {
 
@@ -187,6 +189,150 @@ bool Format::locate(int lsec, int *cyl, int *head, int *idx) const {
     }
     *idx = xlat.isEmpty() ? s : xlat[s];
     return *cyl >= 0;
+}
+
+// ------------------------------------------------------------------------------------------- a format on a disc
+
+// Calls each(track) for one side's tracks of sectors of this size.
+template <typename Each> static void forTracks(const dw::device::Container &img, int head, int seclen, Each each) {
+    for (int c = 0; c < img.cylinders(); ++c) {
+        const dw::device::Track *t = img.track(c, head);
+        if (t && !t->secs.isEmpty() && t->secs[0].size == seclen) each(*t);
+    }
+}
+
+int Numbering::heldBy(const dw::device::Track &t) const {
+    int n = 0, before = -1;
+    for (int i : t.byId) {
+        const int id = t.secs[i].r;
+        if (id != before && has(t.head, id)) ++n;
+        before = id;
+    }
+    return n;
+}
+
+static bool wholeOnMostTracks(const dw::device::Container &img, int head, int seclen, int first, int count) {
+    Numbering n;
+    n.first = QVector<int>(head + 1, first);
+    n.count = count;
+    int whole = 0, tracks = 0;
+    forTracks(img, head, seclen, [&](const dw::device::Track &t) {
+        ++tracks;
+        if (n.heldBy(t) == count) ++whole;
+    });
+    return whole * 2 > tracks;
+}
+
+// The number most of a side's tracks start at.
+static int usualFirstId(const dw::device::Container &img, int head, int seclen) {
+    QMap<int, int> tracksFrom;
+    forTracks(img, head, seclen, [&](const dw::device::Track &t) { tracksFrom[t.secs[t.byId.first()].r]++; });
+    int best = 0;
+    for (auto it = tracksFrom.cbegin(); it != tracksFrom.cend(); ++it)
+        if (it.value() > tracksFrom.value(best)) best = it.key();
+    return best;
+}
+
+// count numbers a track, from the preferred one on the sides where that fits.
+static Numbering numbersOf(const dw::device::Container &img, int seclen, int count, int preferred) {
+    Numbering n;
+    if (img.kind() == dw::device::Kind::Raw || count <= 0) return n;
+    n.count = count;
+    for (int h = 0; h < img.heads(); ++h) {
+        const int usual = usualFirstId(img, h, seclen);
+        n.first << (wholeOnMostTracks(img, h, seclen, preferred, count) ? preferred
+                    : wholeOnMostTracks(img, h, seclen, usual, count)   ? usual : -1);
+    }
+    return n;
+}
+
+// The number a format's data tracks start at: 1 when its definition doesn't say, as for a new disc.
+static int firstIdOf(const Format &f) { return f.dataId >= 0 ? f.dataId : f.secbase >= 0 ? f.secbase : 1; }
+
+Numbering numberingOn(const dw::device::Container &img, const Format &f) {
+    return numbersOf(img, f.seclen, f.sectrk, firstIdOf(f));
+}
+
+static dw::device::Shape shapeAs(const dw::device::Container &img, int seclen, const Numbering &n) {
+    dw::device::Shape sh;
+    sh.seclen = seclen;
+    sh.sectrk = n.count;
+    sh.firstId = INT_MAX;
+    for (int c = 0; c < img.cylinders(); ++c)
+        for (int h = 0; h < img.heads(); ++h) {
+            const dw::device::Track *t = img.track(c, h);
+            if (!t || t->secs.isEmpty()) continue;
+            sh.allHeads = qMax(sh.allHeads, h + 1);
+            const bool ours = t->secs[0].size == seclen && n.covers(*t);
+            bool common = ours ? n.heldBy(*t) == n.count : n.firstOn(h) < 0 && t->secs.size() == n.count;
+            for (const dw::device::Sector &s : t->secs) {
+                if (ours && !n.has(h, s.r)) continue;
+                common = common && s.size == seclen;
+                if (s.missing || s.crcError) sh.badSectors++;
+            }
+            if (t->duplicateIds) sh.badSectors++;
+            if (!common) { sh.oddTracks++; continue; }
+            sh.uniformTracks++;
+            sh.firstId = qMin(sh.firstId, ours ? n.firstOn(h) : t->secs[t->byId.first()].r);
+            sh.heads = qMax(sh.heads, h + 1);
+            sh.cyls = qMax(sh.cyls, c + 1);
+        }
+    if (sh.firstId == INT_MAX) sh.firstId = 0;
+    if (const dw::device::Track *t0 = img.track(0, 0))
+        for (int i : t0->byId) if (!n.covers(*t0) || n.has(0, t0->secs[i].r)) sh.idsOfFirstTrack.append(t0->secs[i].r);
+    return sh;
+}
+
+dw::device::Shape shapeFor(const dw::device::Container &img, const Format &f) {
+    const Numbering n = numberingOn(img, f);
+    return n.known() ? shapeAs(img, f.seclen, n) : img.shape();
+}
+
+QVector<int> sectorsLeftOut(const dw::device::Container &img, const Format &f) {
+    const Numbering n = numberingOn(img, f);
+    QVector<int> ids;
+    for (int h = 0; h < n.first.size(); ++h)
+        forTracks(img, h, f.seclen, [&](const dw::device::Track &t) {
+            if (!n.covers(t)) return;
+            for (const dw::device::Sector &x : t.secs)
+                if (!n.has(h, x.r) && !ids.contains(x.r)) ids << x.r;
+        });
+    std::sort(ids.begin(), ids.end());
+    return ids;
+}
+
+QVector<Numbering> numberingsWithin(const dw::device::Container &img) {
+    if (img.kind() == dw::device::Kind::Raw) return {};
+    const dw::device::Shape sh = img.shape();
+    const Numbering all = numbersOf(img, sh.seclen, sh.sectrk, 1);
+    QVector<Numbering> found;
+    for (const Format &f : library()) {
+        if (f.seclen != sh.seclen) continue;
+        const bool holdsAll = f.sectrk == sh.sectrk && (f.secbase < 0 || f.secbase == all.firstOn(0));
+        if (holdsAll && all.knownOnAllSides()) return {};
+        if (f.sectrk >= sh.sectrk || f.sectrk * 2 <= sh.sectrk) continue;
+        if (f.cylinders > img.cylinders() + 1 || f.cylinders < img.cylinders() - 4) continue;
+        const Numbering n = numberingOn(img, f);
+        const auto same = [&n](const Numbering &o) { return o.first == n.first && o.count == n.count; };
+        if (n.knownOnAllSides() && std::none_of(found.cbegin(), found.cend(), same)) found << n;
+    }
+    return found;
+}
+
+bool tracksFit(const dw::device::Container &img, const Format &f) {
+    const dw::device::Shape sh = img.shape();
+    if (f.seclen != sh.seclen) return false;
+    if (f.sectrk == sh.sectrk) return true;
+    const QVector<Numbering> within = numberingsWithin(img);
+    return std::any_of(within.cbegin(), within.cend(), [&f](const Numbering &n) { return n.count == f.sectrk; });
+}
+
+bool SectorFinder::locate(int lsec, int *cyl, int *head, int *idx) const {
+    if (!m_f.locate(lsec, cyl, head, idx)) return false;
+    if (!m_numbers.known()) return true;
+    if (const dw::device::Track *t = m_img.track(*cyl, *head); t && m_numbers.covers(*t))
+        *idx = m_img.indexOfId(*cyl, *head, m_numbers.firstOn(*head) + *idx);
+    return true;
 }
 
 bool Format::rawOnly() const {

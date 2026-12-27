@@ -100,10 +100,14 @@ static void showScoringHelp(QWidget *parent) {
         "<p>When two readings are the same bytes in the same order, the dialog does not count them as rivals, so they "
         "do not lower the confidence. When two orders both fit and no file reaches the second side, only the "
         "tie-breaks above choose between them: the side order is then a guess, whatever the confidence says.</p>"
+        "<p>When a disc's tracks hold more sectors than a known format has (left when it was formatted, say), "
+        "it is read both with them and without them, and scored each way.</p>"
         "<h4>Confidence, and whether the disc may be changed</h4>"
         "<p><b>High</b>: no other layout comes close. <b>Medium</b>: another reading lists the same files but would write "
         "new ones differently, or the best reading has inconsistencies. <b>Low</b>: another layout reads a different "
-        "directory and scores within 6 points of the best.</p>"
+        "directory and scores within 6 points of the best, or a sector is missing from every track (its number is "
+        "skipped, and a known format has it): the disc is damaged or the image incomplete, and "
+        "files may read wrongly.</p>"
         "<p>A reading has inconsistencies when it has nonsense entries, bad pointers, a block used twice, text files that "
         "stop being text, more than a quarter of its file entries whose pointer count disagrees with the records, or block "
         "pointers that look two bytes wide (see \"Two-byte block pointers\").</p>"
@@ -458,7 +462,7 @@ bool FormatDialog::evaluateFormat(const Cpm::Format &f, Detect::Candidate *out, 
         if (!m_img->setRawLayout(l, &e)) { *err = e; return false; }
     } else {
         dw::device::Shape sh = m_img->shape();
-        if (f.seclen != sh.seclen || f.sectrk != sh.sectrk) {
+        if (!Cpm::tracksFit(*m_img, f)) {
             *err = QString("this disc's tracks hold %1 x %2-byte sectors").arg(sh.sectrk).arg(sh.seclen);
             return false;
         }

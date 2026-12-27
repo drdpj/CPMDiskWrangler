@@ -1,0 +1,17 @@
+$TOOL info img.imd --json
+$TOOL info img_noerror.imd --json
+$TOOL info img_damaged.imd --json
+$TOOL info img_blank.imd --json
+$TOOL get img.imd TEXT1.TXT TEXT2.TXT TEXT3.TXT TEXT4.TXT TEXT5.TXT TEXT6.TXT out/a --json
+$TOOL get img_noerror.imd TEXT1.TXT TEXT2.TXT TEXT3.TXT TEXT4.TXT TEXT5.TXT TEXT6.TXT out/b --json
+$TOOL get img_damaged.imd TEXT1.TXT TEXT2.TXT TEXT3.TXT TEXT4.TXT TEXT5.TXT TEXT6.TXT out/c --json
+$TOOL info img_osborne.imd --json
+$TOOL info img_kaypro.imd --json
+$TOOL get img_osborne.imd TEXT1.TXT TEXT2.TXT TEXT3.TXT TEXT4.TXT TEXT5.TXT TEXT6.TXT out/e --json
+$TOOL get img_kaypro.imd TEXT1.TXT TEXT2.TXT TEXT3.TXT TEXT4.TXT TEXT5.TXT TEXT6.TXT out/f --json
+# writing goes past the extra sectors and leaves them as they were
+$TOOL put img.imd h/NEW.TXT 0: --json
+$TOOL rm img.imd TEXT2.TXT --json
+$TOOL wipe img.imd --json
+$TOOL get img.imd NEW.TXT TEXT1.TXT TEXT3.TXT TEXT6.TXT out/d --json
+$TOOL check img.imd --json

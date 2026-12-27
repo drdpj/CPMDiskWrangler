@@ -494,8 +494,8 @@ QString MainWindow::checkText(const dw::fs::Report &, const QVector<dw::fs::Repo
 }
 
 // Disc information, line by line: the image file and the disc's tracks.
-static QStringList imageInfo(const dw::device::Container &img) {
-    const dw::device::Shape sh = img.shape();
+static QStringList imageInfo(const dw::device::Container &img, const Cpm::Format &f) {
+    const dw::device::Shape sh = Cpm::shapeFor(img, f);
     QStringList l;
     l << "<h3>" + QFileInfo(img.path()).fileName().toHtmlEscaped() + "</h3>";
     l << "<b>Container:</b> " + dw::device::kindName(img.kind());
@@ -504,6 +504,12 @@ static QStringList imageInfo(const dw::device::Container &img) {
         l << "<b>Comment / creator:</b> " + img.comment().toHtmlEscaped().replace("\n", "<br>");
     l << QString("<b>Physical:</b> %1 cylinders, %2 side(s); %3 tracks of %4 x %5 bytes, sector IDs from %6")
              .arg(img.cylinders()).arg(img.heads()).arg(sh.uniformTracks).arg(sh.sectrk).arg(sh.seclen).arg(sh.firstId);
+    QStringList extra;
+    const QVector<int> leftOut = Cpm::sectorsLeftOut(img, f);
+    for (int id : leftOut) extra << QString::number(id);
+    if (!extra.isEmpty())
+        l << "&nbsp;&nbsp;Some tracks also have sectors that aren't the format's, which are left out: numbered " +
+                 extra.join(", ");
     if (sh.oddTracks)
         l << QString("&nbsp;&nbsp;%1 track(s) of another shape (often a single-density boot track)").arg(sh.oddTracks);
     if (sh.badSectors) l << QString("&nbsp;&nbsp;%1 bad, missing or duplicated sector(s)").arg(sh.badSectors);
@@ -565,7 +571,7 @@ QStringList MainWindow::formatInfo() const {
 }
 
 void MainWindow::discInfo() {
-    QStringList l = imageInfo(image());
+    QStringList l = imageInfo(image(), sides() ? m_doc.store(0)->format() : Cpm::Format());
     if (sides()) l << formatInfo();
     if (autoAnswer) { m_status->setText("info shown"); return; }
     QDialog d(this);

@@ -488,9 +488,10 @@ void Fs::usage(dw::fs::UsageSink *sink) const {
     using dw::fs::Use;
     if (!m_img) return;
     sink->setUnitName("sector");
+    const Cpm::SectorFinder finder(*m_img, m_fmt);
     auto mark = [&](int n, Use u, int owner) {
         int c, h, i;
-        if (m_fmt.locate(m_fmt.dataStart + n, &c, &h, &i)) sink->markSector(c, h, i, u, owner, n);
+        if (finder.locate(m_fmt.dataStart + n, &c, &h, &i) && i >= 0) sink->markSector(c, h, i, u, owner, n);
     };
     for (int n = 0; n < DirSectors; ++n) mark(n, Use::Directory, -1);
     for (int n = MapSector; n < FormatterSector; ++n) mark(n, Use::Map, -1);
@@ -527,7 +528,8 @@ void Fs::usage(dw::fs::UsageSink *sink) const {
 
 void Fs::markFree(dw::fs::UsageSink *sink, int n, int deleted) const {
     int c, h, i;
-    if (m_fmt.locate(m_fmt.dataStart + n, &c, &h, &i)) sink->markFreeSector(c, h, i, {}, deleted, n);
+    const Cpm::SectorFinder finder(*m_img, m_fmt);
+    if (finder.locate(m_fmt.dataStart + n, &c, &h, &i) && i >= 0) sink->markFreeSector(c, h, i, {}, deleted, n);
 }
 
 // Deleted files: only where the candidates fit the entries one for one (findDeleted)

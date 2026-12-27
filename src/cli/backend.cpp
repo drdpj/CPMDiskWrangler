@@ -246,7 +246,7 @@ static bool fitToFormat(dw::device::Container &c, const Cpm::Format &f, const QS
         return stop(out, OpenOutcome::Failed, QString("--format %1: %2").arg(name, err));
     }
     const dw::device::Shape sh = c.shape();
-    if (f.seclen != sh.seclen || f.sectrk != sh.sectrk)
+    if (!Cpm::tracksFit(c, f))
         return stop(out, OpenOutcome::Failed, QString("--format %1: this disc's tracks hold %2 x %3-byte sectors")
                                                   .arg(name, QString::number(sh.sectrk), QString::number(sh.seclen)));
     if (f.physHeads > c.heads())

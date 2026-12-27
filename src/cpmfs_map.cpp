@@ -29,9 +29,10 @@ namespace Cpm {
 // (track 0 may have a shape of its own, so its sectors are counted from the container), else sector by sector.
 static void markReserved(dw::fs::UsageSink *sink, const Format &f, const dw::device::Container *img) {
     QSet<quint64> tracks;
+    const SectorFinder finder(*img, f);
     for (int lsec = f.offsetSectors; lsec < f.dataStart; ++lsec) {
         int c, h, i;
-        if (!f.locate(lsec, &c, &h, &i)) continue;
+        if (!finder.locate(lsec, &c, &h, &i) || i < 0) continue;
         if (f.bootsec >= 0) { sink->markSector(c, h, i, dw::fs::Use::System); continue; }
         const quint64 key = quint64(quint32(c)) << 8 | quint64(h & 0xFF);
         if (tracks.contains(key)) continue;
@@ -46,7 +47,7 @@ namespace {
 class BlockMarker {
 public:
     BlockMarker(dw::fs::UsageSink *sink, const Format &f, const dw::device::Container *img)
-        : m_sink(sink), m_f(f), m_img(img) {}
+        : m_sink(sink), m_f(f), m_img(img), m_finder(*img, f) {}
     void oddTracks(const QVector<bool> &misfit);
     void setUsed(const QVector<bool> &used);
     void mark(int b, dw::fs::Use u, int owner);
@@ -57,12 +58,13 @@ private:
     int last(int b) const { return int((qint64(b + 1) * m_f.blocksize - 1) / m_f.seclen); }
     static quint64 trackKey(int c, int h) { return quint64(quint32(c)) << 8 | quint64(h & 0xFF); }
     bool locate(int s, int *c, int *h, int *i) const {           // false for a sector that isn't the filesystem's
-        return m_f.locate(m_f.dataStart + s, c, h, i) && !m_odd.contains(trackKey(*c, *h));
+        return m_finder.locate(m_f.dataStart + s, c, h, i) && *i >= 0 && !m_odd.contains(trackKey(*c, *h));
     }
 
     dw::fs::UsageSink *m_sink;
     const Format &m_f;
     const dw::device::Container *m_img;
+    const SectorFinder m_finder;
     QSet<quint64> m_odd;
     QVector<bool> m_free;                                        // by data sector
 };

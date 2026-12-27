@@ -123,14 +123,18 @@ QString Volume::nameFrom11(const QByteArray &n11) {
 bool readLogical(dw::device::Container *img, const Format &fmt, qint64 off, int len, QByteArray *out, QString *err) {
     out->clear();
     const int sl = fmt.seclen;
+    const SectorFinder finder(*img, fmt);
     qint64 abs = qint64(fmt.dataStart) * sl + off;
     QByteArray s;
     while (len > 0) {
         int lsec = int(abs / sl), within = int(abs % sl);
         int c, h, i;
-        if (!fmt.locate(lsec, &c, &h, &i)) { *err = "read beyond the end of the disc"; return false; }
+        if (!finder.locate(lsec, &c, &h, &i)) { *err = "read beyond the end of the disc"; return false; }
         if (!img->read(c, h, i, &s) || s.size() != sl) {
-            *err = QString("cannot read logical sector %1 (cylinder %2 head %3, sector %4 on the track)").arg(lsec).arg(c).arg(h).arg(i + 1);
+            *err = i < 0 ? QString("cannot read logical sector %1: cylinder %2 head %3 has lost it")
+                               .arg(lsec).arg(c).arg(h)
+                         : QString("cannot read logical sector %1 (cylinder %2 head %3, sector %4 on the track)")
+                               .arg(lsec).arg(c).arg(h).arg(i + 1);
             return false;
         }
         if (fmt.complement) invertBytes(&s);
@@ -144,13 +148,14 @@ bool readLogical(dw::device::Container *img, const Format &fmt, qint64 off, int 
 
 bool writeLogical(dw::device::Container *img, const Format &fmt, qint64 off, const QByteArray &data, QString *err) {
     const int sl = fmt.seclen;
+    const SectorFinder finder(*img, fmt);
     qint64 abs = qint64(fmt.dataStart) * sl + off;
     int pos = 0;
     QByteArray s;
     while (pos < data.size()) {
         int lsec = int(abs / sl), within = int(abs % sl);
         int c, h, i;
-        if (!fmt.locate(lsec, &c, &h, &i)) { *err = "write beyond the end of the disc"; return false; }
+        if (!finder.locate(lsec, &c, &h, &i)) { *err = "write beyond the end of the disc"; return false; }
         int n = qMin(data.size() - pos, sl - within);
         // a sector of another size is not one the filesystem can hold (a Sharp MZ's 256-byte boot track among 512-byte
         // ones): writing a whole sector there would change what isn't ours (and a part one fails to read below)
@@ -382,10 +387,11 @@ QVector<bool> Volume::misfitBlocks() const {
     QVector<bool> out(f.dsm + 1, false);
     if (!m_img || f.dsm < 0) return out;
     const int sl = f.seclen, bs = f.blocksize;
+    const SectorFinder finder(*m_img, f);
     for (int b = 0; b <= f.dsm; ++b)
         for (int s = int(qint64(b) * bs / sl); s <= int((qint64(b + 1) * bs - 1) / sl) && !out[b]; ++s) {
             int c, h, i;
-            if (!f.locate(f.dataStart + s, &c, &h, &i)) continue;
+            if (!finder.locate(f.dataStart + s, &c, &h, &i)) continue;
             const dw::device::Sector *ps = m_img->sector(c, h, i);
             if (ps && ps->size != sl) out[b] = true;
         }
