@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+#include "cpmfs.h"
 #include "detect_p.h"
 #include "torchfs.h"
 
@@ -320,6 +321,31 @@ static bool useLayout(dw::device::Container &img, RawLayout l, int firstId = 1) 
     QString e;
     l.firstId = firstId;
     return img.setRawLayout(l, &e);
+}
+
+bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate *out, QString *err) {
+    if (img.kind() != dw::device::Kind::Raw) {
+        *out = evaluate(img, f, true);
+        if (out->score < -1e8) *err = out->evidence.join("; ");
+        return out->score >= -1e8;
+    }
+    RawLayout best;
+    QString why;
+    // the usual layout first (kept when another reads no better), then the ones detection tries for a known format
+    QVector<RawLayout> layouts = {Cpm::rawLayoutFor(f, img.rawFileSize())};
+    if (f.t0sectrk > 0 && !f.offsetSectors) addOwnTrack0Layouts(&layouts, f, img.rawFileSize());
+    else addEvenLayouts(&layouts, f, img.rawFileSize());
+    for (const RawLayout &l : std::as_const(layouts)) {
+        QString e;
+        if (!img.setRawLayout(l, &e)) { if (why.isEmpty()) why = e; continue; }
+        const Candidate c = evaluate(img, f, true);
+        if (c.score < -1e8) { if (why.isEmpty()) why = c.evidence.join("; "); continue; }
+        if (best.valid() && c.score <= out->score) continue;
+        *out = c;
+        best = l;
+    }
+    if (!best.valid()) { *err = why; return false; }
+    return img.setRawLayout(best, err);
 }
 
 namespace {
@@ -662,6 +688,10 @@ static QString layoutInWords(const RawLayout &l) {
         .arg(l.cyls == 1 ? "" : "s", l.heads == 2 ? "two sides" : "one side");
 }
 
+bool readsAsNonsense(const Candidate &c) {
+    return (c.badEntries > 0 && c.badEntries * 2 >= c.fileEntries) || c.score < -5;
+}
+
 // The best readings, at most keep, one per layout.
 static QVector<Candidate> rankReadings(QVector<Candidate> all, bool raw, int keep) {
     std::stable_sort(all.begin(), all.end(), ranksBefore);
@@ -670,9 +700,7 @@ static QVector<Candidate> rankReadings(QVector<Candidate> all, bool raw, int kee
     QHash<QString, int> sigRow;
     QHash<QString, QStringList> alsoReads;
     for (const Candidate &c : std::as_const(all)) {
-        // a reading whose "directory" is mostly nonsense is no reading at all
-        if (c.badEntries > 0 && c.badEntries * 2 >= c.fileEntries) continue;
-        if (c.score < -5) continue;
+        if (readsAsNonsense(c)) continue;
         const QString k = c.key();
         if (seen.contains(k)) continue;
         seen.insert(k);

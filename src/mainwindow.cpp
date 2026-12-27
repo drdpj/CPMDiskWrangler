@@ -572,7 +572,8 @@ QStringList MainWindow::formatInfo() const {
 
 void MainWindow::discInfo() {
     QStringList l = imageInfo(image(), sides() ? m_doc.store(0)->format() : Cpm::Format());
-    if (sides()) l << formatInfo();
+    if (const QString sides = m_doc.disc().sameSidesWarning(); !sides.isEmpty()) l << "<b>Note:</b> " + sides;
+    if (this->sides()) l << formatInfo();
     if (autoAnswer) { m_status->setText("info shown"); return; }
     QDialog d(this);
     d.setWindowTitle("Disc information");

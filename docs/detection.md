@@ -75,6 +75,12 @@ relies on are in [disc-formats.md](disc-formats.md).
    tracks have whole and that takes in most of a track. Nothing says beforehand which reading is right: the files' contents do, as for any
    other rival. No number is special (0 is a real sector on Acorn, Torch, Kaypro and Einstein discs). The physical description names what was left out.
 
+## A format named or chosen by hand
+`Detect::evaluateChosen` (`cpmdw --format`, and Try these settings in the format window) reads a raw image in each way its size allows for that format - the
+layouts step 1 tries for a known one: cylinder by cylinder or side after side, track 0 at its own size or padded - and keeps the best. Before, only the first was
+tried, so an Acorn Z80 disc kept side after side listed nonsense when its own format was named. `cpmdw` opens a disc read-only when what the named format takes for
+the directory is mostly nonsense (`readsAsNonsense`, step 5's test).
+
 ## Raw images: one row for readings that are the same
 Readings of a raw image that reach the same bytes in the same order - 32 x 128 on one side, 16 x 256 on two,
 8 x 512 - score the same, so `detect()` breaks the tie by `plausibleGeometry` (35/40/77/80 cylinders a side, common

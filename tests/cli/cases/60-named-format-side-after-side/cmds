@@ -1,0 +1,9 @@
+# the format named reads the disc as detection does
+$TOOL info img.raw --json
+$TOOL info img.raw --format=acorn-z80 --json
+$TOOL ls img.raw --format=acorn-z80 --json
+$TOOL put img.raw h/NEW.TXT 0: --format=acorn-z80 --json
+$TOOL get img.raw TEXT1.TXT TEXT2.TXT TEXT3.TXT NEW.TXT out --json
+# a format the disc doesn't have: its directory is nonsense, so it is read-only and says so
+$TOOL info img.raw --format=cpcdata --json
+$TOOL put img.raw h/NEW.TXT 1: --format=cpcdata --json

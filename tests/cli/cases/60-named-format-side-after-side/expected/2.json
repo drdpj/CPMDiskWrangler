@@ -1,0 +1,190 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.raw",
+    "ok": true,
+    "result": {
+        "app": {
+            "charset": "ascii",
+            "confidence": "high",
+            "format": {
+                "description": "Acorn Z80 second processor, CP/M 2.2, 400K (80 track double-sided, FM)",
+                "diskdef": "diskdef acorn-z80\n  seclen 256\n  tracks 160\n  sides outback\n  sectrk 10\n  blocksize 2048\n  maxdir 128\n  skewtab 0,1,4,5,8,9,2,3,6,7\n  acorndfs yes\n  boottrk 3\n  os 2.2\nend",
+                "name": "acorn-z80",
+                "origin": "built-in",
+                "summary": "10 x 256 bytes/track, 160 tracks (2 sides, outback), skew table, 3 boot tracks, 2K blocks, 128 directory entries, CP/M 2.2, 392K"
+            },
+            "fromLibrary": true,
+            "kind": "cpm",
+            "lowerCaseNames": false,
+            "os": "2.2",
+            "physical": "raw sector image",
+            "safeToWrite": true,
+            "separateSides": false,
+            "why": "the format was named on the command line"
+        },
+        "candidates": [
+            {
+                "description": "CP/M disc (acorn-z80)",
+                "evidence": [
+                    "signature:e03503bd73bc5e8c3102fff3397271e2",
+                    "3 files in 3 directory entries",
+                    "block counts match record counts in 3 of 3 entries",
+                    "the first file block follows the directory",
+                    "text files read as text: 3 of 3",
+                    "the format was named with --format"
+                ],
+                "fsId": "cpm",
+                "name": "CP/M",
+                "notes": [
+                    "the format was named on the command line"
+                ],
+                "probe": "cpm",
+                "safeToWrite": true,
+                "supported": true,
+                "tier": "certain"
+            }
+        ],
+        "chosen": {
+            "description": "CP/M disc (acorn-z80)",
+            "evidence": [
+                "signature:e03503bd73bc5e8c3102fff3397271e2",
+                "3 files in 3 directory entries",
+                "block counts match record counts in 3 of 3 entries",
+                "the first file block follows the directory",
+                "text files read as text: 3 of 3",
+                "the format was named with --format"
+            ],
+            "fsId": "cpm",
+            "name": "CP/M",
+            "notes": [
+                "the format was named on the command line"
+            ],
+            "probe": "cpm",
+            "safeToWrite": true,
+            "supported": true,
+            "tier": "certain"
+        },
+        "container": {
+            "kind": "raw",
+            "name": "raw sector image",
+            "readOnly": false,
+            "size": 409600
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 128,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 125,
+                    "free": 376832,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 401408
+                },
+                "label": "CP/M",
+                "readOnly": false,
+                "readOnlyWhy": null,
+                "vol": "cpm",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

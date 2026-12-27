@@ -1,0 +1,13 @@
+#!/bin/bash
+# an Acorn Z80 disc kept as all of side 0, then all of side 1, as some were saved; and a disc of another format of the same size
+mkdir h
+for i in 1 2 3; do for n in $(seq 1 700); do echo "File $i, line $n."; done | head -c $((i * 3000)) > h/TEXT$i.TXT; done
+printf 'A new file.\r\n' > h/NEW.TXT
+touch -d '2000-01-01 00:00:00' h/*
+$TOOL new sides.raw --container=raw --format=acorn-z80 --quiet
+$TOOL put sides.raw h/TEXT*.TXT / --format=acorn-z80 --quiet
+python3 -I - <<'PY'
+d = open("sides.raw", "rb").read()
+t = [d[i:i + 2560] for i in range(0, len(d), 2560)]
+open("img.raw", "wb").write(b"".join(t[0::2] + t[1::2]))
+PY

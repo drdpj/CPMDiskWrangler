@@ -1,0 +1,197 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.raw",
+    "ok": true,
+    "result": {
+        "app": {
+            "charset": "ascii",
+            "confidence": "low",
+            "format": {
+                "description": "Amstrad CPC data format, 178K (sector IDs C1-C9)",
+                "diskdef": "diskdef cpcdata\n  seclen 512\n  tracks 40\n  sectrk 9\n  blocksize 1024\n  maxdir 64\n  skew 1\n  boottrk 0\n  os 3\nend",
+                "name": "cpcdata",
+                "origin": "built-in",
+                "summary": "9 x 512 bytes/track, 40 tracks (1 side), no skew, 0 boot tracks, 1K blocks, 64 directory entries, CP/M 3, 180K"
+            },
+            "fromLibrary": true,
+            "kind": "cpm",
+            "lowerCaseNames": false,
+            "os": "3",
+            "physical": "raw sector image",
+            "safeToWrite": false,
+            "separateSides": false,
+            "why": "the format was named on the command line, but the disc has no directory that reads as cpcdata's"
+        },
+        "candidates": [
+            {
+                "description": "CP/M disc (cpcdata)",
+                "evidence": [
+                    "signature:d41d8cd98f00b204e9800998ecf8427e",
+                    "0 files in 0 directory entries",
+                    "16 directory entries make no sense",
+                    "the format was named with --format"
+                ],
+                "fsId": "cpm",
+                "name": "CP/M",
+                "notes": [
+                    "the format was named on the command line, but the disc has no directory that reads as cpcdata's"
+                ],
+                "probe": "cpm",
+                "safeToWrite": false,
+                "supported": true,
+                "tier": "possible"
+            }
+        ],
+        "chosen": {
+            "description": "CP/M disc (cpcdata)",
+            "evidence": [
+                "signature:d41d8cd98f00b204e9800998ecf8427e",
+                "0 files in 0 directory entries",
+                "16 directory entries make no sense",
+                "the format was named with --format"
+            ],
+            "fsId": "cpm",
+            "name": "CP/M",
+            "notes": [
+                "the format was named on the command line, but the disc has no directory that reads as cpcdata's"
+            ],
+            "probe": "cpm",
+            "safeToWrite": false,
+            "supported": true,
+            "tier": "possible"
+        },
+        "container": {
+            "kind": "raw",
+            "name": "raw sector image",
+            "readOnly": false,
+            "size": 409600
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 64,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": true
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 48,
+                    "free": 182272,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 184320
+                },
+                "label": "CP/M",
+                "readOnly": true,
+                "readOnlyWhy": "the directory doesn't read as cpcdata's: leave --format out to have the format worked out",
+                "vol": "cpm",
+                "volumeAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "label",
+                        "label": "Label",
+                        "type": "text"
+                    }
+                ],
+                "volumeAttrs": {
+                    "label": ""
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

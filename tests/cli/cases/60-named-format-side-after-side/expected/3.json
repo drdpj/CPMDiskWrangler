@@ -1,0 +1,92 @@
+{
+    "changes": [
+    ],
+    "command": "ls",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.raw",
+    "ok": true,
+    "result": {
+        "entries": [
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:TEXT1.TXT",
+                "kind": "file",
+                "modified": null,
+                "name": "TEXT1.TXT",
+                "path": [
+                    "user 0",
+                    "TEXT1.TXT"
+                ],
+                "problem": null,
+                "size": 3000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:TEXT2.TXT",
+                "kind": "file",
+                "modified": null,
+                "name": "TEXT2.TXT",
+                "path": [
+                    "user 0",
+                    "TEXT2.TXT"
+                ],
+                "problem": null,
+                "size": 6000,
+                "sizeExact": true
+            },
+            {
+                "accessed": null,
+                "attrs": {
+                    "archive": false,
+                    "f1": false,
+                    "f2": false,
+                    "f3": false,
+                    "f4": false,
+                    "readonly": false,
+                    "system": false
+                },
+                "created": null,
+                "display": "0:TEXT3.TXT",
+                "kind": "file",
+                "modified": null,
+                "name": "TEXT3.TXT",
+                "path": [
+                    "user 0",
+                    "TEXT3.TXT"
+                ],
+                "problem": null,
+                "size": 9000,
+                "sizeExact": true
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

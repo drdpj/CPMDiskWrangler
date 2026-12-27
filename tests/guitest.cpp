@@ -476,6 +476,33 @@ int main(int argc, char **argv) {
         CHECK(question == "A%1%2.TXT already exists in user 0. Replace it?", "the question: " + question);
     }
 
+    printf("== a format chosen by hand for a raw disc kept side after side\n");
+    {
+        MainWindow Z;
+        QVector<QByteArray> tracks;
+        const Cpm::Format &z80 = *Cpm::findFormat("acorn-z80");
+        CHECK(Z.newImage(wd + "/zi.img", dw::device::Kind::Raw, z80, false, QString()), "new Acorn Z80 raw disc");
+        Z.importPaths({wd + "/host/readme.txt"}, -1);
+        const int n = V(Z).files().size();
+        CHECK(n > 0 && Z.save(), "add a file and save");
+        QFile f(wd + "/zi.img");
+        CHECK(f.open(QIODevice::ReadOnly), "read it back");
+        while (!f.atEnd()) tracks << f.read(2560);
+        QFile o(wd + "/zs.img");
+        CHECK(o.open(QIODevice::WriteOnly), "the same disc, side 0 then side 1");
+        for (int side = 0; side < 2; ++side) for (int t = side; t < tracks.size(); t += 2) o.write(tracks[t]);
+        o.close();
+        MainWindow S;
+        CHECK(S.openFile(wd + "/zs.img") && V(S).files().size() == n, "it opens with the same files");
+        FormatDialog fd(&S.document()->container(), S.detection(), 0, false, &S);
+        QString err;
+        CHECK(fd.tryDiskdef(z80.toDiskdef(), &err) && fd.chosen().files == n && fd.chosen().badEntries == 0,
+              QString("its format chosen by hand reads its files (%1 of %2) ").arg(fd.chosen().files).arg(n) + err);
+        CHECK(fd.chosen().raw.sideBySide, "side after side, as the file is");
+        CHECK(S.useFormat(fd.chosen(), true) && V(S).files().size() == n && S.writable(0),
+              "and the window uses that reading");
+    }
+
     printf("== format dialog on a disc made here and filled since (Acorn Z80: side 1 runs back)\n");
     {
         MainWindow Z;

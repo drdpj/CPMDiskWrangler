@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": {
+        "code": 1,
+        "kind": "failed",
+        "message": "0:TEXT2.TXT: TEXT2.TXT: cannot read logical sector 19: cylinder 3 head 0 has lost it",
+        "path": "0:TEXT2.TXT"
+    },
+    "exit": 1,
+    "image": "img.imd",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

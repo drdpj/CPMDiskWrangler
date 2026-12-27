@@ -178,6 +178,7 @@ What the image is: the container, the detection result and the other readings, t
 each volume with its free space.
 For a layout in no library, its definition in diskdefs syntax, to save to a file for
 .BR \-\-diskdefs .
+It also says when both sides hold the same data: side 1 may not have been read when the image was made.
 .SS check
 .B cpmdw check
 .I image
@@ -228,6 +229,8 @@ as
 write one file to standard output.
 If a file can't be written whole (the computer's disc is full, say), the run stops with exit status 1 and the files
 already there are left as they were.
+A file on the disc that can't be read (it has lost a sector, say) is left out and named, and the others are still
+extracted; the exit status is then 1.
 .RS
 .TP
 .BI \-\-user\-folders= auto | on | off

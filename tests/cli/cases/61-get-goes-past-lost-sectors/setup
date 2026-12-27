@@ -1,0 +1,24 @@
+#!/bin/bash
+# a disc that has lost a sector of one file: get takes the others and says which it couldn't read
+mkdir h
+for i in 1 2 3 4; do for n in $(seq 1 400); do echo "File $i, line $n."; done | head -c 2048 > h/TEXT$i.TXT; done
+touch -d '2000-01-01 00:00:00' h/*
+$TOOL new whole.imd --container=imd --format=osborne1 --quiet
+$TOOL put whole.imd h/TEXT*.TXT / --format=osborne1 --quiet
+python3 -I - <<'PY'
+d = open("whole.imd", "rb").read()
+p = d.index(b"\x1a") + 1
+out = bytearray(d[:p])
+while p < len(d):
+    mode, cyl, head, n, size = d[p:p + 5]
+    ids = d[p + 5:p + 5 + n]
+    p += 5 + n
+    secs = []
+    for r in ids:
+        length = 1 if d[p] == 0 else 2 if d[p] % 2 == 0 else 1 + (128 << size)
+        if b"File 2, line 1." not in d[p:p + length]:
+            secs.append((r, d[p:p + length]))
+        p += length
+    out += bytes([mode, cyl, head, len(secs), size]) + bytes(r for r, _ in secs) + b"".join(x for _, x in secs)
+open("img.imd", "wb").write(out)
+PY

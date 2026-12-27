@@ -55,6 +55,11 @@ static QString unconfirmedReason(const Detect::Result &r) {
     return QString("the format is not confirmed; use --diskdefs=%1 --format=%2").arg(origin, c.fmt.name);
 }
 
+// Why a disc read with --format opens read-only.
+static QString unreadableAs(const QString &format) {
+    return QString("the directory doesn't read as %1's: leave --format out to have the format worked out").arg(format);
+}
+
 // The container a file name asks for, when --container isn't given (issue #11): .imd ImageDisk, .td0 TeleDisk (which
 // can't be written: refused, as --container=td0 is), a raw image's usual names raw. A .dsk name can be either DSK, so it
 // needs --container=dsk or edsk (false, with the words). Any other name: "" (new: ImageDisk; convert: the image's own).
@@ -82,7 +87,10 @@ public:
     QString volumeNote(int) const override {
         return !det.ranked.isEmpty() && !det.ranked.first().fromLibrary ? QString("detected - see info") : QString();
     }
-    QString readOnlyWhy() const override { return det.safeToWrite ? QString() : unconfirmedReason(det); }
+    QString readOnlyWhy() const override {
+        const auto &mounts = const_cast<Image *>(this)->od.disc().mounts();
+        return det.safeToWrite || mounts.isEmpty() ? QString() : mounts[0].readOnlyWhy;
+    }
 
     QString volName(int mount) const override {
         const auto &m = const_cast<Image *>(this)->od.disc().mounts();
@@ -237,14 +245,9 @@ static bool readsPerSide(dw::device::Container &c, Cpm::Format *f) {
     return false;
 }
 
-// A raw file cut into f's tracks; another container's tracks must be f's.
-static bool fitToFormat(dw::device::Container &c, const Cpm::Format &f, const QString &name, OpenOutcome *out) {
-    if (c.kind() == dw::device::Kind::Raw) {
-        // track 0 at its own size if the file is that size (as detection reads it), else every track alike
-        QString err;
-        if (c.setRawLayout(Cpm::rawLayoutFor(f, c.rawFileSize()), &err)) return true;
-        return stop(out, OpenOutcome::Failed, QString("--format %1: %2").arg(name, err));
-    }
+// Whether the disc's tracks can be f's. (A raw file has none until it is read as f.)
+static bool fitsFormat(const dw::device::Container &c, const Cpm::Format &f, const QString &name, OpenOutcome *out) {
+    if (c.kind() == dw::device::Kind::Raw) return true;
     const dw::device::Shape sh = c.shape();
     if (!Cpm::tracksFit(c, f))
         return stop(out, OpenOutcome::Failed, QString("--format %1: this disc's tracks hold %2 x %3-byte sectors")
@@ -254,22 +257,32 @@ static bool fitToFormat(dw::device::Container &c, const Cpm::Format &f, const QS
     return true;
 }
 
-// The disc read as --format says; the reading is confirmed (nothing to be unsure of).
+// The disc read as --format says. The reading is confirmed, unless what it takes for the directory is mostly nonsense:
+// writing there would damage a disc of another format.
 static bool readAsNamed(dw::device::Container &c, const QString &name, Detect::Result *r, OpenOutcome *out) {
     Cpm::Format f;
     if (!namedFormat(name, &f, out)) return false;
-    if (!readsPerSide(c, &f) && !fitToFormat(c, f, name, out)) return false;
-    Detect::Candidate cand = Detect::evaluate(c, f, true);
-    if (cand.score < -1e8)
-        return stop(out, OpenOutcome::Failed, QString("--format %1: %2").arg(name, cand.evidence.join("; ")));
+    Detect::Candidate cand;
+    QString err;
+    if (readsPerSide(c, &f)) {                      // (a raw file has the layout detection read it with)
+        cand = Detect::evaluate(c, f, true);
+        if (cand.score < -1e8) err = cand.evidence.join("; ");
+    } else if (!fitsFormat(c, f, name, out)) {
+        return false;
+    } else {
+        Detect::evaluateChosen(c, f, &cand, &err);
+    }
+    if (!err.isEmpty()) return stop(out, OpenOutcome::Failed, QString("--format %1: %2").arg(name, err));
     cand.fmt = f;
     cand.fromLibrary = true;
     cand.raw = c.rawLayout();
     cand.evidence << "the format was named with --format";
     r->ranked << cand;
-    r->confidence = "high";
-    r->safeToWrite = true;
-    r->why = "the format was named on the command line";
+    r->safeToWrite = !Detect::readsAsNonsense(cand);
+    r->confidence = r->safeToWrite ? "high" : "low";
+    r->why = r->safeToWrite ? QString("the format was named on the command line")
+                            : QString("the format was named on the command line, but the disc has no directory that "
+                                      "reads as %1's").arg(name);
     r->physical = dw::device::kindName(c.kind());
     return true;
 }
@@ -301,7 +314,7 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
     if (r.ranked.isEmpty()) { stop(&out, OpenOutcome::Unrecognised, "no CP/M reading of this disc"); return out; }
     std::unique_ptr<Image> img(new Image);
     img->det = r;
-    if (!r.safeToWrite) img->od.setReadOnly(unconfirmedReason(r));
+    if (!r.safeToWrite) img->od.setReadOnly(o.format.isEmpty() ? unconfirmedReason(r) : unreadableAs(o.format));
     if (!img->od.open(path, r.ranked.first(), &err)) { stop(&out, OpenOutcome::Failed, err); return out; }
     img->setCharset(o.charset.isEmpty() ? QString("ascii") : o.charset);
     out.image = std::move(img);

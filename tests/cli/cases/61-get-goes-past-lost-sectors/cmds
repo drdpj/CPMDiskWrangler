@@ -1,0 +1,3 @@
+$TOOL get img.imd '*' out --json
+$TOOL get img.imd TEXT2.TXT none --json
+$TOOL get img.imd TEXT3.TXT out2 --json

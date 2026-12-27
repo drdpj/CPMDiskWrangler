@@ -1,0 +1,2 @@
+for i in 1 2 3; do head -c $((i * 3000)) out/text$i.txt | cmp - h/TEXT$i.TXT; done
+head -c 13 out/new.txt | cmp - h/NEW.TXT

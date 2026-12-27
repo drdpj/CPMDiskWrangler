@@ -454,13 +454,8 @@ bool FormatDialog::formFormat(Cpm::Format *f, QString *err) const {
 }
 
 bool FormatDialog::evaluateFormat(const Cpm::Format &f, Detect::Candidate *out, QString *err) {
-    if (m_img->kind() == dw::device::Kind::Raw) {
-        const dw::device::RawLayout l = Cpm::rawLayoutFor(f, m_img->rawFileSize());   // track 0 at its own size if the file is
-        if (l.bytes() < m_img->rawFileSize() - qint64(f.sectrk) * f.seclen * f.physHeads)
-            *err = QString("note: this geometry covers %1 bytes of the %2-byte image").arg(l.bytes()).arg(m_img->rawFileSize());
-        QString e;
-        if (!m_img->setRawLayout(l, &e)) { *err = e; return false; }
-    } else {
+    const bool raw = m_img->kind() == dw::device::Kind::Raw;
+    if (!raw) {
         dw::device::Shape sh = m_img->shape();
         if (!Cpm::tracksFit(*m_img, f)) {
             *err = QString("this disc's tracks hold %1 x %2-byte sectors").arg(sh.sectrk).arg(sh.seclen);
@@ -468,8 +463,10 @@ bool FormatDialog::evaluateFormat(const Cpm::Format &f, Detect::Candidate *out, 
         }
         if (f.physHeads > m_img->heads()) { *err = "this disc has only one side"; return false; }
     }
-    *out = Detect::evaluate(*m_img, f, true);
-    if (out->score < -1e8) { *err = out->evidence.join("; "); return false; }
+    if (!Detect::evaluateChosen(*m_img, f, out, err)) return false;
+    const qint64 covered = m_img->rawLayout().bytes(), size = m_img->rawFileSize();
+    if (raw && covered < size - qint64(f.sectrk) * f.seclen * f.physHeads)
+        *err = QString("note: this geometry covers %1 bytes of the %2-byte image").arg(covered).arg(size);
     return true;
 }
 

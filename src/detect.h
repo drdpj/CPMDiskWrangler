@@ -70,6 +70,12 @@ struct Result {
 // Scores one format against an image (raw images must already have their layout set). Used by detect() and by
 // the format dialog when the user picks or edits a format by hand.
 Candidate evaluate(const dw::device::Container &img, const Cpm::Format &f, bool deep);
+// The same for a format the user names or types. A raw image says nothing of how its tracks are kept - cylinder by
+// cylinder or side after side, track 0 at its own size or padded - so each way the file could hold f's is tried, and the
+// image is left with the one that reads best. False (and why) if none can be read.
+bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate *out, QString *err);
+// A reading whose "directory" is mostly nonsense: no reading at all.
+bool readsAsNonsense(const Candidate &c);
 // The points detection adds to a reading that has the layout of a library format (its definition in lib): +3 for being a
 // known format, track 0's shape, the Acorn DFS catalogue, whether the sector IDs start where the definition says. The
 // format dialog uses it too, so a format typed by hand that equals a library one scores the same as the detected one.
