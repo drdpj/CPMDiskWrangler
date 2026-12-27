@@ -44,6 +44,11 @@ If an ImageDisk file from another program isn't recognised, try
 script in DiskWranglerCore. It repairs the two faults seen so far: a first line that doesn't start `IMD`, and empty
 junk tracks at the end of the file.
 
+To find out whether you already have a disc, try
+[`cpmseen.py`](https://github.com/drdpj/DiskWranglerCore/blob/main/tools/cpmseen.py), another Python script there. It
+uses `cpmdw` to keep a database of checksums of your disc images and the files on them, then says which of a new batch
+you have seen before, and which files are new.
+
 It copes with interleaved and rotated tracks, with discs whose track 0 is single density (FM) and the rest double
 density (Osborne, Research Machines 480Z, Vector Graphic), and with double-sided discs that hold a separate
 filesystem on each side (shown as **Side 0** and **Side 1**). A raw image of such a disc keeps track 0 at its own
