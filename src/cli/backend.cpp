@@ -43,6 +43,11 @@ static QString tempBeside(const QString &file) {
     return fi.absoluteDir().filePath(QString(".dwconv-%1-%2").arg(QUuid::createUuid().toString(QUuid::Id128).left(8), fi.fileName()));
 }
 
+// --sides and --to-sides, checked already.
+static Cpm::RawSides rawSides(const QString &order) {
+    return order == "interleaved" ? Cpm::RawSides::Interleaved : order == "sequential" ? Cpm::RawSides::Sequential : Cpm::RawSides::Auto;
+}
+
 // Why a disc whose format isn't confirmed opens read-only, and what to do about it: the CLI's own words for the
 // detection's "confirm the format" (the GUI's are the menu's).
 static QString unconfirmedReason(const Detect::Result &r) {
@@ -135,9 +140,14 @@ public:
         }
     }
 
+    bool convertSides(const QString &, QString *err, int *exit) override {
+        *err = "name OUT: cpmdw changes the order of the sides in a copy, not in the image itself";
+        *exit = ExitUsage;
+        return false;
+    }
+
     bool convertTo(const QString &out, const ConvertOptions &o, QJsonObject *result, QString *err, int *exit) override {
         using dw::device::Kind;
-        if (!o.toSides.isEmpty()) { *err = "a CP/M disc has no side order to change"; *exit = ExitUsage; return false; }
         QString container = o.container;
         if (container.isEmpty() && !containerFromName(out, &container, err, exit)) return false;
         Kind to = od.container().kind();
@@ -162,8 +172,13 @@ public:
             return true;
         };
         if (!o.track0.isEmpty() && to != Kind::Raw) { *err = "--track0 is for a raw image (--container=raw)"; *exit = ExitUsage; return false; }
+        if (!o.toSides.isEmpty() && (to != Kind::Raw || fmts.isEmpty() || fmts.first().physHeads != 2)) {
+            *err = to != Kind::Raw ? "--to-sides is for a raw image (--container=raw)" : "--to-sides: this disc is read as one with only one side (if it has two, say how they are kept: --sides)";
+            *exit = ExitUsage;
+            return false;
+        }
         const Cpm::Track0Raw t0 = o.track0 == "own" ? Cpm::Track0Raw::Own : o.track0 == "padded" ? Cpm::Track0Raw::Padded : Cpm::Track0Raw::Keep;
-        if (!(!fmts.isEmpty() ? Cpm::saveDiscAs(&x, fmts.first(), out, to, t0, verify, err) : x.saveAs(out, to, err, verify))) {
+        if (!(!fmts.isEmpty() ? Cpm::saveDiscAs(&x, fmts.first(), out, to, t0, rawSides(o.toSides), verify, err) : x.saveAs(out, to, err, verify))) {
             *exit = ExitSave;
             return false;
         }
@@ -228,9 +243,9 @@ static bool namedFormat(const QString &name, Cpm::Format *f, OpenOutcome *out) {
 // reads that way with a sensible side 1: f becomes that reading, so side 1 stays reachable (issue #10: a new
 // --separate-sides disc opened read-only, and naming the format read only side 0). A raw file then keeps the layout
 // detection read it with.
-static bool readsPerSide(dw::device::Container &c, Cpm::Format *f) {
+static bool readsPerSide(dw::device::Container &c, Cpm::RawSides sides, Cpm::Format *f) {
     if (!f->twoSidedOk || f->physHeads != 1) return false;
-    const Detect::Result d = Detect::detect(c);
+    const Detect::Result d = Detect::detect(c, QString(), 25, sides);
     for (const Detect::Candidate &k : d.ranked) {
         if (!k.fromLibrary || !k.fmt.separateSides || k.fmt.name != f->name) continue;
         QString err;
@@ -259,21 +274,21 @@ static bool fitsFormat(const dw::device::Container &c, const Cpm::Format &f, con
 
 // The disc read as --format says. The reading is confirmed, unless what it takes for the directory is mostly nonsense:
 // writing there would damage a disc of another format.
-static bool readAsNamed(dw::device::Container &c, const QString &name, Detect::Result *r, OpenOutcome *out) {
+static bool readAsNamed(dw::device::Container &c, const QString &name, Cpm::RawSides sides, Detect::Result *r, OpenOutcome *out) {
     Cpm::Format f;
     if (!namedFormat(name, &f, out)) return false;
     Detect::Candidate cand;
     QString err;
-    if (readsPerSide(c, &f)) {                      // (a raw file has the layout detection read it with)
+    if (readsPerSide(c, sides, &f)) {                      // (a raw file has the layout detection read it with)
         cand = Detect::evaluate(c, f, true);
         if (cand.score < -1e8) err = cand.evidence.join("; ");
     } else if (!fitsFormat(c, f, name, out)) {
         return false;
     } else {
-        Detect::evaluateChosen(c, f, &cand, &err);
+        Detect::evaluateChosen(c, f, &cand, &err, sides);
     }
     if (!err.isEmpty()) return stop(out, OpenOutcome::Failed, QString("--format %1: %2").arg(name, err));
-    cand.fmt = f;
+    if (cand.fmt.physHeads == f.physHeads) cand.fmt = f;             // (else read with the sides it doesn't give)
     cand.fromLibrary = true;
     cand.raw = c.rawLayout();
     cand.evidence << "the format was named with --format";
@@ -301,8 +316,8 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
     out.container = containerInfo(path, c);
 
     Detect::Result r;
-    if (o.format.isEmpty()) r = Detect::detect(c);
-    else if (!readAsNamed(c, o.format, &r, &out)) return out;
+    if (o.format.isEmpty()) r = Detect::detect(c, QString(), 25, rawSides(o.sides));
+    else if (!readAsNamed(c, o.format, rawSides(o.sides), &r, &out)) return out;
     const dw::fs::Verdict v = Cpm::verdict(c, path, r);
     resolveVerdict(v, o.fs, &out);
     if (out.status != OpenOutcome::Ok) return out;
@@ -379,7 +394,13 @@ bool Backend::create(const QString &file, const NewOptions &n, QString *err, int
     if (!n.label.isEmpty() && !n.stamps) { *err = "--label needs --stamps (a label belongs to a CP/M 3 disc with time stamps)"; *exit = ExitUsage; return false; }
     dw::device::Container img;
     if (!n.track0.isEmpty() && kind != Kind::Raw) { *err = "--track0 is for a raw image (--container=raw)"; *exit = ExitUsage; return false; }
-    if (!Cpm::makeBlank(&img, kind, f, n.stamps, n.label.toUpper(), err, n.track0 == "padded" ? Cpm::Track0Raw::Padded : Cpm::Track0Raw::Own)) {
+    if (rawSides(n.sides) != Cpm::RawSides::Auto && (kind != Kind::Raw || f.physHeads != 2)) {
+        *err = kind != Kind::Raw ? "--sides is for a raw image (--container=raw)" : "--sides: " + f.name + " has only one side";
+        *exit = ExitUsage;
+        return false;
+    }
+    const Cpm::Track0Raw t0 = n.track0 == "padded" ? Cpm::Track0Raw::Padded : Cpm::Track0Raw::Own;
+    if (!Cpm::makeBlank(&img, kind, f, n.stamps, n.label.toUpper(), err, t0, rawSides(n.sides))) {
         *exit = ExitFailed;
         return false;
     }

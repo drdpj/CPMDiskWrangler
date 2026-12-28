@@ -6,11 +6,11 @@
     "error": {
         "code": 2,
         "kind": "usage",
-        "message": "unknown option --to-sides",
+        "message": "--to-sides is for a raw image (--container=raw)",
         "path": null
     },
     "exit": 2,
-    "image": null,
+    "image": "img.img",
     "ok": false,
     "result": {
     },

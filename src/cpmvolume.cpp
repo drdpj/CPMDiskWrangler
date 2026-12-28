@@ -386,6 +386,7 @@ bool OpenedDisc::load(const QString &path, QString *err) {
     detach();
     m_img = img;
     m_det = Detect::Result();
+    m_rawSides = RawSides::Auto;
     noteFileState();
     return true;
 }
@@ -484,7 +485,7 @@ bool OpenedDisc::saveAs(const QString &path, dw::device::Kind kind, QString *err
     if (!ok && !m_img.readOnlyContainer()) { *err = "the directory has errors (Tools > Check disc)."; return false; }
     auto verify = [this, ok](dw::device::Container &written, QString *e) { return !ok || checkWritten(written, e); };
     if (m_stores[0]) {
-        if (!saveDiscAs(&m_img, m_stores[0]->format(), path, kind, m_track0, verify, err)) return false;
+        if (!saveDiscAs(&m_img, m_stores[0]->format(), path, kind, m_track0, m_rawSides, verify, err)) return false;
     } else if (!m_img.saveAs(path, kind, err, verify)) return false;
     noteFileState();
     return true;

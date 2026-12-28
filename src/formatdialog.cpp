@@ -83,9 +83,11 @@ static void showScoringHelp(QWidget *parent) {
         "cylinder with side 1 first (Sharp). A disc that is mostly 1A bytes with hardly any E5 (some Sharp "
         "formats store every byte inverted) is tried inverted as well. Raw files are tried in the common sector layouts, and with a first "
         "track of its own (26 x 128 or 16 x 128 single density) as IBM-style 8-inch, Osborne, Vector Graphic and "
-        "Research Machines discs have. A raw file the size of a two-sided outback format (Acorn Z80) is also read as "
-        "all of side 0 followed by all of side 1, the way some such discs were saved. A layout found by searching is not a known format, so it only gets the known-format "
-        "points if it happens to equal one.</p>"
+        "Research Machines discs have. A raw file the size of a two-sided known format is also read as "
+        "all of side 0 followed by all of side 1, the way some discs were saved; when both ways list the same files and "
+        "score the same, the usual one for the format is chosen (side 0 then side 1 for Research Machines discs, the sides "
+        "in turn for others), unless you say which it is. A layout found by searching is not a known format, so it only "
+        "gets the known-format points if it happens to equal one.</p>"
         "<h4>Readings that are otherwise equal</h4>"
         "<ul>"
         "<li>A raw file does not say how the disc was laid out: the same bytes read as 32 x 128 on one side, 16 x 256 on "
@@ -224,6 +226,7 @@ QGroupBox *FormatDialog::makeForm() {
     hs->addWidget(new QLabel("order"));
     hs->addWidget(m_sides);
     fl->addRow("Sides", hs);
+    fl->addRow("Sides in the file", m_rawSides);
     fl->addRow("Boot tracks", m_boot);
     auto *t0 = new QHBoxLayout;
     t0->addWidget(m_t0sectrk);
@@ -263,6 +266,15 @@ void FormatDialog::makeGeometryFields() {
     m_heads->setRange(1, 2);
     m_sides = new QComboBox;
     m_sides->addItems({"alt", "outback", "outout", "alt, side 1 first"});
+    m_rawSides = new QComboBox;
+    m_rawSides->addItem("Work it out", int(Cpm::RawSides::Auto));
+    m_rawSides->addItem("In turn", int(Cpm::RawSides::Interleaved));
+    m_rawSides->addItem("Side 0, then side 1", int(Cpm::RawSides::Sequential));
+    m_rawSides->setEnabled(m_img->kind() == dw::device::Kind::Raw);
+    m_rawSides->setToolTip("The order a raw image keeps the tracks of a two-sided disc in: the sides in turn, cylinder by cylinder, or all of "
+                           "side 0 and then all of side 1.\n"
+                           "It is about the file, not the disc: the order CP/M uses the sides in is above. Images of other kinds record it.\n"
+                           "A disc with few files or none can read the same both ways. Say which it is before adding files to one.");
     m_boot = new QSpinBox;
     m_boot->setRange(0, 64);
     m_skew = new QSpinBox;
@@ -468,7 +480,7 @@ bool FormatDialog::evaluateFormat(const Cpm::Format &f, Detect::Candidate *out, 
         }
         if (f.physHeads > m_img->heads()) { *err = "this disc has only one side"; return false; }
     }
-    if (!Detect::evaluateChosen(*m_img, f, out, err)) return false;
+    if (!Detect::evaluateChosen(*m_img, f, out, err, Cpm::RawSides(m_rawSides->currentData().toInt()))) return false;
     const qint64 covered = m_img->rawLayout().bytes(), size = m_img->rawFileSize();
     if (raw && covered < size - qint64(f.sectrk) * f.seclen * f.physHeads)
         *err = QString("note: this geometry covers %1 bytes of the %2-byte image").arg(covered).arg(size);
@@ -499,6 +511,7 @@ void FormatDialog::tryCustom() {
             Detect::Candidate k = Detect::evaluate(*m_img, l, true);
             if (k.score > -1e8) {
                 Detect::scoreKnownFormat(&k, l, *m_img);
+                k.sides = c.sides;
                 c = k;
             }
             break;

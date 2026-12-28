@@ -200,6 +200,10 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   raw. The boot track is made blank (E5), not with RM's boot code. Tests: `fstest rm-qd+ds raw|imd|edsk` (both sides
   written, committed, reopened, detected), `tests/verify_rm_sides.py` (cpmtools reads each side of the raw file: first
   track padded to a full track, `fsck.cpm` clean, every file exact; also run on the real images), and guitest.
+  Side after side is the usual order of such a raw file, but one may have been made with the sides in turn. Detection reads both. `--sides` says which when a disc
+  can't show it (`Cpm::RawSides`; new discs too), and `convert --to-sides` writes a copy in the other. Save As and `convert` keep a raw file's own order, and give an ImageDisk
+  or DSK file's disc the usual one (`saveDiscAs`). Before 28 Dec 2026 a raw file with the sides in turn and a track 0 of its own shape was converted as if side after side, which mixed
+  up its tracks, and an `rm-sd` ImageDisk file became a raw one with the sides in turn. Console case `66-sides-of-a-raw-image`.
   `rm-sd` (issue #6, 24 Nov 2026): a double-sided single-density disc is two single-sided `rm-sd` discs, as the owner's
   hand-built ImageDisk of one showed (detected `rm-sd`, certain, a disc on each side; read and written on both sides by
   a Research Machines 480Z). As raw, side 0 then side 1 (163,840 bytes), detected back as a disc on each side; while

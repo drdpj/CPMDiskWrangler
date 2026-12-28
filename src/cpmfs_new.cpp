@@ -35,11 +35,16 @@ int defaultImdMode(const Format &f) {
 // with a filesystem per side (Research Machines').
 static bool ownTrack0(const Format &f, int c, int h) { return f.t0sectrk > 0 && c == 0 && (f.separateSides || h == 0); }
 
-// The raw file of a disc of format f with cyls cylinders: each track's place in it, in the file's order (side after
-// side for a disc with a filesystem per side, else cylinder by cylinder), with track 0 at its own size or padded with
+// Whether a raw file of the format holds all of side 0, then all of side 1: as asked, else as such discs usually are.
+static bool sideAfterSide(const Format &f, RawSides sides) {
+    return f.physHeads == 2 && (sides == RawSides::Auto ? f.rawSideAfterSide() : sides == RawSides::Sequential);
+}
+
+// The raw file of a disc of format f with cyls cylinders: each track's place in it, in the file's order (sequential: side
+// after side, else cylinder by cylinder), with track 0 at its own size or padded with
 // zeros to a full track.
 struct RawSlot { int c, h; qint64 off, len; int nsec, seclen; };
-static QVector<RawSlot> rawSlots(const Format &f, int cyls, bool padded) {
+static QVector<RawSlot> rawSlots(const Format &f, int cyls, bool padded, bool sequential) {
     QVector<RawSlot> v;
     qint64 off = 0;
     const qint64 full = qint64(f.sectrk) * f.seclen;
@@ -54,7 +59,7 @@ static QVector<RawSlot> rawSlots(const Format &f, int cyls, bool padded) {
         v << t;
     };
     const int heads = qMax(1, f.physHeads);
-    if (f.separateSides)
+    if (sequential)
         for (int h = 0; h < heads; ++h)
             for (int c = 0; c < cyls; ++c) add(c, h);
     else
@@ -68,7 +73,7 @@ static qint64 rawSize(const QVector<RawSlot> &v) { return v.isEmpty() ? 0 : v.la
 // The empty container a format's disc is laid out in: its tracks, sector IDs and ImageDisk modes (track 0's own shape
 // and density, the data tracks' own IDs), every sector E5, nothing written to it. cyls < 0: the format's cylinders.
 static bool shapeBlank(dw::device::Container *img, dw::device::Kind kind, const Format &f, int cyls, const QString &comment, QString *err,
-                       bool padded = false) {
+                       bool padded = false, RawSides sides = RawSides::Auto) {
     dw::device::RawLayout l;
     l.seclen = f.seclen;
     l.sectrk = f.sectrk;
@@ -88,18 +93,15 @@ static bool shapeBlank(dw::device::Container *img, dw::device::Kind kind, const 
         l.t0sectrk = f.t0sectrk;
         l.t0seclen = f.t0seclen;
     }
-    if (kind == dw::device::Kind::Raw && f.separateSides) {
-        // a disc with a filesystem per side: the file holds all of side 0, then all of side 1, each side with its own
-        // track 0 (the layout detection reads real Research Machines images in)
-        l.sideBySide = true;
-        if (!padded) {
-            l.t0sectrk = f.t0sectrk;
-            l.t0seclen = f.t0seclen;
-        }
+    l.sideBySide = kind == dw::device::Kind::Raw && sideAfterSide(f, sides);
+    if (kind == dw::device::Kind::Raw && f.separateSides && !padded) {
+        // a disc with a filesystem per side: each side with its own track 0, as real Research Machines images have
+        l.t0sectrk = f.t0sectrk;
+        l.t0seclen = f.t0seclen;
     }
     img->createBlank(kind, l, comment);
     if (f.t0sectrk > 0 && kind == dw::device::Kind::Raw && padded) {
-        const auto slotList = rawSlots(f, l.cyls, true);
+        const auto slotList = rawSlots(f, l.cyls, true, l.sideBySide);
         // track 0 padded to a full track: its own sectors (E5) at the start of its place, then zeros
         for (const RawSlot &t : slotList) {
             const qint64 used = qint64(t.nsec) * t.seclen;
@@ -129,13 +131,13 @@ static bool shapeBlank(dw::device::Container *img, dw::device::Kind kind, const 
 }
 
 bool makeBlank(dw::device::Container *img, dw::device::Kind kind, const Format &fIn, bool stamps, const QString &label, QString *err,
-               Track0Raw track0) {
+               Track0Raw track0, RawSides sides) {
     Format f = fIn;
     if (!f.derived && !f.derive(err)) return false;
     if (f.offsetSectors) { *err = "formats with an image offset (hard disc partitions) can't be made as new discs"; return false; }
     if (f.complement) { *err = QString("%1 stores its data inverted and numbers its sectors differently on each side: new discs of it can't be made here yet").arg(f.name); return false; }
     if (!shapeBlank(img, kind, f, -1, QString("Made by CP/M Disk Wrangler, format %1%2").arg(f.name, f.separateSides ? ", a separate disc on each side" : ""), err,
-                    track0 == Track0Raw::Padded))
+                    track0 == Track0Raw::Padded, sides))
         return false;
     // attach reads an all-E5 directory; then write the empty directory properly (stamps, label), on each side of a
     // disc with a filesystem per side
@@ -177,8 +179,10 @@ static bool formatTracks(const dw::device::Container &img, const Format &f, Trac
     const bool ownLayout = f.separateSides && f.t0sectrk == 0 && img.rawLayout().valid();
     if (img.kind() == dw::device::Kind::Raw && !ownLayout) {
         const qint64 size = img.rawFileSize();                       // a raw container's stored bytes are the file
+        const bool sequential = img.rawLayout().valid() && img.rawLayout().heads == 2 ? img.rawLayout().sideBySide
+                                                                                       : sideAfterSide(f, RawSides::Auto);
         for (bool pad : {false, true}) {
-            const QVector<RawSlot> v = rawSlots(f, f.cylinders, pad);
+            const QVector<RawSlot> v = rawSlots(f, f.cylinders, pad, sequential);
             if (rawSize(v) != size) continue;
             QByteArray bytes;
             if (!img.readStored(0, size, &bytes, &e)) return false;
@@ -228,10 +232,11 @@ bool rawTrack0Padded(const dw::device::Container &img, const Format &f) {
 //   out (formatTracks) and written out as such. To ImageDisk or DSK, laid out as makeBlank lays out a new disc of it,
 //   so a raw disc's track 0 is FM again (a raw file can't say). To raw, track 0 at its own size (as such raw images are
 //   kept) or padded with zeros to a full track (track0; Keep: as the raw file it comes from was, else at its own size);
-//   a disc on each side all of side 0, then all of side 1, each with its own track 0.
+//   a disc on each side all of side 0, then all of side 1, each with its own track 0, unless it comes from a raw file with
+//   the sides in turn. sides, to raw: the order asked for instead, for any two-sided format.
 // - Any other disc, or one not in its format's shape, is saved as it always was.
 bool saveDiscAs(dw::device::Container *img, const Format &fIn, const QString &path, dw::device::Kind kind, Track0Raw track0,
-                const std::function<bool(dw::device::Container &, QString *)> &verify, QString *err) {
+                RawSides sides, const std::function<bool(dw::device::Container &, QString *)> &verify, QString *err) {
     using dw::device::Kind;
     Format f = fIn;
     f.fixedHead = 0;                                  // the disc as a whole, as makeBlank lays it out
@@ -240,11 +245,15 @@ bool saveDiscAs(dw::device::Container *img, const Format &fIn, const QString &pa
     const bool ownIds = f.dataId >= 0 && f.dataId != (f.secbase >= 0 ? f.secbase : 1);
     // a raw file records no sector IDs: to ImageDisk or DSK it gets its format's (idhead: head 0 on side 1 too)
     const bool ownHead = f.idHead >= 0 && img->kind() == Kind::Raw && kind != Kind::Raw;
-    const bool shaped = (f.t0sectrk > 0 || ((ownIds || ownHead) && kind != Kind::Raw)) && !f.offsetSectors && !f.complement && f.derive(&e);
+    const bool ordered = sides != RawSides::Auto && kind == Kind::Raw;
+    // a disc with a filesystem on each side has its raw file's usual order, whatever its track 0
+    const bool twoDiscs = f.separateSides && f.twoSidedOk && kind == Kind::Raw;
+    const bool shaped = (ordered || twoDiscs || f.t0sectrk > 0 || ((ownIds || ownHead) && kind != Kind::Raw)) && !f.offsetSectors && !f.complement && f.derive(&e);
     Tracks tracks;
     int cyls = 0;
     bool wasPadded = false;
     if (!shaped || !formatTracks(*img, f, &tracks, &cyls, &wasPadded)) {
+        if (ordered) { *err = "the disc's tracks aren't in the shape of its format, so the order of its sides can't be changed"; return false; }
         if (kind == Kind::Raw && img->kind() != Kind::Raw && f.t0sectrk > 0 && !f.separateSides) img->setOwnTrack0(true);
         return img->saveAs(path, kind, err, verify);
     }
@@ -252,8 +261,10 @@ bool saveDiscAs(dw::device::Container *img, const Format &fIn, const QString &pa
     dw::device::Container out;
     if (kind == Kind::Raw) {
         const bool padded = track0 == Track0Raw::Padded || (track0 == Track0Raw::Keep && wasPadded);
-        if (!shapeBlank(&out, Kind::Raw, f, cyls, img->comment(), err, padded)) return false;
-        const QVector<RawSlot> v = rawSlots(f, cyls, padded);
+        const RawSides order = ordered || img->kind() != Kind::Raw || !img->rawLayout().valid() ? sides
+                               : img->rawLayout().sideBySide ? RawSides::Sequential : RawSides::Interleaved;
+        if (!shapeBlank(&out, Kind::Raw, f, cyls, img->comment(), err, padded, order)) return false;
+        const QVector<RawSlot> v = rawSlots(f, cyls, padded, sideAfterSide(f, order));
         QByteArray bytes(int(rawSize(v)), '\0');
         for (const RawSlot &t : v) {
             qint64 at = t.off;                        // the track's sectors in ID order (QVector has no join in Qt 5)

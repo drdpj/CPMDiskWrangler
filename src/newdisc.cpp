@@ -63,6 +63,13 @@ NewDiscDialog::NewDiscDialog(QWidget *parent) : QDialog(parent) {
                         "A raw image normally keeps it at its own size, as real images of these discs are kept.\n"
                         "Tick this to pad it with zeros to the size of the other tracks, so that every track is the same "
                         "length, as some emulators and tools want.");
+    m_rawSides = new QComboBox;
+    m_rawSides->addItem(QString(), int(Cpm::RawSides::Auto));
+    m_rawSides->addItem("Sides in turn, cylinder by cylinder", int(Cpm::RawSides::Interleaved));
+    m_rawSides->addItem("Side 0, then side 1", int(Cpm::RawSides::Sequential));
+    m_rawSides->setToolTip("The order a raw image keeps the tracks of a two-sided disc in. The file itself can't say which it is.\n"
+                           "Usually the sides take turns, but Research Machines discs are kept as all of side 0, then all of side 1.\n"
+                           "Choose the other order for an emulator or tool that wants it.");
     m_stamps = new QCheckBox("CP/M 3 time stamps (a label and stamp entries in the directory)");
     m_label = new QLineEdit;
     m_label->setMaxLength(12);
@@ -71,6 +78,7 @@ NewDiscDialog::NewDiscDialog(QWidget *parent) : QDialog(parent) {
     fl->addRow("Container", m_kind);
     fl->addRow(m_padT0);
     fl->addRow(m_twoSided);
+    fl->addRow("Raw image's sides", m_rawSides);
     fl->addRow(m_stamps);
     fl->addRow("Disc label", m_label);
     auto *bb = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -84,6 +92,7 @@ NewDiscDialog::NewDiscDialog(QWidget *parent) : QDialog(parent) {
     lay->addWidget(bb);
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    connect(m_list, &QListWidget::currentRowChanged, m_rawSides, [this] { m_rawSides->setCurrentIndex(0); });   // the usual one again
     connect(m_filter, &QLineEdit::textChanged, this, &NewDiscDialog::filter);
     connect(m_list, &QListWidget::currentRowChanged, this, &NewDiscDialog::changed);
     connect(m_stamps, &QCheckBox::toggled, m_label, &QWidget::setEnabled);
@@ -111,6 +120,8 @@ void NewDiscDialog::changed() {
         m_kind->setEnabled(!f->rawOnly());
     }
     m_padT0->setEnabled(f->t0sectrk > 0 && kind() == dw::device::Kind::Raw);
+    m_rawSides->setItemText(0, QString("Usual for this format: %1").arg(format().rawSideAfterSide() ? "side 0, then side 1" : "sides in turn"));
+    m_rawSides->setEnabled(format().physHeads == 2 && kind() == dw::device::Kind::Raw);
     QString s = format().summary();
     if (f->heads == 0 && f->tracks % 2 == 0 && f->tracks <= 86)
         s += QString("\nThis definition doesn't say how many sides the disc has; it will be made with %1.").arg(f->physHeads == 1 ? "one" : "two");
@@ -144,4 +155,7 @@ bool NewDiscDialog::stamps() const { return m_stamps->isChecked(); }
 QString NewDiscDialog::label() const { return m_label->text().trimmed().toUpper(); }
 Cpm::Track0Raw NewDiscDialog::track0() const {
     return m_padT0->isEnabled() && m_padT0->isChecked() ? Cpm::Track0Raw::Padded : Cpm::Track0Raw::Own;
+}
+Cpm::RawSides NewDiscDialog::rawSides() const {
+    return m_rawSides->isEnabled() ? Cpm::RawSides(m_rawSides->currentData().toInt()) : Cpm::RawSides::Auto;
 }

@@ -28,6 +28,9 @@
 namespace Cpm {
 
 enum class SideOrder { Alt, OutBack, OutOut, AltRev };   // AltRev: cylinder by cylinder, side 1 first (Sharp)
+// The order a raw image keeps the tracks of a two-sided disc in, where the user says (--sides, --to-sides): cylinder by
+// cylinder, or all of side 0, then all of side 1. Auto: worked out from the disc, or the usual one for its format.
+enum class RawSides { Auto, Interleaved, Sequential };
 enum class Os { V22, V3, P2dos, Zsys };
 
 QString sideOrderName(SideOrder s);   // "alt", "outback", "outout", "altrev"
@@ -120,6 +123,9 @@ struct Format {
     // ImageDisk and DSK give a track's sector count and each sector ID one byte: a hard disc's layout of 256 or more
     // sectors to a track (or IDs past 255) is only ever a raw image
     bool rawOnly() const;
+    // whether a raw image of such a disc usually holds all of side 0, then all of side 1: a disc with a filesystem on each
+    // side (Research Machines') does; others have the sides in turn
+    bool rawSideAfterSide() const { return physHeads == 2 && separateSides; }
     qint64 capacityBytes() const;   // what files can use (Torch CP/N: every sector outside its first two tracks)
     QString summary() const;      // one line for the status bar / info box
     QString shortSummary() const; // "10x256, 40 trk, skew 2, boot 3, 2K, 64 dir" for lists

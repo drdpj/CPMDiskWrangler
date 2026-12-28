@@ -1,0 +1,5 @@
+head -c $(stat -c %s h/A.TXT) out0/a.txt | cmp - h/A.TXT
+head -c $(stat -c %s h/B.TXT) out1/b.txt | cmp - h/B.TXT
+cmp img-after.raw img-after2.raw
+cmp img-back.raw img-turn.raw
+! cmp -s img-after.raw img-turn.raw

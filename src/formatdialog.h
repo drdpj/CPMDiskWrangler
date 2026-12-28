@@ -69,7 +69,7 @@ private:
     QPlainTextEdit *m_details;
     QCheckBox *m_allow, *m_ptr16, *m_complement;
     QLabel *m_formErr;
-    QComboBox *m_seclen, *m_sides, *m_bls, *m_os, *m_t0seclen, *m_t0fm;
+    QComboBox *m_seclen, *m_sides, *m_bls, *m_os, *m_t0seclen, *m_t0fm, *m_rawSides;
     QSpinBox *m_sectrk, *m_tracks, *m_heads, *m_boot, *m_skew, *m_maxdir, *m_dirblks, *m_dsm, *m_t0sectrk;
     QLineEdit *m_skewtab;
 };

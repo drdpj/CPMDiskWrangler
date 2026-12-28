@@ -1,0 +1,20 @@
+#!/bin/bash
+# a disc of a format whose sides go in turn (issue #13), kept as all of side 0, then all of side 1; and the same as it usually is, one with
+# files on both sides and one with a single short file, which reads the same either way
+mkdir h
+for i in 1 2 3; do for n in $(seq 1 1500); do echo "File $i, line $n."; done | head -c $((i * 8000)) > h/TEXT$i.TXT; done
+printf 'A new file.\r\n' > h/NEW.TXT
+touch -d '2000-01-01 00:00:00' h/*
+$TOOL new img-turn.raw --container=raw --format=kpiv --quiet
+$TOOL put img-turn.raw h/TEXT*.TXT / --format=kpiv --quiet
+$TOOL new img-few.raw --container=raw --format=kpiv --quiet
+$TOOL put img-few.raw h/TEXT1.TXT / --format=kpiv --quiet
+# a definition that doesn't say how many sides the disc has: 80 tracks, one side or two of 40
+$TOOL new img-either.raw --container=raw --format=v1050 --quiet
+$TOOL put img-either.raw h/TEXT*.TXT / --format=v1050 --quiet
+python3 -I - <<'PY'
+for kind in ("turn", "either"):
+    d = open("img-" + kind + ".raw", "rb").read()
+    t = [d[i:i + 5120] for i in range(0, len(d), 5120)]
+    open("img-" + kind.replace("turn", "") + "after.raw", "wb").write(b"".join(t[0::2] + t[1::2]))
+PY

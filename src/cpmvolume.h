@@ -185,6 +185,10 @@ public:
     bool saveAs(const QString &path, dw::device::Kind kind, QString *err) override;
     // How the next Save As to a raw image holds a track 0 of its own shape (the window's file filter says).
     void setTrack0Raw(Cpm::Track0Raw t) { m_track0 = t; }
+    // The order the user gave for the sides in a raw image (Auto: none, so it is worked out, and Save As keeps it or makes the
+    // usual one): the format window, New disc image and Save As's file filter say.
+    void setRawSides(Cpm::RawSides s) { m_rawSides = s; }
+    Cpm::RawSides rawSides() const { return m_rawSides; }
     // A raw image whose format's own track 0 is padded to a full track.
     bool rawTrack0Padded() const { return m_stores[0] && Cpm::rawTrack0Padded(m_img, m_stores[0]->format()); }
     // The window's reasons, the same for every side: a TeleDisk image, a directory with errors, a format not
@@ -201,6 +205,7 @@ private:
     QString m_roWhy;
     bool m_safe = true, m_checkOk = true;
     Cpm::Track0Raw m_track0 = Cpm::Track0Raw::Keep;
+    Cpm::RawSides m_rawSides = Cpm::RawSides::Auto;
     QDateTime m_fileTime;
     qint64 m_fileSize = -1;
     dw::fs::Disc m_disc;

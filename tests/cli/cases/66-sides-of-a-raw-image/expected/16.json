@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": {
+        "code": 2,
+        "kind": "usage",
+        "message": "--to-sides is for a raw image (--container=raw)",
+        "path": null
+    },
+    "exit": 2,
+    "image": "img-turn.raw",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

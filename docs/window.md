@@ -15,6 +15,9 @@ changing `mainwindow*`, a dialog, imports, names or a GUI test.
   files, and disc-level items at the end of Edit. `guitest` here, `guitest2` there and FLEX Disk Wrangler's `guitest` assert the
   order: change the three programs together. Window title `<file> * - CP/M Disk Wrangler`; the status bar's label says what the disc
   is, then `  -  `-separated extras such as `read-only: <reason>`.
+- **The order of a raw image's sides** (`Cpm::RawSides`; `cpmdw`'s `--sides` and `--to-sides`): the user can give it in New disc image ("Raw image's sides", back to the
+  format's usual order when another format is chosen), in the format window ("Sides in the file") and by the raw file kind chosen in Save As. `OpenedDisc::rawSides` holds an order given, and
+  `rememberFormat` keeps it with the format (setting `rawsides/<file>`), as a disc with few files reads the same either way. Auto: worked out, and Save As keeps the file's.
 - **Copy and Paste** (the same design in Acorn Disk Wrangler): Copy exports the selection at once
   (`exportForCopy`, the kit's `exportItems` with a Torch file sent as `cpm`; View, drags and drops on another window
   use it too) and keeps it as `dw::TransferItem`s, so a paste gets what was

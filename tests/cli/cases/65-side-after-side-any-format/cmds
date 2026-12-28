@@ -1,0 +1,12 @@
+$TOOL info img-after.raw --json
+$TOOL get img-after.raw TEXT1.TXT TEXT2.TXT TEXT3.TXT out --json
+# the format named: the order of the sides is still worked out
+$TOOL put img-after.raw h/NEW.TXT / --format=kpiv --json
+$TOOL get img-after.raw NEW.TXT out --format=kpiv --json
+# the sides in turn: known, high and writable as before
+$TOOL info img-turn.raw --json
+$TOOL info img-few.raw --json
+# 80 tracks on one side, or 40 on each of two: named, it is read as the file keeps it; given the order of its sides, it has two
+$TOOL get img-eitherafter.raw TEXT1.TXT TEXT2.TXT TEXT3.TXT out2 --format=v1050 --json
+$TOOL convert img-either.raw img-eitherafter2.raw --format=v1050 --to-sides=sequential --json
+$TOOL convert img-either.raw img-eitherafter2.raw --format=v1050 --sides=interleaved --to-sides=sequential --json

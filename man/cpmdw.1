@@ -148,6 +148,20 @@ hold; free space, adding files and
 keep to it.
 A format with 256 or more sectors to a track (a hard disc's) is kept only as a raw image.
 .TP
+.BI \-\-sides= auto | interleaved | sequential
+The order a raw image of a two-sided disc keeps its tracks in: cylinder by cylinder, both sides
+.RB ( interleaved ),
+or all of side 0, then all of side 1
+.RB ( sequential ,
+as Research Machines' usually are).
+.B auto
+(the default) works it out; a disc with few files or none may read the same both ways, so say which before adding to it.
+Giving the order also says that the disc has two sides: the same file can often be read as one side of twice the tracks.
+Other images record where each track goes, so for them it changes nothing.
+On
+.BR new ,
+the order to make.
+.TP
 .BI \-\-charset= NAME
 The national character set for names and text:
 .B ascii
@@ -460,6 +474,7 @@ Replace the file if it exists.
 .B cpmdw convert
 .I image out
 .RB [ \-\-container= \fIKIND\fR]
+.RB [ \-\-to\-sides= \fIORDER\fR]
 .PP
 Write the disc in another container
 .RB ( raw ,
@@ -480,6 +495,11 @@ A raw disc saved as ImageDisk or DSK gets the tracks a new disc of its format ha
 say).
 TeleDisk files can't be written, so convert one to change it.
 .RS
+.TP
+.BI \-\-to\-sides= interleaved | sequential
+To a raw image of a two-sided disc: the order to keep its tracks in, as for
+.BR \-\-sides .
+Without it, a raw image's own order is kept, and any other image gets the usual one for its format.
 .TP
 .BI \-\-track0= own | padded
 As for

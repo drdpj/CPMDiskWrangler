@@ -88,7 +88,7 @@ public:
     void setNat(const QString &id, bool remember);     // the disc's national character set (natchars.h)
     QString natId() const { return m_natId; }
     bool newImage(const QString &path, dw::device::Kind kind, const Cpm::Format &f, bool stamps, const QString &label,
-                  Cpm::Track0Raw track0 = Cpm::Track0Raw::Own);
+                  Cpm::Track0Raw track0 = Cpm::Track0Raw::Own, Cpm::RawSides sides = Cpm::RawSides::Auto);
     bool useFormat(const Detect::Candidate &c, bool allowChanges);     // re-read with another format
     // user -1: each file's own user number (0 for files without one); side: which side's filesystem
     void importPaths(const QStringList &paths, int user, int side = 0);
@@ -210,6 +210,7 @@ private:
     QString toDiscName(const QString &hostName) const { return Nat::fromHost(hostName, nat(), !lowerDisc()); }   // case as the disc keeps it
     void rememberFormat();
     QString rememberedFormat() const;
+    Cpm::RawSides rememberedSides() const;       // the order of a raw image's sides, if the user gave it with the format
     int targetUser(QTreeWidgetItem *it) const;
     int targetSide(QTreeWidgetItem *it) const;
     int currentSide() const;                            // the side of the selection (0 if none)

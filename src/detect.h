@@ -38,6 +38,7 @@ namespace Detect {
 struct Candidate {
     Cpm::Format fmt;                 // derived; name = library name, or "detected"
     dw::device::RawLayout raw;             // raw images: the physical layout this reading uses
+    Cpm::RawSides sides = Cpm::RawSides::Auto;                 // raw images: the order of the sides, where the user gave it
     double score = 0;
     bool fromLibrary = false;        // the layout equals a library format
     bool remembered = false;         // the user chose this format for this image before
@@ -82,7 +83,8 @@ Candidate evaluate(const dw::device::Container &img, const Cpm::Format &f, bool 
 // The same for a format the user names or types. A raw image says nothing of how its tracks are kept - cylinder by
 // cylinder or side after side, track 0 at its own size or padded - so each way the file could hold f's is tried, and the
 // image is left with the one that reads best. False (and why) if none can be read.
-bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate *out, QString *err);
+bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate *out, QString *err,
+                    Cpm::RawSides sides = Cpm::RawSides::Auto);
 // A reading whose "directory" is mostly nonsense: no reading at all.
 bool readsAsNonsense(const Candidate &c);
 // The points detection adds to a reading that has the layout of a library format (its definition in lib): +3 for being a
@@ -100,7 +102,9 @@ Candidate reevaluate(const dw::device::Container &img, const Candidate &c);
 QString otherFilesystem(const dw::device::Container &img);
 
 // rememberedDiskdef: a format the user confirmed for this file earlier (diskdefs text), or empty.
-// For a raw image, the image's layout is set to the winner's before returning.
-Result detect(dw::device::Container &img, const QString &rememberedDiskdef = QString(), int keep = 25);
+// For a raw image, the image's layout is set to the winner's before returning. sides: the order a raw file of a two-sided disc
+// keeps its tracks in, where the user says; then no other is tried.
+Result detect(dw::device::Container &img, const QString &rememberedDiskdef = QString(), int keep = 25,
+              Cpm::RawSides sides = Cpm::RawSides::Auto);
 
 } // namespace Detect

@@ -30,6 +30,10 @@
 
 // ------------------------------------------------------------------------------------------- opening
 
+static QString diskKey(const QString &what, const QString &path) {
+    return what + "/" + QCryptographicHash::hash(QFileInfo(path).canonicalFilePath().toUtf8(), QCryptographicHash::Sha1).toHex();
+}
+
 QString MainWindow::rememberedFormat() const {
     AppSettings st;
     QString key = "formats/" + QCryptographicHash::hash(QFileInfo(image().path()).canonicalFilePath().toUtf8(),
@@ -46,16 +50,20 @@ void MainWindow::rememberFormat() {
                                                         QCryptographicHash::Sha1).toHex();
     Cpm::Format f = vol(0).format();
     st.setValue(key, QString::number(QFileInfo(image().path()).size()) + "|" + f.toDiskdef());
+    const QString order = diskKey("rawsides", image().path());
+    if (m_doc.rawSides() == Cpm::RawSides::Auto || image().kind() != dw::device::Kind::Raw) st.remove(order);
+    else st.setValue(order, m_doc.rawSides() == Cpm::RawSides::Sequential ? "sequential" : "interleaved");
+}
+
+Cpm::RawSides MainWindow::rememberedSides() const {
+    const QString order = rememberedFormat().isEmpty() ? QString() : AppSettings().value(diskKey("rawsides", image().path())).toString();
+    return order == "sequential" ? Cpm::RawSides::Sequential : order == "interleaved" ? Cpm::RawSides::Interleaved : Cpm::RawSides::Auto;
 }
 
 QString MainWindow::rememberedNat() const {
     if (image().path().isEmpty()) return QString();
     return AppSettings().value("charset/" + QCryptographicHash::hash(QFileInfo(image().path()).canonicalFilePath().toUtf8(),
                                                                      QCryptographicHash::Sha1).toHex()).toString();
-}
-
-static QString diskKey(const QString &what, const QString &path) {
-    return what + "/" + QCryptographicHash::hash(QFileInfo(path).canonicalFilePath().toUtf8(), QCryptographicHash::Sha1).toHex();
 }
 
 void MainWindow::autoLower() {
@@ -134,7 +142,8 @@ bool MainWindow::detectImage(const QString &path, int, dw::fs::Verdict *verdict)
     QString err;
     if (!m_doc.load(path, &err)) { message("Open", QString("%1:\n%2").arg(path, err)); return false; }
     QApplication::setOverrideCursor(Qt::WaitCursor);
-    m_det = Detect::detect(image(), rememberedFormat());
+    m_doc.setRawSides(rememberedSides());
+    m_det = Detect::detect(image(), rememberedFormat(), 25, m_doc.rawSides());
     QApplication::restoreOverrideCursor();
     m_doc.setSafe(m_det.safeToWrite);
     m_detIndex = 0;
@@ -196,15 +205,16 @@ void MainWindow::afterOpen(const QString &) {
 dw::ui::DiscWindow *MainWindow::createWindow() { return makeWindow<MainWindow>(); }
 
 bool MainWindow::newImage(const QString &path, dw::device::Kind kind, const Cpm::Format &f, bool stamps, const QString &label,
-                          Cpm::Track0Raw track0) {
+                          Cpm::Track0Raw track0, Cpm::RawSides sides) {
     QString err;
     dw::device::Container img;
-    if (!Cpm::makeBlank(&img, kind, f, stamps, label, &err, track0) || !img.saveAs(path, kind, &err)) {
+    if (!Cpm::makeBlank(&img, kind, f, stamps, label, &err, track0, sides) || !img.saveAs(path, kind, &err)) {
         message("New disc image", err);
         return false;
     }
     detachAll();
     image() = img;
+    m_doc.setRawSides(sides);
     m_natId = "ascii";
     m_natHint.clear();
     m_lowerOk = false;                          // a new disc has no lower-case names; forget any choice made for an old file of this name
@@ -242,6 +252,7 @@ bool MainWindow::useFormat(const Detect::Candidate &c, bool allowChanges) {
     m_detIndex = -1;
     for (int i = 0; i < m_det.ranked.size(); ++i) if (m_det.ranked[i].key() == c.key()) m_detIndex = i;
     m_doc.setSafe(allowChanges);
+    m_doc.setRawSides(c.sides);
     if (allowChanges) rememberFormat();
     refresh();
     return true;
@@ -266,7 +277,7 @@ void MainWindow::newImageDialog() {
     p = withExtension("New disc image", p, ext);
     if (p.isEmpty()) return;
     MainWindow *w = image().isOpen() ? static_cast<MainWindow *>(createWindow()) : this;
-    w->newImage(p, d.kind(), f, d.stamps(), d.label(), d.track0());
+    w->newImage(p, d.kind(), f, d.stamps(), d.label(), d.track0(), d.rawSides());
 }
 
 void MainWindow::revertDocument() {
@@ -304,6 +315,14 @@ bool MainWindow::askSaveAs(QString *path, dw::device::Kind *kind) {
     // a format whose track 0 has a shape of its own: a raw image keeps it at its own size, or padded to a full track
     const bool ownT0 = m_doc.store(0) && m_doc.store(0)->format().t0sectrk > 0;
     const QString rawPad = "Raw sector image, track 0 padded to a full track (*.img *.raw *.bin *.dsk *.h8d *.ima)";
+    // a two-sided disc: a raw image keeps a raw image's order of the sides, or has the usual one; or else the other
+    const Cpm::Format *f = m_doc.store(0) ? &m_doc.store(0)->format() : nullptr;
+    const bool twoSides = f && f->physHeads == 2 && !f->offsetSectors && !f->complement;
+    const bool sequential = image().kind() == dw::device::Kind::Raw ? image().rawLayout().sideBySide : f && f->rawSideAfterSide();
+    const Cpm::RawSides otherOrder = sequential ? Cpm::RawSides::Interleaved : Cpm::RawSides::Sequential;
+    const QString other = QString("Raw sector image, %1").arg(sequential ? "the sides in turn" : "side 0 then side 1");
+    const QString suffixes = " (*.img *.raw *.bin *.dsk *.h8d *.ima)";
+    const QString rawOther = other + suffixes, rawPadOther = other + ", track 0 padded to a full track" + suffixes;
     QString filter = imd;
     QString name = QFileInfo(image().path()).completeBaseName() + ".imd";
     switch (image().kind()) {
@@ -316,10 +335,12 @@ bool MainWindow::askSaveAs(QString *path, dw::device::Kind *kind) {
     default: break;
     }
     QString p = QFileDialog::getSaveFileName(this, "Save as", QFileInfo(image().path()).absolutePath() + "/" + name,
-                                             imd + ";;" + dsk + ";;" + sdsk + ";;" + raw + (ownT0 ? ";;" + rawPad : QString()), &filter);
+                                             imd + ";;" + dsk + ";;" + sdsk + ";;" + raw + (ownT0 ? ";;" + rawPad : QString()) +
+                                                 (twoSides ? ";;" + rawOther : QString()) + (twoSides && ownT0 ? ";;" + rawPadOther : QString()), &filter);
     if (p.isEmpty()) return false;
     *path = p;
-    m_doc.setTrack0Raw(filter == rawPad ? Cpm::Track0Raw::Padded : Cpm::Track0Raw::Own);
+    if (filter == rawOther || filter == rawPadOther) m_doc.setRawSides(otherOrder);
+    m_doc.setTrack0Raw(filter == rawPad || filter == rawPadOther ? Cpm::Track0Raw::Padded : Cpm::Track0Raw::Own);
     *kind = filter == imd ? dw::device::Kind::Imd : filter == dsk ? dw::device::Kind::Edsk : filter == sdsk ? dw::device::Kind::Dsk : dw::device::Kind::Raw;
     return true;
 }

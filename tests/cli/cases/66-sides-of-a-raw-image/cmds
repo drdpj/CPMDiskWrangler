@@ -1,0 +1,21 @@
+$TOOL new img-turn.raw --container=raw --format=rm-dd --separate-sides --sides=interleaved --json
+$TOOL put img-turn.raw h/A.TXT / --vol=side0 --format=rm-dd --sides=interleaved --json
+$TOOL put img-turn.raw h/B.TXT / --vol=side1 --format=rm-dd --sides=interleaved --json
+# worked out, too; and a copy as ImageDisk has the right tracks, which v1.13.0 mixed up
+$TOOL info img-turn.raw --json
+$TOOL convert img-turn.raw img-turn.imd --json
+$TOOL get img-turn.imd A.TXT out0 --vol=side0 --json
+$TOOL get img-turn.imd B.TXT out1 --vol=side1 --json
+# the usual order, from either; and back
+$TOOL convert img-turn.raw img-after.raw --to-sides=sequential --json
+$TOOL convert img-turn.imd img-after2.raw --container=raw --json
+$TOOL convert img-after.raw img-back.raw --to-sides=interleaved --json
+# an empty disc can't show its order: said, a file added goes where it should
+$TOOL put img-few.raw h/A.TXT / --format=kpiv --sides=sequential --json
+$TOOL info img-few.raw --sides=sequential --json
+# refused: not a raw file, only one side, not an order, or in the image itself
+$TOOL new no.imd --format=rm-dd --separate-sides --sides=sequential --json
+$TOOL new no.raw --container=raw --format=ibm-3740 --sides=sequential --json
+$TOOL new no.raw --container=raw --format=kpiv --sides=both --json
+$TOOL convert img-turn.raw no.imd --container=imd --to-sides=sequential --json
+$TOOL convert img-turn.raw --to-sides=sequential --json

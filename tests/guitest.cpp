@@ -503,6 +503,65 @@ int main(int argc, char **argv) {
               "and the window uses that reading");
     }
 
+    printf("== the order of a raw image's sides: New disc image, reopened, and the format window\n");
+    {
+        NewDiscDialog nd;
+        const auto findCombo = [](QWidget &d, const QString &item) {
+            for (QComboBox *c : d.findChildren<QComboBox *>()) for (int i = 0; i < c->count(); ++i) if (c->itemText(i).startsWith(item)) return c;
+            return static_cast<QComboBox *>(nullptr);
+        };
+        QComboBox *sides = findCombo(nd, "Usual for this format"), *kind = findCombo(nd, "Raw sector image");
+        QCheckBox *two = nullptr;
+        for (QCheckBox *c : nd.findChildren<QCheckBox *>()) if (c->text().startsWith("Double-sided")) two = c;
+        CHECK(sides && kind && two, "the new-disc dialog offers the order of the sides");
+        CHECK(nd.selectFormat("kpiv") && !sides->isEnabled(), "but not for an ImageDisk file, which records it");
+        kind->setCurrentIndex(kind->findText("Raw sector image (.IMG)"));
+        CHECK(sides->isEnabled() && sides->currentText().endsWith("sides in turn"), "usual for a Kaypro: " + sides->currentText());
+        sides->setCurrentIndex(2);
+        CHECK(nd.rawSides() == Cpm::RawSides::Sequential, "side 0, then side 1 chosen");
+        CHECK(nd.selectFormat("rm-dd") && !sides->isEnabled() && nd.rawSides() == Cpm::RawSides::Auto, "a one-sided disc has no order");
+        two->setChecked(true);
+        CHECK(sides->isEnabled() && sides->currentIndex() == 0 && sides->currentText().endsWith("side 0, then side 1"),
+              "another format goes back to its usual order: " + sides->currentText());
+        nd.show();
+        pump();
+        nd.grab().save(wd + "/shots/new-disc-sides.png");
+        nd.hide();
+
+        const Cpm::Format &kp = *Cpm::findFormat("kpiv");
+        const QString path = wd + "/sides.img";
+        const auto sequential = [](MainWindow &w) { return w.document()->container().rawLayout().sideBySide; };
+        MainWindow N;
+        CHECK(N.newImage(path, dw::device::Kind::Raw, kp, false, QString(), Cpm::Track0Raw::Own, Cpm::RawSides::Sequential) && sequential(N),
+              "a new Kaypro disc, side 0 then side 1");
+        MainWindow R;
+        CHECK(R.openFile(path) && sequential(R) && R.writable(0), "still empty, it opens again as it was made");
+        const auto bytes = [](const QString &p) { QFile f(p); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
+        R.importPaths({wd + "/host/readme.txt"}, -1);
+        CHECK(R.save() && R.saveAs(wd + "/sides-same.img", dw::device::Kind::Raw) && sequential(R) && bytes(wd + "/sides-same.img") == bytes(path),
+              "saved as another raw file, it keeps its order");
+        R.document()->setRawSides(Cpm::RawSides::Interleaved);                  // as Save As's other raw kind does
+        CHECK(R.saveAs(wd + "/sides-turn.img", dw::device::Kind::Raw) && !sequential(R) && V(R).files().size() == 1 &&
+                  bytes(wd + "/sides-turn.img") != bytes(path), "saved in the other order, its file is there");
+        CHECK(R.saveAs(wd + "/sides.imd", dw::device::Kind::Imd) && V(R).files().size() == 1, "and as ImageDisk");
+
+        CHECK(N.newImage(path, dw::device::Kind::Raw, kp, false, QString()) && !sequential(N), "made again in the usual order");
+        MainWindow S;
+        CHECK(S.openFile(path) && !sequential(S), "opens so: the order chosen before is forgotten");
+        FormatDialog fd(&S.document()->container(), S.detection(), 0, true, &S);
+        QComboBox *order = findCombo(fd, "Work it out");
+        QString err;
+        CHECK(order && order->isEnabled(), "the format window asks for the order of a raw image's sides");
+        order->setCurrentIndex(2);
+        CHECK(fd.tryDiskdef(kp.toDiskdef(), &err) && fd.chosen().raw.sideBySide, "said to be side 0, then side 1, it is read so " + err);
+        fd.show();
+        pump();
+        fd.grab().save(wd + "/shots/format-sides.png");
+        CHECK(S.useFormat(fd.chosen(), true) && sequential(S), "the window uses it");
+        MainWindow T;
+        CHECK(T.openFile(path) && sequential(T), "and remembers it for the file");
+    }
+
     printf("== format dialog on a disc made here and filled since (Acorn Z80: side 1 runs back)\n");
     {
         MainWindow Z;

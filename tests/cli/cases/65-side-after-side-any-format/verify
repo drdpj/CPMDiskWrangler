@@ -1,0 +1,4 @@
+for i in 1 2 3; do head -c $((i * 8000)) out/text$i.txt | cmp - h/TEXT$i.TXT; done
+head -c 13 out/new.txt | cmp - h/NEW.TXT
+for i in 1 2 3; do head -c $((i * 8000)) out2/text$i.txt | cmp - h/TEXT$i.TXT; done
+cmp img-eitherafter.raw img-eitherafter2.raw

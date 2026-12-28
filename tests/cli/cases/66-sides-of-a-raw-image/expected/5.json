@@ -1,0 +1,28 @@
+{
+    "changes": [
+        {
+            "from": "img-turn.raw",
+            "note": null,
+            "op": "convert",
+            "path": "img-turn.imd",
+            "vol": ""
+        }
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-turn.raw",
+    "ok": true,
+    "result": {
+        "container": "ImageDisk (.IMD)",
+        "out": "img-turn.imd",
+        "size": 33150
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

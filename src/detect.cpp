@@ -62,13 +62,11 @@ bool physicallyFits(const Cpm::Format &f, const dw::device::Container &img, cons
     if (img.kind() == dw::device::Kind::Raw) {
         const dw::device::RawLayout &l = img.rawLayout();
         if (f.t0sectrk > 0 && l.t0sectrk > 0 && (f.t0sectrk != l.t0sectrk || f.t0seclen != l.t0seclen)) return false;
-        // side after side: a disc with a filesystem per side (each with its own track 0), or a two-sided outback one
-        if (l.sideBySide && l.heads == 2) {
-            // (every track alike: an outback disc, or one per side whose track 0 is padded to a full track or, a format
-            // that exists with a disc on each side, has no track 0 of its own: rm-sd)
-            if (l.t0sectrk > 0) { if (!f.separateSides) return false; }
-            else if (f.separateSides ? (f.t0sectrk == 0 && !f.twoSidedOk) : (f.physHeads != 2 || f.sides != Cpm::SideOrder::OutBack)) return false;
-        }
+        // side after side, every track alike: where side 1 starts was worked out from a format's cylinders, so f has as
+        // many. A separate disc on each side only if its track 0 is padded to a full track or, a format that exists with
+        // a disc on each side, has no shape of its own (rm-sd).
+        if (l.sideBySide && l.heads == 2 && l.t0sectrk == 0 &&
+            (f.cylinders != l.cyls || (f.separateSides && f.t0sectrk == 0 && !f.twoSidedOk))) return false;
         if (f.separateSides) return f.seclen == l.seclen && f.sectrk == l.sectrk && l.heads == 2 && f.cylinders <= l.cyls;
         return f.seclen == l.seclen && f.sectrk == l.sectrk && f.physHeads == l.heads && f.cylinders <= l.cyls &&
                qint64(f.tracks) * f.sectrk + f.offsetSectors <= qint64(l.cyls) * l.heads * l.sectrk;
@@ -258,10 +256,9 @@ static void addEvenLayouts(QVector<RawLayout> *layouts, const Cpm::Format &f, qi
     l.seclen = f.seclen; l.sectrk = f.sectrk; l.heads = f.physHeads;
     l.cyls = int((qint64(f.tracks) * f.sectrk + f.offsetSectors + qint64(f.sectrk) * f.physHeads - 1) / (qint64(f.sectrk) * f.physHeads));
     addLayout(layouts, l);
-    // An outback disc (side 0 out, side 1 back) is sometimes kept as all of side 0, then all of side 1: Acorn
-    // Z80 discs saved that way (installation and application discs). No search over the cylinder-by-cylinder
-    // layout can read that, so the whole-size image is tried side after side as well.
-    if (f.physHeads == 2 && f.sides == Cpm::SideOrder::OutBack && !f.offsetSectors && size == full) {
+    // A two-sided disc is sometimes kept as all of side 0, then all of side 1 (some Acorn Z80 discs, for one), so the
+    // whole-size image is tried side after side as well (issue #13).
+    if (f.physHeads == 2 && !f.offsetSectors && size == full) {
         l.sideBySide = true;
         addLayout(layouts, l);
     }
@@ -314,6 +311,19 @@ static QVector<RawLayout> rawLayouts(qint64 size) {
     return layouts;
 }
 
+// The layouts with the sides in the order the user gave, if any: the disc has two, so those of one side are left out where
+// the size allows it.
+static QVector<RawLayout> withSides(const QVector<RawLayout> &layouts, Cpm::RawSides sides) {
+    if (sides == Cpm::RawSides::Auto) return layouts;
+    QVector<RawLayout> given;
+    for (RawLayout l : layouts) {
+        if (l.heads != 2) continue;
+        l.sideBySide = sides == Cpm::RawSides::Sequential;
+        addLayout(&given, l);
+    }
+    return given.isEmpty() ? layouts : given;
+}
+
 // ------------------------------------------------------------- detection, stage 2: the known formats
 
 // Reads a raw image with this layout, its sector IDs from firstId.
@@ -323,7 +333,22 @@ static bool useLayout(dw::device::Container &img, RawLayout l, int firstId = 1) 
     return img.setRawLayout(l, &e);
 }
 
-bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate *out, QString *err) {
+// A definition that doesn't say how many sides the disc has, with the other number than it is taken to have. False: it says.
+static bool otherSides(const Cpm::Format &f, Cpm::Format *out) {
+    if (f.heads != 0 || f.tracks % 2 != 0) return false;
+    Cpm::Format o = f;
+    o.heads = f.physHeads == 1 ? 2 : 1;
+    o.derived = false;
+    QString e;
+    if (!o.derive(&e)) return false;
+    *out = o;
+    return true;
+}
+
+// A raw image read with its sides in the other order than is usual for the format.
+static bool unusualSides(const Candidate &c) { return c.raw.heads == 2 && c.raw.sideBySide != c.fmt.rawSideAfterSide(); }
+
+bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate *out, QString *err, Cpm::RawSides sides) {
     if (img.kind() != dw::device::Kind::Raw) {
         *out = evaluate(img, f, true);
         if (out->score < -1e8) *err = out->evidence.join("; ");
@@ -331,19 +356,29 @@ bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate 
     }
     RawLayout best;
     QString why;
-    // the usual layout first (kept when another reads no better), then the ones detection tries for a known format
-    QVector<RawLayout> layouts = {Cpm::rawLayoutFor(f, img.rawFileSize())};
-    if (f.t0sectrk > 0 && !f.offsetSectors) addOwnTrack0Layouts(&layouts, f, img.rawFileSize());
-    else addEvenLayouts(&layouts, f, img.rawFileSize());
-    for (const RawLayout &l : std::as_const(layouts)) {
-        QString e;
-        if (!img.setRawLayout(l, &e)) { if (why.isEmpty()) why = e; continue; }
-        const Candidate c = evaluate(img, f, true);
-        if (c.score < -1e8) { if (why.isEmpty()) why = c.evidence.join("; "); continue; }
-        if (best.valid() && c.score <= out->score) continue;
-        *out = c;
-        best = l;
-    }
+    const auto tryLayouts = [&](const Cpm::Format &g) {
+        // the usual layout first (kept when another reads no better), then the ones detection tries for a known format
+        QVector<RawLayout> layouts = {Cpm::rawLayoutFor(g, img.rawFileSize())};
+        if (g.t0sectrk > 0 && !g.offsetSectors) addOwnTrack0Layouts(&layouts, g, img.rawFileSize());
+        else addEvenLayouts(&layouts, g, img.rawFileSize());
+        layouts = withSides(layouts, sides);
+        for (const RawLayout &l : std::as_const(layouts)) {
+            QString e;
+            if (!img.setRawLayout(l, &e)) { if (why.isEmpty()) why = e; continue; }
+            const Candidate c = evaluate(img, g, true);
+            if (c.score < -1e8) { if (why.isEmpty()) why = c.evidence.join("; "); continue; }
+            const bool better = c.score > out->score || (c.score == out->score && unusualSides(*out) && !unusualSides(c));
+            if (best.valid() && !better) continue;
+            *out = c;
+            out->sides = sides;
+            best = l;
+        }
+    };
+    // a definition that doesn't say how many sides there are is read both ways, or with two when their order is given
+    Cpm::Format other;
+    const bool eitherWay = otherSides(f, &other);
+    if (!eitherWay || sides == Cpm::RawSides::Auto || f.physHeads == 2) tryLayouts(f);
+    if (eitherWay && (sides == Cpm::RawSides::Auto || other.physHeads == 2)) tryLayouts(other);
     if (!best.valid()) { *err = why; return false; }
     return img.setRawLayout(best, err);
 }
@@ -352,11 +387,11 @@ namespace {
 // The image as one physical layout reads it: a raw image's layout being tried, or the container's own shape, with every
 // sector or (numbers) with only some of them.
 struct Attempt {
-    Attempt(const dw::device::Container &image, const RawLayout &l, const Cpm::Numbering &n = Cpm::Numbering())
+    Attempt(const dw::device::Container &image, const RawLayout &l, bool given, const Cpm::Numbering &n = Cpm::Numbering())
         : img(image), numbers(n), shape(shapeWith(image, n)),
           raw(image.kind() == dw::device::Kind::Raw), heads(raw ? l.heads : shape.heads),
           cyls(raw ? l.cyls : shape.cyls), seclen(raw ? l.seclen : shape.seclen), sectrk(raw ? l.sectrk : shape.sectrk),
-          sideAfterSide(raw && l.sideBySide && l.heads == 2 && l.t0sectrk == 0) {}
+          sideAfterSide(raw && l.sideBySide && l.heads == 2 && l.t0sectrk == 0), sidesGiven(given) {}
     bool fits(const Cpm::Format &f) const { return physicallyFits(f, img, shape); }
 
     static dw::device::Shape shapeWith(const dw::device::Container &img, const Cpm::Numbering &n) {
@@ -373,8 +408,9 @@ struct Attempt {
     const dw::device::Shape shape;
     const bool raw;
     const int heads, cyls, seclen, sectrk;
-    // a raw file read side after side for an outback format (addEvenLayouts): only the known formats are tried on it
-    const bool sideAfterSide;
+    // a raw file read side after side, every track alike (addEvenLayouts): only the known formats are tried on it
+    // unless the user says that is its order (sidesGiven)
+    const bool sideAfterSide, sidesGiven;
 };
 } // namespace
 
@@ -430,10 +466,7 @@ static void trySeparateSides(const Attempt &a, const Cpm::Format &lib, QVector<C
 // A library format as this disc could have it: a definition that doesn't say how many sides is tried both ways.
 static bool fitToDisc(const Attempt &a, Cpm::Format *f) {
     if (a.fits(*f)) return true;
-    if (f->heads != 0 || f->tracks % 2 != 0) return false;
-    f->heads = f->physHeads == 1 ? 2 : 1;
-    QString e;
-    return f->derive(&e) && a.fits(*f);
+    return otherSides(*f, f) && a.fits(*f);
 }
 
 static void tryKnownFormats(const Attempt &a, QVector<Candidate> *all) {
@@ -479,7 +512,7 @@ static void tryRememberedFormat(const Attempt &a, const Cpm::Format &f, QVector<
 static QVector<Cpm::SideOrder> ordersToTry(const Attempt &a) {
     // none side after side: in side order outout that is the same bytes as alt cylinder by cylinder, and the
     // other orders are no layout a disc was ever kept in
-    if (a.sideAfterSide) return {};
+    if (a.sideAfterSide && !a.sidesGiven) return {};
     if (a.heads != 2) return {Cpm::SideOrder::Alt};
     return {Cpm::SideOrder::Alt, Cpm::SideOrder::OutBack, Cpm::SideOrder::OutOut, Cpm::SideOrder::AltRev};
 }
@@ -682,6 +715,7 @@ static void adjustScore(const dw::device::Container &img, Candidate *c) {
 static bool ranksBefore(const Candidate &a, const Candidate &b) {
     if (a.score != b.score) return a.score > b.score;
     if (a.fromLibrary != b.fromLibrary) return a.fromLibrary;
+    if (unusualSides(a) != unusualSides(b)) return unusualSides(b);
     if (a.fmt.desc.isEmpty() != b.fmt.desc.isEmpty()) return !a.fmt.desc.isEmpty();
     return a.fmt.maxdir < b.fmt.maxdir;
 }
@@ -723,7 +757,8 @@ static QVector<Candidate> rankReadings(QVector<Candidate> all, bool raw, int kee
 }
 
 // Every reading any stage finds, unranked. A raw image is left with the last layout tried.
-static QVector<Candidate> findReadings(dw::device::Container &img, const QVector<RawLayout> &layouts, const QString &remembered) {
+static QVector<Candidate> findReadings(dw::device::Container &img, const QVector<RawLayout> &layouts, const QString &remembered,
+                                       bool sidesGiven) {
     const bool raw = img.kind() == dw::device::Kind::Raw;
     const QVector<Cpm::Format> chosenBefore = remembered.isEmpty() ? QVector<Cpm::Format>() : Cpm::parseDiskdefs(remembered, "remembered", nullptr);
     QVector<Candidate> all;
@@ -736,10 +771,10 @@ static QVector<Candidate> findReadings(dw::device::Container &img, const QVector
             if (!chosenBefore.isEmpty()) tryRememberedFormat(a, chosenBefore.first(), &all);
             addBestFound(a, searchLayouts(a, raw ? img.rawLayout() : RawLayout()), &all);
         };
-        tryAll(Attempt(img, layout));
+        tryAll(Attempt(img, layout, sidesGiven));
         // tracks with sectors too many: read without them too, and what the files hold decides
         const QVector<Cpm::Numbering> within = Cpm::numberingsWithin(img);
-        for (const Cpm::Numbering &n : within) tryAll(Attempt(img, layout, n));
+        for (const Cpm::Numbering &n : within) tryAll(Attempt(img, layout, sidesGiven, n));
     }
     return all;
 }
@@ -779,7 +814,8 @@ static void noReading(Result *res, const QString &why) {
 
 namespace {
 // The readings that score nearly as well as the best: one that reads another directory, and a known format that reads
-// the same files.
+// the same files. (Not one with the sides of a raw image in the less usual order when the best has the usual one: with few
+// files on the disc both can read them, and that is no reason to doubt it.)
 struct Rivals {
     const Candidate *other = nullptr, *sameFiles = nullptr;
 };
@@ -792,7 +828,7 @@ static Rivals findRivals(const QVector<Candidate> &ranked) {
         const Candidate &o = ranked[i];
         if (o.score < best.score - 6) break;
         if (o.evidence.first() != best.evidence.first()) { if (!r.other) r.other = &o; }
-        else if (!r.sameFiles && o.fromLibrary) r.sameFiles = &o;
+        else if (!r.sameFiles && o.fromLibrary && (unusualSides(best) || !unusualSides(o))) r.sameFiles = &o;
     }
     return r;
 }
@@ -946,22 +982,23 @@ static void report(const dw::device::Container &img, bool emptyDropped, Result *
     reportMissingSectors(img, res);
 }
 
-Result detect(dw::device::Container &img, const QString &remembered, int keep) {
+Result detect(dw::device::Container &img, const QString &remembered, int keep, Cpm::RawSides sides) {
     Result res;
     const bool raw = img.kind() == dw::device::Kind::Raw;
     const dw::device::Container::ReadAhead ahead(&img);      // every layout tried reads much the same sectors again
 
-    const QVector<RawLayout> layouts = raw ? rawLayouts(img.rawFileSize()) : QVector<RawLayout>{RawLayout()};   // (the container's own)
+    const QVector<RawLayout> layouts = raw ? withSides(rawLayouts(img.rawFileSize()), sides) : QVector<RawLayout>{RawLayout()};   // (the container's own)
     if (layouts.isEmpty()) {
         res.physical = QString("raw image of %1 bytes, a size no known format or common geometry has").arg(img.rawFileSize());
         noReading(&res, QString());
         return res;
     }
 
-    QVector<Candidate> all = findReadings(img, layouts, remembered);
+    QVector<Candidate> all = findReadings(img, layouts, remembered, sides != Cpm::RawSides::Auto);
     const RawLayout lastLayout = raw ? img.rawLayout() : RawLayout();
     for (Candidate &c : all) {
         if (raw && !c.raw.valid()) c.raw = lastLayout;
+        c.sides = sides;
         recordOwnTrack0(img, &c);
     }
     const Dropped dropped = dropEmptyButUsed(img, &all);

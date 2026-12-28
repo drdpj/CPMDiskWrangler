@@ -37,6 +37,7 @@ public:
     bool stamps() const;
     QString label() const;
     Cpm::Track0Raw track0() const;                    // a raw image's track 0 of its own shape: own size or padded
+    Cpm::RawSides rawSides() const;                   // a raw image's order of the sides; Auto: the usual one
     bool selectFormat(const QString &name);           // for tests
 private slots:
     void filter(const QString &text);
@@ -45,6 +46,6 @@ private:
     QLineEdit *m_filter, *m_label;
     QListWidget *m_list;
     QLabel *m_info;
-    QComboBox *m_kind;
+    QComboBox *m_kind, *m_rawSides;
     QCheckBox *m_stamps, *m_twoSided, *m_padT0;
 };

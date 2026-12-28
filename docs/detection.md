@@ -8,12 +8,14 @@ relies on are in [disc-formats.md](disc-formats.md).
 ## The steps
 1. Physical layouts: the container's own; for raw images every library format whose size fits (exactly, or
    a truncated image at least 60% of it) and every factorisation into 128-1024-byte sectors, common sectors per
-   track, 30-86 cylinders, 1-2 heads. A raw file exactly the size of a two-sided **outback** library format (Acorn Z80)
+   track, 30-86 cylinders, 1-2 heads. A raw file exactly the size of a two-sided library format
    is also tried side after side (`RawLayout::sideBySide`: all of side 0, then all of side 1), the way some Acorn Z80
-   discs were saved (`cpm2.dsd`-`cpm7.dsd`). Only the known formats (and a remembered one) are tried on that layout:
+   discs were saved (`cpm2.dsd`-`cpm7.dsd`); until issue #13 only an **outback** format was. Only the known formats (and a remembered one) are tried on that layout:
    no searching, which would only find again what the cylinder-by-cylinder layout reads (side after side in order
    `outout` is the same bytes as `alt`). The physical description then ends "side 0 then side 1", and so does the
-   reading's evidence. Before, such a disc read as a 5 x 512 `alt` layout found by searching: the directory and the
+   reading's evidence. With few files, or none past the first track, both orders can read a disc, and nothing in it says which
+   is right: the usual order for the format (`Format::rawSideAfterSide`: side after side with a filesystem on each side, else in turn) is chosen, and the other isn't counted as a rival (`findRivals`), or every
+   such disc would open read-only. The user can say (`cpmdw --sides`, `withSides`): then the disc has two sides, every layout has that order, and side after side is searched too. Before, such a disc read as a 5 x 512 `alt` layout found by searching: the directory and the
    files on side 0 right, but every file reaching side 1 wrong, and read-only. A raw file twice the size of a
    single-sided `twosided yes` format whose tracks are all alike (`rm-sd`) is tried side after side too, as a disc on
    each side (issue #6, 24 Nov 2026); while side 1 is blank the same bytes also read as an 80-track one-sided disc, so
@@ -128,6 +130,10 @@ a known format, so they test working the layout out from bytes alone, not whethe
 same discs: 694 known, 169 guesses, 129 of them called high; of the raw copies with the sides in turn 446 right and 6 wrong but sure, and side after side 62 and 30.
 Discs with few files are the hardest: 407 new raw discs, of 32 formats with one to three text files on each, gave the right files 389 times and were never wrong but sure
 (v1.12.1: 337, and 30 wrong but sure); none that v1.12.1 read right is now wrong.
+
+Measured again on 28 Dec 2026, after issue #13 (`info-compare.py`, `raw-copies.py`, `few-files.py`): no disc image reads differently. Raw copies with the sides in turn,
+453 of 453 right, as before; side after side, 111 of 112 (v1.13.0: 67). The other is a Sage disc (`cpm68k0a`): a wrong layout has more points for its directory than
+the right one, though 8 of its 24 files start in blank space. New discs with few files kept side after side: 133 of 143 right (33), 2 wrong but sure, as before.
 
 ## Real-disc results
 Found correctly on real discs: Osborne SD (osb1sssd, skew 2, including rotated tracks) and DD, Osborne 8"

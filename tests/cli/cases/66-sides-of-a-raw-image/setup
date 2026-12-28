@@ -1,0 +1,7 @@
+#!/bin/bash
+# Research Machines raw files, usually all of side 0 then all of side 1, some made with the sides in turn; track 0 has a shape of its own
+mkdir h
+for n in $(seq 1 700); do echo "Side 0, line $n."; done > h/A.TXT
+for n in $(seq 1 900); do echo "Side 1, line $n."; done > h/B.TXT
+touch -d '2000-01-01 00:00:00' h/*
+$TOOL new img-few.raw --container=raw --format=kpiv --sides=sequential --quiet

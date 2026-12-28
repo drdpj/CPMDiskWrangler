@@ -163,12 +163,13 @@ enum class Track0Raw { Keep, Own, Padded };
 // A new, empty disc in the given container: every sector E5 (the format's sector IDs and ImageDisk modes), then an
 // empty directory (with CP/M 3 time stamp entries and a label when stamps is set). track0: a raw image's track 0.
 bool makeBlank(dw::device::Container *img, dw::device::Kind kind, const Format &f, bool stamps, const QString &label, QString *err,
-               Track0Raw track0 = Track0Raw::Own);
+               Track0Raw track0 = Track0Raw::Own, RawSides sides = RawSides::Auto);
 // Save As / convert to any kind: a disc whose format gives track 0 (or its data tracks) a shape of its own is written
 // as its format lays it out - from a raw image to ImageDisk or DSK with track 0 in FM again; to raw with track 0 at its
-// own size or padded (track0) (cpmfs_new.cpp).
+// own size or padded (track0), and a two-sided disc's sides in the order asked for (Auto: the raw file's it comes from, else
+// the usual one) (cpmfs_new.cpp).
 bool saveDiscAs(dw::device::Container *img, const Format &f, const QString &path, dw::device::Kind kind, Track0Raw track0,
-                const std::function<bool(dw::device::Container &, QString *)> &verify, QString *err);
+                RawSides sides, const std::function<bool(dw::device::Container &, QString *)> &verify, QString *err);
 // A raw image holding the format's own track 0 padded to a full track.
 bool rawTrack0Padded(const dw::device::Container &img, const Format &f);
 // The raw layout a file of fileSize bytes is read with when the format is named: track 0 at its own size if the file is

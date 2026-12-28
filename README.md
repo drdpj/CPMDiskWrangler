@@ -90,18 +90,17 @@ The types aren't a fair race: most of the TeleDisk images are of rarer systems.
 The other 229 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
 and UniFLEX, but they haven't all been checked, so some may be CP/M discs it missed.
 
-**Raw images are harder**, as nothing in them says how the disc was laid out. To test that, 456 discs whose layout is
-recorded (312 ImageDisk, 144 TeleDisk), and which open with high confidence, were turned into raw images and opened
-again:
+**Raw images are harder**, as nothing in them says how the disc was laid out. To test that, discs whose layout is
+recorded (ImageDisk and TeleDisk), and which open with high confidence, were turned into raw images and opened
+again, counting images with the same bytes once:
 
 | Raw image | Every file right | Wrong, and said it wasn't sure | Not read | Wrong, but sure |
 |---|---|---|---|---|
-| Sides in turn, or one side (456) | 456 | 0 | 0 | 0 |
-| All of side 0, then all of side 1 (111) | 66 | 39 | 5 | 1 |
+| Sides in turn, or one side (453) | 453 | 0 | 0 | 0 |
+| All of side 0, then all of side 1 (112) | 111 | 1 | 0 | 0 |
 
-The second kind is a known weakness
-([issue 13](https://github.com/drdpj/CPMDiskWrangler/issues/13)): if you can, make raw images with the sides in turn,
-or better, use ImageDisk.
+Both kinds work for known formats. A disc of an unknown format is only worked out with the sides in turn, so if you can,
+make raw images that way, or better, use ImageDisk.
 
 These figures flatter it a little: 28 of the formats were worked out from 85 of these same discs. A disc of a system
 it has never met is more likely to be a guess, so check that its files look right.
