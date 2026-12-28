@@ -1,9 +1,9 @@
 container: imd, 1738 bytes
-detection: open: CP/M disc, layout not in the library (certain)
-  No other layout comes close.
+detection: open: CP/M disc, layout not in the library (likely)
+  Not a known format: this layout was worked out from the disc's contents, so check that the files look right before relying on it. No other layout comes close.
 format: custom, not in the library
   9 x 256 bytes/track, 36 tracks (1 side), no skew, 0 boot tracks, 2K blocks, 128 directory entries, CP/M 2.2, 80K
-reading: high, read-only
+reading: medium, read-only
   the format is not in the library; see the definition under info
 definition:
   diskdef detected

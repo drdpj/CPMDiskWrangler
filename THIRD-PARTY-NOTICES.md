@@ -26,6 +26,11 @@ directory size, reserved tracks, skew, and the data-track sector numbering) from
 (first sector ID on the data tracks) is that patch's key of the same name, implemented here independently in
 `Format::dataId` and `makeBlank`; no code was taken from the patch. Both definitions were checked against real discs.
 
+The definitions in the last part of that file ("systems worked out from discs of theirs") were worked out by this
+program from disc images in **Don Maslin's archive** of CP/M system discs, as kept at
+<http://www.retroarchive.org>. Each one's
+`source` line names the discs. None of the images, nor anything on them, is included here.
+
 ### LZHUF - `core/diskwrangler/device/lzhuf.cpp`
 The TeleDisk "advanced compression" decoder implements the LZHUF algorithm and follows the structure of
 **LZHUF.C**, written by **Haruyasu Yoshizaki** (1988, with English comments by **Haruhiko Okumura**, 1989),

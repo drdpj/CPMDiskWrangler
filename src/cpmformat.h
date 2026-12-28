@@ -87,6 +87,9 @@ struct Format {
     // "twosided yes": this single-sided definition also exists as a two-sided disc holding a separate filesystem on
     // each side (Research Machines'), which File > New disc image can make (separateSides, each side its own track 0).
     bool twoSidedOk = false;
+    // "existing yes": for reading and changing discs, not for making them: the real ones have more tracks of a shape of
+    // their own than a definition can say (issue #12), so a new one would be wrong.
+    bool existingOnly = false;
     // "acorndfs yes": side 0's track 0 holds the Acorn DFS catalogue Acorn's CP/M writes ("Acorn CP/M", one
     // locked file $.CPMDISC covering the side) so the BBC's DFS sees the disc as full. In the boot area, so the
     // filesystem never reads it; new discs get it; detection takes it as evidence. cpmtools ignores the key.

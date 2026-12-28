@@ -4,7 +4,7 @@
 
 View and edit CP/M disc images. It reads raw sector dumps, ImageDisk, DSK (standard and extended) and TeleDisk
 images, **works out each disc's format from its contents**, and lets you add, extract, view, rename and delete files,
-change user numbers and attributes, set CP/M 3 labels, convert between image types, and make new discs in about 140
+change user numbers and attributes, set CP/M 3 labels, convert between image types, and make new discs in about 150
 formats. Files drag between discs, to and from your desktop, and to and from
 [Acorn Disk Wrangler](https://github.com/drdpj/AcornDiskWrangler) and other tools that speak
 [retro-files](https://github.com/drdpj/DiskWranglerCore/blob/main/docs/retro-files-format.md).
@@ -63,8 +63,9 @@ CP/M directory; they have no labels or time stamps, and sizes are kept in whole 
 ## How it finds the format
 A CP/M disc doesn't record its own layout, so the program tries the possibilities - block size, directory size,
 reserved tracks, skew, side order - and keeps the reading that makes sense of the directory and the files. Known
-formats count for more: about 140 are built in, including cpmtools' library, the Amstrad CPC, PCW and +3, Kaypro,
-Osborne, Research Machines 480Z, Vector Graphic, Sharp, Acorn's Z80 second processor and Torch CP/N.
+formats count for more: about 160 are built in, including cpmtools' library, the Amstrad CPC, PCW and +3, Kaypro,
+Osborne, Research Machines 480Z, Vector Graphic, Sharp, Acorn's Z80 second processor and Torch CP/N. A layout that
+isn't one of them is a guess, and the program says so.
 
 **Tools > Disc format** shows the ranked readings and the evidence for each, lets you choose one yourself (it's
 remembered for that file), and copies any of them as a cpmtools `diskdef`. **Tools > Add a diskdefs file** adds
@@ -73,6 +74,58 @@ your own definitions.
 So that a wrong guess can't damage a disc, a disc can only be changed when its reading is certain: a known format
 with no close rival, one you've confirmed, or a disc made by this program. Otherwise it opens **read-only** and the
 status bar says why.
+
+### How well does it work?
+Version 1.13.0 was tried on 1,105 different disc images, from over 40 makes of computer. It read 876 of them as CP/M:
+
+| | ImageDisk | TeleDisk | Raw and DSK | All |
+|---|---|---|---|---|
+| A known format, with high confidence | 395 (95%) | 271 (80%) | 95 (79%) | 761 (87%) |
+| A known format, less sure | 14 | 24 | 9 | 47 |
+| A guess, marked as one | 7 | 45 | 16 | 68 |
+| **Read as CP/M** | **416** | **340** | **120** | **876** |
+
+The types aren't a fair race: most of the TeleDisk images are of rarer systems.
+
+The other 229 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
+and UniFLEX, but they haven't all been checked, so some may be CP/M discs it missed.
+
+**Raw images are harder**, as nothing in them says how the disc was laid out. To test that, 456 discs whose layout is
+recorded (312 ImageDisk, 144 TeleDisk), and which open with high confidence, were turned into raw images and opened
+again:
+
+| Raw image | Every file right | Wrong, and said it wasn't sure | Not read | Wrong, but sure |
+|---|---|---|---|---|
+| Sides in turn, or one side (456) | 456 | 0 | 0 | 0 |
+| All of side 0, then all of side 1 (111) | 66 | 39 | 5 | 1 |
+
+The second kind is a known weakness
+([issue 13](https://github.com/drdpj/CPMDiskWrangler/issues/13)): if you can, make raw images with the sides in turn,
+or better, use ImageDisk.
+
+These figures flatter it a little: 28 of the formats were worked out from 85 of these same discs. A disc of a system
+it has never met is more likely to be a guess, so check that its files look right.
+
+**Discs opened with a known format, by system:**
+
+| System | Discs | System | Discs |
+|---|---|---|---|
+| Research Machines 380Z, 480Z | 340 | Ampro | 9 |
+| Standard 8-inch CP/M (many makers) | 166 | Eagle | 8 |
+| Kaypro | 60 | Acorn Z80 second processor | 7 |
+| Osborne | 40 | Intertec SuperBrain | 7 |
+| CompuPro | 22 | Sanyo | 7 |
+| DEC | 21 | Heath with Magnolia CP/M | 6 |
+| Morrow | 17 | Torch CP/N | 5 |
+| Amstrad | 13 | Alspa | 4 |
+| NEC | 11 | Sage | 4 |
+| Altos | 10 | SWP ATR8000 | 4 |
+| Epson QX-10 | 10 | Others, 1 to 4 each | 37 |
+
+The others include Casio, Sharp, Otrona, Monroe, CDC, Beehive, IBM PC CP/M-86, Intel, ITT, Kontron, Molecular, LNW and
+Robotron. Many of the discs come from Don Maslin's archive of CP/M system discs and from the CP/M Users Group and
+SIG/M libraries: thank you to everyone who collected and kept them. How it was measured is in
+[docs/detection.md](docs/detection.md).
 
 ## Using it
 * **One disc per window.** File > Open uses a new window if this one already has a disc. Disc images dropped on an

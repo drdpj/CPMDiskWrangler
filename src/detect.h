@@ -41,13 +41,16 @@ struct Candidate {
     double score = 0;
     bool fromLibrary = false;        // the layout equals a library format
     bool remembered = false;         // the user chose this format for this image before
+    bool described = false;          // the disc itself says so (the Amstrad boot sector spec)
+    bool guessed() const { return !fromLibrary && !remembered && !described; }   // worked out from the contents
     int files = 0, fileEntries = 0, badEntries = 0, badPointers = 0, crossLinks = 0, exactCounts = 0;
     int widePointers = 0;            // entries whose block pointers read as two bytes wide (see scoreDir)
     int textGood = 0, textBad = 0, startsBlank = 0;
     // For each file looked at, three bytes for each of its sectors after the first: the last byte before it and its first
-    // two (see JoinModel). records: the same for the 128-byte records that start inside a sector.
-    QVector<QByteArray> seams, records;
-    std::optional<double> readsOn;   // JoinModel::readsOn of them, the worse of the two; in detect()'s results
+    // two (see JoinModel). records: the same for the 128-byte records that start inside a sector. tracks: for the
+    // sectors that start on another track than the one before (all the files' together: each has few).
+    QVector<QByteArray> seams, records, tracks;
+    std::optional<double> readsOn;   // JoinModel::readsOn of them, the worst of the three; in detect()'s results
     bool scrambled() const { return readsOn && *readsOn <= 0.5; }        // nearer to any order than to the right one
     QStringList evidence;            // for the format dialog
     double base = 0;                 // the part of score that evaluate() gave (the rest: known format, IDs, ...)

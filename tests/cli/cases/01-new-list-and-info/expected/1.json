@@ -260,6 +260,206 @@
                 "summary": "9x512, 80 trk, skew 5, boot 3, 2K, 128 dir"
             },
             {
+                "description": "Sanyo MBC-1000 / 1100, 320K (40 track double-sided)",
+                "doubleSided": true,
+                "id": "sanyo-mbc1000",
+                "name": "sanyo-mbc1000 - Sanyo MBC-1000 / 1100, 320K (40 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 80 trk (2 sides alt), skew 3, boot 2, 2K, 64 dir"
+            },
+            {
+                "description": "Sanyo MBC-1200 / 1250, 640K (80 track double-sided)",
+                "doubleSided": true,
+                "id": "sanyo-mbc1200",
+                "name": "sanyo-mbc1200 - Sanyo MBC-1200 / 1250, 640K (80 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 160 trk (2 sides alt), skew 3, boot 4, 4K, 128 dir"
+            },
+            {
+                "description": "Sanyo MBC-2000, 320K (80 track single-sided)",
+                "doubleSided": false,
+                "id": "sanyo-mbc2000",
+                "name": "sanyo-mbc2000 - Sanyo MBC-2000, 320K (80 track single-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 80 trk, skew 5, boot 4, 2K, 64 dir"
+            },
+            {
+                "description": "NEC PC-8801, Casio FP-1000 / 1100, 320K (40 track double-sided)",
+                "doubleSided": true,
+                "id": "nec-pc8801",
+                "name": "nec-pc8801 - NEC PC-8801, Casio FP-1000 / 1100, 320K (40 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 80 trk (2 sides alt), no skew, boot 4, 2K, 128 dir"
+            },
+            {
+                "description": "Intertec SuperBrain, CompuStar, single-sided 40 track, data stored inverted",
+                "doubleSided": false,
+                "id": "superbrain",
+                "name": "superbrain - Intertec SuperBrain, CompuStar, single-sided 40 track, data stored inverted",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 40 trk, skew 2, boot 2, 2K, 64 dir"
+            },
+            {
+                "description": "Intertec SuperBrain QD, double-sided 40 track, data stored inverted",
+                "doubleSided": true,
+                "id": "superbrain-qd",
+                "name": "superbrain-qd - Intertec SuperBrain QD, double-sided 40 track, data stored inverted",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 80 trk (2 sides outout), skew 2, boot 2, 2K, 64 dir"
+            },
+            {
+                "description": "Morrow MD3, MD5, MD11, CP/M 3, 400K (40 track double-sided)",
+                "doubleSided": true,
+                "id": "morrow-md3",
+                "name": "morrow-md3 - Morrow MD3, MD5, MD11, CP/M 3, 400K (40 track double-sided)",
+                "origin": "built-in",
+                "os": "3",
+                "separateSidesOk": false,
+                "summary": "5x1024, 80 trk (2 sides alt), skew 3, boot 2, 2K, 192 dir"
+            },
+            {
+                "description": "CompuPro 816, 800K (80 track double-sided)",
+                "doubleSided": true,
+                "id": "compupro-qd",
+                "name": "compupro-qd - CompuPro 816, 800K (80 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "5x1024, 160 trk (2 sides alt), skew 2, boot 4, 2K, 256 dir"
+            },
+            {
+                "description": "Sage II and IV, CP/M-68K, 640K (80 track double-sided)",
+                "doubleSided": true,
+                "id": "sage-cpm68k",
+                "name": "sage-cpm68k - Sage II and IV, CP/M-68K, 640K (80 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x512, 160 trk (2 sides alt), no skew, boot 2, 2K, 64 dir"
+            },
+            {
+                "description": "Eagle II, 400K (80 track single-sided)",
+                "doubleSided": false,
+                "id": "eagle-2",
+                "name": "eagle-2 - Eagle II, 400K (80 track single-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "5x1024, 80 trk, skew 2, boot 2, 2K, 192 dir"
+            },
+            {
+                "description": "Eagle IIE-4, Eagle III, 800K (80 track double-sided)",
+                "doubleSided": true,
+                "id": "eagle-2e",
+                "name": "eagle-2e - Eagle IIE-4, Eagle III, 800K (80 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "5x1024, 160 trk (2 sides outout), skew 2, boot 2, 2K, 192 dir"
+            },
+            {
+                "description": "IBM PC and Eagle PC CP/M-86, Sharp MZ-800 P-CP/M, 320K (40 track double-sided)",
+                "doubleSided": true,
+                "id": "ibm-cpm86-ds",
+                "name": "ibm-cpm86-ds - IBM PC and Eagle PC CP/M-86, Sharp MZ-800 P-CP/M, 320K (40 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x512, 80 trk (2 sides outback), no skew, boot 1, 2K, 64 dir"
+            },
+            {
+                "description": "DEC VT180 (Robin), 180K (40 track single-sided)",
+                "doubleSided": false,
+                "id": "dec-robin",
+                "name": "dec-robin - DEC VT180 (Robin), 180K (40 track single-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "9x512, 40 trk, skew 2, boot 2, 1K, 64 dir"
+            },
+            {
+                "description": "Otrona Attache, 400K (40 track double-sided)",
+                "doubleSided": true,
+                "id": "otrona-attache",
+                "name": "otrona-attache - Otrona Attache, 400K (40 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 80 trk (2 sides outout), no skew, boot 3, 2K, 128 dir"
+            },
+            {
+                "description": "Alspa ACI, 8-inch single-sided, 8 x 1024",
+                "doubleSided": false,
+                "id": "alspa-8dd",
+                "name": "alspa-8dd - Alspa ACI, 8-inch single-sided, 8 x 1024",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x1024, 77 trk, no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Monroe OC 8800, 320K (80 track single-sided)",
+                "doubleSided": false,
+                "id": "monroe-8800",
+                "name": "monroe-8800 - Monroe OC 8800, 320K (80 track single-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 80 trk, skew 4, boot 3, 2K, 64 dir"
+            },
+            {
+                "description": "CDC 110 Viking, 8-inch double-sided, 16 x 512",
+                "doubleSided": true,
+                "id": "cdc-110",
+                "name": "cdc-110 - CDC 110 Viking, 8-inch double-sided, 16 x 512",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x512, 154 trk (2 sides alt), skew 4, boot 2, 2K, 256 dir"
+            },
+            {
+                "description": "Kontron, 77 track double-sided, 16 x 256",
+                "doubleSided": true,
+                "id": "kontron-psi",
+                "name": "kontron-psi - Kontron, 77 track double-sided, 16 x 256",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 154 trk (2 sides outout), skew 3, boot 4, 2K, 256 dir"
+            },
+            {
+                "description": "Molecular Series 9, 360K (40 track double-sided)",
+                "doubleSided": true,
+                "id": "molecular-9",
+                "name": "molecular-9 - Molecular Series 9, 360K (40 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "9x512, 80 trk (2 sides alt), no skew, boot 4, 2K, 128 dir"
+            },
+            {
+                "description": "LNW-80, 180K (40 track single-sided)",
+                "doubleSided": false,
+                "id": "lnw80",
+                "name": "lnw80 - LNW-80, 180K (40 track single-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "18x256, 40 trk, skew 5, boot 3, 2K, 64 dir"
+            },
+            {
                 "description": "4MB hard disc (z80pack / simh style)",
                 "doubleSided": true,
                 "id": "4mb-hd",

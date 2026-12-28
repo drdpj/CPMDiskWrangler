@@ -87,6 +87,9 @@ static int expectedImdMode(const QString &name) {
         {"rm-sd", 2}, {"trsomsssd", 2}, {"osb1sssd", 2},                   // 5.25-inch single density
         {"acorn-z80", 2}, {"torch-cpn", 2},                                // the BBC Micro's 8271/1770 discs, FM
         {"rm-dd", 5}, {"rm-qd", 5}, {"osborne1", 5}, {"kpii", 5},         // double density (rm-*: after track 0)
+        // as recorded on the discs the definitions were worked out from
+        {"sanyo-mbc1200", 5}, {"nec-pc8801", 5}, {"morrow-md3", 5}, {"compupro-qd", 5},
+        {"cdc-110", 3}, {"alspa-8dd", 3},                                  // 8-inch double density
     };
     return m.value(name, -1);
 }

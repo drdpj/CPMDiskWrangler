@@ -29,7 +29,7 @@ relies on are in [disc-formats.md](disc-formats.md).
    directory size (whole blocks only) score: +4 per file entry, +2 per entry whose block count matches its
    records, -3 mismatches, -15 nonsense entries, -8 bad/shared pointers or duplicate extents, +6 when the
    lowest file block is the first after the directory.
-4. The best 16 search results get the content checks (+3 text files that stay text to their ^Z, -8 that
+4. The best 16 search results, and any whose directory scores the same as the last of them, get the content checks (+3 text files that stay text to their ^Z, -8 that
    don't, +-1 plausible .COM starts, -4 files starting in E5 space), then are named after an identical library
    format if there is one.
 5. Readings whose "directory" is mostly nonsense, or score below -5, are dropped. One per layout is kept.
@@ -61,7 +61,9 @@ relies on are in [disc-formats.md](disc-formats.md).
    `foreignFilesystem()` (as `Detect::otherFilesystem`) another, `Likely` and owned by Acorn Disk Wrangler. A disc
    that is only Acorn's is opened in Acorn Disk Wrangler, with a message (or, if it isn't installed, the message
    above with a link to it); one that reads as CP/M with files and also looks like Acorn's is asked about.
-7. Confidence: `high` if nothing with a different file listing comes within 6 points; `medium` if a known
+7. Detection is there to give the best guess at a definition when there is nothing else to go by (owner, 27 Dec 2026). So a reading that isn't a known
+   format, the user's choice or the disc's own description (`Candidate::guessed`) is never more than `medium`, and says that it was worked out.
+   Otherwise: `high` if nothing with a different file listing comes within 6 points; `medium` if a known
    format with a different layout lists the same files; `low` for empty directories, and for a disc with a sector
    missing from every track (7a). `safeToWrite` per rule 6 in [AGENTS.md](../AGENTS.md).
 7a. A sector missing from every track (`sectorsMissingEverywhere`): the IDs of all the data tracks together skip a number
@@ -75,18 +77,20 @@ relies on are in [disc-formats.md](disc-formats.md).
    tracks have whole and that takes in most of a track. Nothing says beforehand which reading is right: the files' contents do, as for any
    other rival. No number is special (0 is a real sector on Acorn, Torch, Kaypro and Einstein discs). The physical description names what was left out.
 
-7c. Whether the files read on (`scoreSeams`, `JoinModel`; an addition to the checks above, which are as they were). A wrong skew or sector size can list every
-   file and give each piece of its text as text, but in the wrong order: a raw `rm-sd` disc read as 8 x 256 was "high" like that. So the last byte before
-   each sector is compared with the first of it, and the same at the 128-byte records inside a sector (a layout can have one right and not the other: the worse
-   counts). `JoinModel` learns which byte follows which on this disc, from the insides of its records, which no layout changes; nothing is learnt beforehand.
-   `readsOn` puts it on a scale from 0, no better than the same pieces in any order, to 1, as well as neighbouring bytes inside a record.
-   Files whose neighbouring bytes have nothing to do with each other (compressed ones; `fstest`'s random ones) say nothing: that needs to be three standard
-   deviations beyond what the orders give by chance.
-   - A reading loses 8 points a file (a text file that doesn't stay text) when another, listing as many files or more, is better by over half the scale.
-   - An unknown layout nearer 0 than 1 (`scrambled()`), with none better, has confidence `low`. A known format is never judged by this alone: some files are
-     128-byte records with nothing to do with each other (Pascal's error messages), and 10 of 463 readings known to be right are below 0.5.
-   - Measured (27 Dec 2026): 453 of those 463 are above 0.5, most from 0.7 to 1; wrong orders gather about 0. Tried first and dropped: the raw sums, which can't be
-     compared (a wrong reading may take a file's blocks from data with more pattern in it), and a fixed limit at 0.5 (`LOGO4.IMD`, right at 0.46).
+7c. Whether the files read on (`scoreSeams`, `JoinModel`; an addition to the checks above). A wrong skew, sector size or side order can list every file and give each
+   piece of its text as text, but in the wrong order: a raw `rm-sd` disc read as 8 x 256 was "high" like that. So the last byte before each join is compared with
+   the first after it, in three places: from sector to sector, at the 128-byte records inside a sector, and from track to track. A layout can have some right and
+   not the others (a wrong side order only shows between tracks), so the worst counts. `JoinModel` learns which byte follows which on this disc, from the
+   insides of its records, which no layout changes; nothing is learnt beforehand. `readsOn` gives a scale from 0, no better than the same pieces in any order, to 1,
+   as well as neighbouring bytes inside a record. It says nothing unless half the scale is more than chance explains (three standard deviations), so not for
+   compressed files, nor for a few joins; nor unless some order of the same pieces could reach that half (two joins can only give about 0: `rm-dd`, padded, with one file on it).
+   - A reading loses 8 points a file (a text file that doesn't stay text) when another, with as many files or more (listed, and long enough to look at), is better by over half the scale. A known format
+     is judged by the better of sectors and tracks, not the worst of the three: 10 of 463 readings known to be right are below 0.5, as some files are records with nothing to do with each
+     other. So it loses to a guess only when its files read on nowhere.
+   - A guess nearer 0 than 1 (`scrambled()`), with none better, has confidence `low`.
+   - Measured (27 Dec 2026): 453 of those 463 are above 0.5, most from 0.7 to 1; wrong orders gather about 0. Each of the three places was switched off in turn over 1,399
+     images: the sectors matter most, the other two settle a few discs each. Tried and dropped: the raw sums, which can't be compared (a wrong reading may
+     take a file's blocks from data with more pattern in it), and a fixed limit at 0.5.
    - `detecttest -v` prints it for each reading.
 
 ## A format named or chosen by hand
@@ -99,6 +103,31 @@ the directory is mostly nonsense (`readsAsNonsense`, step 5's test).
 Readings of a raw image that reach the same bytes in the same order - 32 x 128 on one side, 16 x 256 on two,
 8 x 512 - score the same, so `detect()` breaks the tie by `plausibleGeometry` (35/40/77/80 cylinders a side, common
 sector layouts; worth under a point) and shows one row, listing the others in its evidence (`readingSignature`).
+
+## Definitions worked out from discs
+The last part of `src/resources/builtin-diskdefs` is formats worked out from discs of over 20 systems in Don Maslin's archive (27 Dec 2026), not from their makers' documents.
+A layout went in only if:
+- its files read on (7c), and no other layout did as well;
+- another side order would change some file's bytes on at least one disc, so the files themselves settle it;
+- a file's block follows the directory at once on at least one disc, which settles the directory's size (a DPB may still give fewer entries than fill its blocks);
+- the disc's own comment, or its files, name the system.
+
+A new definition mustn't make a known one doubtful, either: two that read a disc's files alike and differ in where new ones would go make each other a rival, and the disc
+read-only. So the Magic and Zorba (Visual 1050's layout, `v1050`, but for the directory's size), the Dimension 68000 (the same, in a raw image) and the Bondwells
+(cpmtools' `bw12` and `bw14` say 64 entries, the discs keep room for 128) were left out.
+
+Left as guesses for want of proof: the CompuStar VPU-30 (two side orders read the same), the Epson TF-20 (its discs disagree), the Actrix, Teletek and Magnum
+(directory size), and one-off discs. `existing yes` keeps a format from being offered for new discs, where the real ones have system tracks of shapes a
+definition can't give (issue #12).
+
+## The figures in the README
+Measured on 27 Dec 2026 with the detection of v1.13.0. `cpmdw info` was run on 1,399 images; those with the same bytes, or the same bytes once made raw, count once: 1,105.
+The systems are counted by the format each disc opened with, and by the archive's folder where several makers share one. None of it says that a known format is the right one:
+the raw copies do that, as every file must match, byte for byte, the file read from the image whose layout is recorded. They start from discs read with high confidence as
+a known format, so they test working the layout out from bytes alone, not whether a new system is known. Only layouts a raw file can hold are in it. v1.12.1 on the
+same discs: 694 known, 169 guesses, 129 of them called high; of the raw copies with the sides in turn 446 right and 6 wrong but sure, and side after side 62 and 30.
+Discs with few files are the hardest: 407 new raw discs, of 32 formats with one to three text files on each, gave the right files 389 times and were never wrong but sure
+(v1.12.1: 337, and 30 wrong but sure); none that v1.12.1 read right is now wrong.
 
 ## Real-disc results
 Found correctly on real discs: Osborne SD (osb1sssd, skew 2, including rotated tracks) and DD, Osborne 8"

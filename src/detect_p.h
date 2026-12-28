@@ -53,12 +53,12 @@ class JoinModel {
 public:
     explicit JoinModel(const dw::device::Container &img);
     // 1: the files read on across their sectors' seams as they do inside a sector; 0: no better than with their sectors
-    // in any other order. files: Candidate::seams. None: they say nothing, as their
-    // bytes don't go together even inside a sector by more than chance explains (compressed files), or all start alike.
+    // in any other order. files: Candidate::seams. None: they can't say, as their
+    // bytes don't go together even inside a sector (compressed files), or there are too few seams.
     std::optional<double> readsOn(const QVector<QByteArray> &files) const;
 
 private:
-    double likelier(int first, int second) const;            // how much likelier second is after first than anywhere
+    double likelier(int first, int second, bool counted = false) const;            // how much likelier second is after first than anywhere
     QVector<int> m_pairs, m_first, m_second;                 // counts: of a pair (first * 256 + second), of each byte
     int m_total = 0;
 };

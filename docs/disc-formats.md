@@ -175,6 +175,11 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
 - **Names with no base name**: `.HEX` / `.PRN` (the assembler leaves them, empty, when run without a file name) are
   files, not nonsense: `blankNamedFile` in `detect_score.cpp` accepts a blank base name with a valid extension, with or
   without blocks, and a name of eleven spaces only when it holds blocks (the Einstein Jet Set Willy disc).
+- **For existing discs only** (`existing yes`; `Format::existingOnly`; this program's own key): the real discs have more
+  tracks of a shape of their own than `track0` can say (the Epson QX-10's first two cylinders are 16 x 256, both sides).
+  They are read and changed as any other format, as each track of an ImageDisk or DSK file has its own shape. The format
+  isn't listed for new discs, and `cpmdw new --format=NAME` refuses it (exit 6), as the machine couldn't start from what
+  would be made. Issue #12; console case `64-format-for-existing-discs-only`.
 - **A separate disc on each side** (`separatesides yes`; `Format::fixedHead` picks the side; cpmtools ignores the
   key): `tracks` etc. describe one side. Detection tries every single-sided library format this way on a
   two-sided disc (scoring side 0, plus side 1 if it reads sensibly, plus each side's track 0 shape); the window

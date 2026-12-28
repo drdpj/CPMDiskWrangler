@@ -348,6 +348,11 @@ bool Backend::create(const QString &file, const NewOptions &n, QString *err, int
         *exit = ExitUsage;
         return false;
     }
+    if (lib->existingOnly) {
+        *err = QString("%1 is for existing discs only: a new one can't be given the shape of its system tracks yet").arg(lib->name);
+        *exit = ExitUnsupported;
+        return false;
+    }
     QString container = n.container;
     if (container.isEmpty() && !containerFromName(file, &container, err, exit)) return false;
     Kind kind = Kind::Imd;

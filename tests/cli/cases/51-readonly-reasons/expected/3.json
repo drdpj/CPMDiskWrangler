@@ -10,7 +10,7 @@
     "result": {
         "app": {
             "charset": "ascii",
-            "confidence": "high",
+            "confidence": "medium",
             "format": {
                 "description": "",
                 "diskdef": "diskdef detected\n  seclen 256\n  tracks 36\n  sectrk 9\n  blocksize 2048\n  maxdir 128\n  skew 1\n  boottrk 0\n  os 2.2\nend",
@@ -25,7 +25,7 @@
             "physical": "ImageDisk (.IMD): 36 cylinders, 1 side, 9 x 256-byte sectors per track, sector IDs from 1",
             "safeToWrite": false,
             "separateSides": false,
-            "why": "No other layout comes close."
+            "why": "Not a known format: this layout was worked out from the disc's contents, so check that the files look right before relying on it. No other layout comes close."
         },
         "candidates": [
             {
@@ -41,12 +41,12 @@
                 "fsId": "cpm",
                 "name": "CP/M",
                 "notes": [
-                    "No other layout comes close."
+                    "Not a known format: this layout was worked out from the disc's contents, so check that the files look right before relying on it. No other layout comes close."
                 ],
                 "probe": "cpm",
                 "safeToWrite": false,
                 "supported": true,
-                "tier": "certain"
+                "tier": "likely"
             }
         ],
         "chosen": {
@@ -62,12 +62,12 @@
             "fsId": "cpm",
             "name": "CP/M",
             "notes": [
-                "No other layout comes close."
+                "Not a known format: this layout was worked out from the disc's contents, so check that the files look right before relying on it. No other layout comes close."
             ],
             "probe": "cpm",
             "safeToWrite": false,
             "supported": true,
-            "tier": "certain"
+            "tier": "likely"
         },
         "container": {
             "kind": "imd",

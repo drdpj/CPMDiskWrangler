@@ -25,7 +25,9 @@ export QT_QPA_PLATFORM=offscreen
 W=$(mktemp -d); chmod 755 "$W"      # mktemp makes it private; the console tests run one case as an unprivileged user, who must reach it
 step "fstest: every format in every container, then independent checks"
 for k in raw imd edsk dsk; do
-  for f in ibm-3740 kpii kpiv osborne1 osb1sssd cpcdata cpcsys pcw pcw720 acorn-z80 p112 osborne-8dd vector-26x256 microbee-ss80 microbee-ds40 microbee-ds80 microbee-ds84 rm-sd trsomsssd rm-dd rm-qd torch-cpn; do
+  for f in ibm-3740 kpii kpiv osborne1 osb1sssd cpcdata cpcsys pcw pcw720 acorn-z80 p112 osborne-8dd vector-26x256 microbee-ss80 microbee-ds40 microbee-ds80 microbee-ds84 rm-sd trsomsssd rm-dd rm-qd torch-cpn \
+    sanyo-mbc1000 sanyo-mbc1200 sanyo-mbc2000 nec-pc8801 morrow-md3 compupro-qd sage-cpm68k \
+    eagle-2 eagle-2e ibm-cpm86-ds dec-robin otrona-attache alspa-8dd monroe-8800 cdc-110 kontron-psi molecular-9 lnw80; do
     "$b/fstest/fstest" "$W/fs/$k" $f $k > "$W/fs-$k-$f.log" 2>&1 || { echo "FAIL fstest $f $k"; cat "$W/fs-$k-$f.log"; fail=1; }
   done
 done

@@ -18,6 +18,8 @@
 #   source "text"  where the definition comes from and how far it has been checked
 #   twosided yes   a single-sided definition that also exists as a two-sided disc with a separate filesystem on each side
 #                  (Research Machines): File > New disc image offers the double-sided disc
+#   existing yes   for existing discs only, not offered for new ones: the real discs have more tracks of a shape of their own
+#                  than track0 can say (issue #12)
 #   torchcpn yes   the disc holds Torch CP/N's own filesystem, not a CP/M directory (see torch-cpn below)
 # and a top-level line
 #   describe NAME "text"   gives a description to a definition loaded later (e.g. from cpmtools' file).
@@ -485,5 +487,497 @@ diskdef rm-qd
   twosided yes
   imdmode 5
   idhead 0
+  os 2.2
+end
+
+# ---- systems worked out from discs of theirs
+# Each was worked out from the discs named (docs/detection.md, "Definitions worked out from discs"), not from the maker's
+# documents. A layout went in only
+# when the discs' own files settle its side order and directory
+# size: with another, they no longer read.
+
+diskdef sanyo-mbc1000
+  desc "Sanyo MBC-1000 / 1100, 320K (40 track double-sided)"
+  source "Worked out from two discs in Don Maslin's archive (smbc1000, smbc1100): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  blocksize 2048
+  maxdir 64
+  skew 3
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef sanyo-mbc1200
+  desc "Sanyo MBC-1200 / 1250, 640K (80 track double-sided)"
+  source "Worked out from two discs in Don Maslin's archive (mbc1200, smbc1200): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  blocksize 4096
+  maxdir 128
+  skew 3
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef sanyo-mbc2000
+  desc "Sanyo MBC-2000, 320K (80 track single-sided)"
+  source "Worked out from two discs in Don Maslin's archive (mbc2000s, mbc2000u): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 16
+  blocksize 2048
+  maxdir 64
+  skew 5
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef sanyo-mbc3000
+  desc "Sanyo MBC-3000, IBEX 7301, 8-inch double-sided double-density"
+  source "Worked out from two discs in Don Maslin's archive (mbc3000, ibex7301): sector order, side order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  seclen 256
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  blocksize 4096
+  maxdir 128
+  skew 6
+  boottrk 4
+  track0 26 128 fm
+  existing yes
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef nec-pc8801
+  desc "NEC PC-8801, Casio FP-1000 / 1100, 320K (40 track double-sided)"
+  source "Worked out from five discs in Don Maslin's archive (8801-ar, 8800cpm, fp10bios, fp1000hd, fp1000fl): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef nec-apc
+  desc "NEC APC, CP/M-86 and TurboDOS, 8-inch double-sided double-density"
+  source "Worked out from six discs in Don Maslin's archive (tdos-cmd, cpm86sys, cpm86utl, bnchmrkw, tdos-src, cpm86src): sector order, side order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  seclen 256
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  blocksize 2048
+  maxdir 256
+  skew 3
+  boottrk 2
+  track0 26 128 fm
+  existing yes
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef superbrain
+  desc "Intertec SuperBrain, CompuStar, single-sided 40 track, data stored inverted"
+  source "Worked out from two discs in Don Maslin's archive (sbrain32, csr-comm): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  blocksize 2048
+  maxdir 64
+  skew 2
+  boottrk 2
+  complement yes
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef superbrain-qd
+  desc "Intertec SuperBrain QD, double-sided 40 track, data stored inverted"
+  source "Worked out from three discs in Don Maslin's archive (watstar, qd-utils, qdhdbios): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 10
+  blocksize 2048
+  maxdir 64
+  skew 2
+  boottrk 2
+  complement yes
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef epson-qx10
+  desc "Epson QX-10, 400K (40 track double-sided)"
+  source "Worked out from seven discs in Don Maslin's archive (cpmboot0, epsnqx10, utilitys, wa-tw, applicat, qx-comm, qx-pc): sector order, side order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 4
+  track0 16 256 mfm
+  existing yes
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef morrow-md3
+  desc "Morrow MD3, MD5, MD11, CP/M 3, 400K (40 track double-sided)"
+  source "Worked out from nine discs in Don Maslin's archive (momd3r22, momd3r23, momd3r31, md05dsk1, md05dsk2, md11dsk1, md11dsk2, md5-boot, md5-gen3): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  blocksize 2048
+  maxdir 192
+  skew 3
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 3
+end
+
+diskdef compupro-qd
+  desc "CompuPro 816, 800K (80 track double-sided)"
+  source "Worked out from six discs in Don Maslin's archive (ccpm86-1, ccpm86-2, hyprtypr, friday, amcall, newword): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  blocksize 2048
+  maxdir 256
+  skew 2
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef compupro-8dd
+  desc "CompuPro 816, 8-inch double-sided, 8 x 1024"
+  source "Worked out from four discs in Don Maslin's archive (cdos816b, cdos816a, cpm861pa, gifcdos1): sector order, side order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  blocksize 2048
+  maxdir 256
+  skew 3
+  boottrk 4
+  track0 26 128 fm
+  existing yes
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef sage-cpm68k
+  desc "Sage II and IV, CP/M-68K, 640K (80 track double-sided)"
+  source "Worked out from four discs in Don Maslin's archive (cpm68k-b, cpm68k-a, cpm68k-c, cpm68k0a): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 8
+  blocksize 2048
+  maxdir 64
+  skew 0
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef atr8000-ss
+  desc "SWP ATR8000, 200K (40 track single-sided)"
+  source "Worked out from three discs in Don Maslin's archive (atr8k382, atr8kbio, atr8kmdm): sector order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  seclen 1024
+  tracks 40
+  heads 1
+  sectrk 5
+  blocksize 1024
+  maxdir 64
+  skew 0
+  boottrk 2
+  existing yes
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef atr8000-ds
+  desc "SWP ATR8000, 400K (40 track double-sided)"
+  source "Worked out from one disc in Don Maslin's archive (atr8000): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. The real discs have other system tracks of a shape of their own."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 4
+  existing yes
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef eagle-2
+  desc "Eagle II, 400K (80 track single-sided)"
+  source "Worked out from three discs in Don Maslin's archive (eaglii, eaglii-a, e-ulcalc): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 1024
+  tracks 80
+  heads 1
+  sectrk 5
+  blocksize 2048
+  maxdir 192
+  skew 2
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef eagle-2e
+  desc "Eagle IIE-4, Eagle III, 800K (80 track double-sided)"
+  source "Worked out from three discs in Don Maslin's archive (eaglii-e, e-spbndr, eagliii): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 5
+  blocksize 2048
+  maxdir 192
+  skew 2
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef ibm-cpm86-ds
+  desc "IBM PC and Eagle PC CP/M-86, Sharp MZ-800 P-CP/M, 320K (40 track double-sided)"
+  source "Worked out from three discs in Don Maslin's archive (cpm86-11, eagle-pc, eagle-p1): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outback
+  sectrk 8
+  blocksize 2048
+  maxdir 64
+  skew 0
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef dec-robin
+  desc "DEC VT180 (Robin), 180K (40 track single-sided)"
+  source "Worked out from three discs in Don Maslin's archive (robn-cpm, robnkerm, robndiag): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 9
+  blocksize 1024
+  maxdir 64
+  skew 2
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef otrona-attache
+  desc "Otrona Attache, 400K (40 track double-sided)"
+  source "Worked out from three discs in Don Maslin's archive (otr-util, oattache, otr-srce): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 10
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef alspa-8dd
+  desc "Alspa ACI, 8-inch single-sided, 8 x 1024"
+  source "Worked out from three discs in Don Maslin's archive (61kcpm3b, aci-corv, acidos): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 1024
+  tracks 77
+  heads 1
+  sectrk 8
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 2
+  track0 26 128 fm
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef monroe-8800
+  desc "Monroe OC 8800, 320K (80 track single-sided)"
+  source "Worked out from two discs in Don Maslin's archive (monroe, monroe88): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 16
+  blocksize 2048
+  maxdir 64
+  skew 4
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef cdc-110
+  desc "CDC 110 Viking, 8-inch double-sided, 16 x 512"
+  source "Worked out from two discs in Don Maslin's archive (cd110sys, cd110dia): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 16
+  blocksize 2048
+  maxdir 256
+  skew 4
+  boottrk 2
+  secbase 0
+  imdmode 3
+  os 2.2
+end
+
+diskdef itt-3290
+  desc "ITT 3290, RC850, 8-inch double-sided, 15 x 512"
+  source "Worked out from one disc in Don Maslin's archive (itt3290): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. The real discs have other system tracks of a shape of their own."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 15
+  blocksize 2048
+  maxdir 128
+  skew 4
+  boottrk 4
+  track0 26 128 fm
+  existing yes
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef kontron-psi
+  desc "Kontron, 77 track double-sided, 16 x 256"
+  source "Worked out from one disc in Don Maslin's archive (kontrn96): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only."
+  seclen 256
+  tracks 154
+  heads 2
+  sides outout
+  sectrk 16
+  blocksize 2048
+  maxdir 256
+  skew 3
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef adc-super8
+  desc "Advanced Digital Super Six and Super Quad, 8-inch double-sided, 8 x 1024"
+  source "Worked out from one disc in Don Maslin's archive (adc-cpm): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. The real discs have other system tracks of a shape of their own."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  blocksize 2048
+  maxdir 256
+  skew 0
+  boottrk 2
+  track0 26 128 fm
+  existing yes
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef molecular-9
+  desc "Molecular Series 9, 360K (40 track double-sided)"
+  source "Worked out from one disc in Don Maslin's archive (molec-s9): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 9
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef lnw80
+  desc "LNW-80, 180K (40 track single-sided)"
+  source "Worked out from one disc in Don Maslin's archive (cpm-sys): sector order, reserved tracks and directory size are what their files need to read on. One disc only."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 18
+  blocksize 2048
+  maxdir 64
+  skew 5
+  boottrk 3
+  track0 10 256 fm
+  secbase 1
+  imdmode 5
   os 2.2
 end

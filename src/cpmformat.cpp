@@ -555,7 +555,7 @@ bool DiskdefParser::setFlag(const QString &key, const QString &val) {
     static const QHash<QString, bool Format::*> flags = {
         {"separatesides", &Format::separateSides}, {"acorndfs", &Format::acornDfs},   {"ptr16", &Format::ptr16Forced},
         {"complement", &Format::complement},       {"twosided", &Format::twoSidedOk}, {"torchcpn", &Format::torch},
-        {"fm", &Format::fm}};
+        {"fm", &Format::fm},                       {"existing", &Format::existingOnly}};
     const auto it = flags.constFind(key);
     if (it == flags.constEnd()) return false;
     m_f.*it.value() = val.startsWith('y', Qt::CaseInsensitive);
@@ -665,7 +665,7 @@ static void addLibraryPresets() {
     dw::fs::PresetRegistry &r = dw::fs::presets();
     r.removeSource("cpm");
     for (const Format &f : std::as_const(lib())) {
-        if (f.offsetSectors) continue;                       // hard disc partitions: not as new floppies
+        if (f.offsetSectors || f.existingOnly) continue;     // (hard disc partitions: not as new floppies)
         dw::fs::Preset p;
         p.id = f.name;
         p.name = f.displayName();

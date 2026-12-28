@@ -455,6 +455,7 @@ static void tryBootSectorSpec(const Attempt &a, QVector<Candidate> *all) {
     Candidate c = evaluate(a.img, spec, true);
     if (c.score <= -1e8) return;
     c.score += 15;
+    c.described = true;
     c.evidence << "described by the Amstrad boot sector spec";
     all->append(c);
 }
@@ -569,9 +570,11 @@ static QVector<Candidate> searchLayouts(const Attempt &a, const RawLayout &layou
     return found;
 }
 
-// The best 16 found by searching, scored on the files too; one whose layout a known format has is given its name.
+// The best 16 found by searching, and any whose directory reads as well as the last of them, scored on the files too; one
+// whose layout a known format has is given its name. (A short directory reads the same with every skew, so there can be
+// far more than 16 equals, and only the files can tell which is right.)
 static void addBestFound(const Attempt &a, const QVector<Candidate> &found, QVector<Candidate> *all) {
-    for (int i = 0; i < found.size() && i < 16; ++i) {
+    for (int i = 0; i < found.size() && (i < 16 || found[i].score == found[15].score); ++i) {
         Candidate c = evaluate(a.img, found[i].fmt, true);
         if (const Cpm::Format *known = libraryMatch(c.fmt, a.shape.firstId, !a.raw)) {
             Cpm::Format named = *known;
@@ -850,10 +853,16 @@ static void reportFiles(const Rivals &rivals, bool badSectors, const QString &fo
     // unless it is only a search result and the known format is the sensible reading.
     res->safeToWrite = clean && !badSectors && !rivals.other &&
                        (best.remembered || (best.fromLibrary && !rivals.sameFiles));
-    // A known format has more to go by than this, and some files' sectors do have nothing to do with each other.
-    if (best.scrambled() && !best.fromLibrary && !best.remembered) {
-        res->confidence = "low";
-        res->why += " But its files don't read on from one sector to the next, so they may be scrambled.";
+    // Anything but a known format, the user's or the disc's own word is a guess, however well it reads. (A known format
+    // isn't doubted for files that don't read on: some files' sectors have nothing to do with each other.)
+    if (best.guessed()) {
+        if (res->confidence == "high") res->confidence = "medium";
+        res->why = "Not a known format: this layout was worked out from the disc's contents, so check that the files look "
+                   "right before relying on it. " + res->why;
+        if (best.scrambled()) {
+            res->confidence = "low";
+            res->why += " Its files don't read on from one sector to the next, so they may be scrambled.";
+        }
     }
     if (!foreign.isEmpty() && !best.remembered) {
         res->safeToWrite = false;

@@ -1,0 +1,2 @@
+# refused before anything was written
+test ! -e q.imd

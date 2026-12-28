@@ -223,6 +223,7 @@ bool textExtension(const QByteArray &n11) {
 struct ContentScore {
     int textGood = 0, textBad = 0, startsBlank = 0, comGood = 0, comBad = 0, blankSectors = 0, zeroFiles = 0;
     QVector<QByteArray> seams, records;                          // as Candidate's
+    QByteArray tracks;
 };
 
 // Up to 8K of a file's first extent, block by block, cut at the file's end. extents: (logical extent, entry), in order.
@@ -315,8 +316,19 @@ ContentScore scoreContents(const dw::device::Container &img, const Cpm::Format &
         ++examined;
         scoreFile(x.name, data, f.seclen, &cs);
         QByteArray seams, records;
-        for (int at = 128; at + 1 < data.size(); at += 128)
-            (at % f.seclen ? records : seams).append(data.constData() + at - 1, 3);
+        const auto track = [&](int at) {                                // the logical track of the file's byte at
+            const int k = at / f.blocksize;
+            const qint64 b = f.ptr16 ? (x.raw[16 + 2 * k] | x.raw[17 + 2 * k] << 8) : x.raw[16 + k];
+            return (b * f.blocksize + at % f.blocksize) / (qint64(f.sectrk) * f.seclen);
+        };
+        for (int at = 128; at + 1 < data.size(); at += 128) {
+            QByteArray &joins = at % f.seclen ? records : track(at) == track(at - 1) ? seams : cs.tracks;
+            joins.append(data.constData() + at - 1, 3);
+        }
+        if (f.complement) {                                             // the disc's own bytes, as JoinModel learns them
+            Cpm::invertBytes(&seams);
+            Cpm::invertBytes(&records);
+        }
         if (seams.size() > 3) cs.seams << seams;                        // (one seam has no other order)
         if (records.size() > 3) cs.records << records;
     }
@@ -344,16 +356,20 @@ JoinModel::JoinModel(const dw::device::Container &img) : m_pairs(65536), m_first
             }
 }
 
-double JoinModel::likelier(int first, int second) const {
-    const double anywhere = (m_second[second] + 1.0) / (m_total + 256.0);
+// counted: this very pair is one of those learnt from, and is left out, or in random bytes every pair would look likely for
+// having been seen once, as itself.
+double JoinModel::likelier(int first, int second, bool counted) const {
+    const int self = counted && m_pairs[first << 8 | second] > 0 ? 1 : 0;
+    const double anywhere = (m_second[second] - self + 1.0) / (m_total - self + 256.0);
     // (a byte seldom seen: as anywhere)
-    const double after = (m_pairs[first << 8 | second] + 4 * anywhere) / (m_first[first] + 4.0);
+    const double after = (m_pairs[first << 8 | second] - self + 4 * anywhere) / (m_first[first] - self + 4.0);
     return std::log(after / anywhere);
 }
 
 std::optional<double> JoinModel::readsOn(const QVector<QByteArray> &files) const {
     double across = 0, inside = 0;                               // both: over what any order of the sectors would give
     double variance = 0;                                         // of across, over all the orders
+    double reachable = 0;                                        // no order gives more across than this
     for (const QByteArray &seams : files) {
         const auto *p = reinterpret_cast<const unsigned char *>(seams.constData());
         const int n = seams.size() / 3;
@@ -369,13 +385,21 @@ std::optional<double> JoinModel::readsOn(const QVector<QByteArray> &files) const
         double spread = 0;
         for (int i = 0; i < n; ++i) {
             across += l[i * n + i] - row[i];
-            inside += likelier(p[3 * i + 1], p[3 * i + 2]) - row[i];
-            for (int j = 0; j < n; ++j) spread += std::pow(l[i * n + j] - row[i] - column[j] + mean, 2);
+            inside += likelier(p[3 * i + 1], p[3 * i + 2], true) - row[i];
+            double most = 0;                                     // (what is left of l without the means: some are above 0)
+            for (int j = 0; j < n; ++j) {
+                const double own = l[i * n + j] - row[i] - column[j] + mean;
+                spread += own * own;
+                most = qMax(most, own);
+            }
+            reachable += most;
         }
         variance += spread / (n - 1);
     }
-    // bytes that go together inside no more than chance explains (compressed files) can't show an order at all
-    if (inside <= 3 * std::sqrt(variance) || inside <= 0) return std::nullopt;
+    // Half of the scale is what tells readings apart, so it must be more than chance moves the sum (three standard
+    // deviations). It isn't where bytes don't go together even inside (compressed files), nor with a few seams only.
+    // And some order must be able to reach that half, or being near 0 says nothing: two seams alike are as good either way.
+    if (inside / 2 <= 3 * std::sqrt(variance) || inside / 2 >= reachable || inside <= 0) return std::nullopt;
     return across / inside;
 }
 
@@ -564,6 +588,8 @@ Candidate evaluate(const dw::device::Container &img, const Cpm::Format &fIn, boo
         c.startsBlank = cs.startsBlank;
         c.seams = cs.seams;
         c.records = cs.records;
+        if (c.fmt.complement) Cpm::invertBytes(&cs.tracks);
+        if (cs.tracks.size() > 3) c.tracks << cs.tracks;
         c.score += 3.0 * cs.textGood - 8.0 * cs.textBad - 4.0 * cs.startsBlank + 1.0 * cs.comGood - 1.0 * cs.comBad -
                    1.0 * cs.blankSectors - 4.0 * cs.zeroFiles;
         if (cs.blankSectors) c.evidence << QString("%1 never-written sector%2 inside files").arg(cs.blankSectors).arg(cs.blankSectors == 1 ? "" : "s");
@@ -592,34 +618,41 @@ Candidate reevaluate(const dw::device::Container &img, const Candidate &old) {
     return c;
 }
 
-// How well a reading's files read on, over its sectors' seams and the 128-byte records' inside them: the worse of the
-// two, as a layout can have one right and not the other.
+// How well a reading's files read on, over the seams between its sectors, between the 128-byte records inside them, and
+// from track to track: the worst of the three, as a layout can have the others right (a wrong side order has). A known
+// format has the benefit of the doubt: the better of sectors and tracks. (Inside a sector any layout with sectors of the
+// right size reads on.)
 static std::optional<double> filesReadOn(const JoinModel &model, const Candidate &c) {
-    const std::optional<double> seams = model.readsOn(c.seams), records = model.readsOn(c.records);
-    return !seams ? records : !records ? seams : std::min(*seams, *records);
+    std::optional<double> of;
+    for (const QVector<QByteArray> *joins : {&c.seams, &c.records, &c.tracks}) {
+        if (c.fromLibrary && joins == &c.records) continue;
+        if (const std::optional<double> r = model.readsOn(*joins))
+            of = !of ? *r : c.fromLibrary ? std::max(*of, *r) : std::min(*of, *r);
+    }
+    return of;
 }
 
-// A reading can list the right files and take their sectors in the wrong order. Where another, with as many files or more,
-// has them read on better by over half of the way from any order to the right one, each of the reading's files counts as a
-// text file that doesn't stay text. (Never judged alone: some files' sectors have nothing to do with each other.)
+// A reading can list the right files and take their sectors in the wrong order. Where another, with as many files or more
+// (listed, and long enough to look at), has them read on better by over half of the way from any order to the right one,
+// each of the reading's files counts as a text file that doesn't stay text. (Never judged alone: some files' sectors have
+// nothing to do with each other.)
 void scoreSeams(const dw::device::Container &img, QVector<Candidate> *all) {
     const auto judged = [](const Candidate &c) {
         return !(c.seams.isEmpty() && c.records.isEmpty()) && !readsAsNonsense(c);
     };
     if (std::none_of(all->cbegin(), all->cend(), judged)) return;
     const JoinModel model(img);
-    QMap<int, double> best;                                      // by number of files
+    const auto lookedAt = [](const Candidate &c) { return qMax(c.seams.size(), c.records.size()); };
     for (Candidate &c : *all) {
-        if (!judged(c)) continue;
-        c.readsOn = filesReadOn(model, c);
-        if (c.readsOn) best[c.files] = qMax(best.value(c.files, *c.readsOn), *c.readsOn);
+        if (judged(c)) c.readsOn = filesReadOn(model, c);
     }
     for (Candidate &c : *all) {
         if (!c.readsOn || c.remembered) continue;
         double another = *c.readsOn;
-        for (auto it = best.lowerBound(c.files); it != best.end(); ++it) another = qMax(another, *it);
+        for (const Candidate &o : std::as_const(*all))
+            if (o.readsOn && o.files >= c.files && lookedAt(o) >= lookedAt(c)) another = qMax(another, *o.readsOn);
         if (another - *c.readsOn <= 0.5) continue;
-        const int files = qMax(c.seams.size(), c.records.size());
+        const int files = int(lookedAt(c));
         c.score -= 8.0 * files;
         c.evidence << QString("%1 file%2 not reading on from sector to sector, as another layout's do")
                           .arg(files).arg(files == 1 ? "" : "s");
