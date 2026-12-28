@@ -38,44 +38,51 @@
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
-// What the scores mean: kept in step with the numbers in detect_score.cpp (scoreDir, scoreContents, the known-format
-// bonuses) and the confidence rules at the end of detect(), in detect.cpp. Change one, change the other.
+// How the readings are ranked: kept in step with looksWrong and scoreSeams in detect_score.cpp, and ranksBefore and the
+// confidence rules in detect.cpp. Change one, change the other.
 static void showScoringHelp(QWidget *parent) {
     const QString html = QStringLiteral(
-        "<h3>How the readings are scored</h3>"
+        "<h3>How the readings are ranked</h3>"
         "<p>Each row is one way of laying a CP/M filesystem over this disc: sides, reserved tracks, skew, block size and "
-        "directory size. The program reads the directory with that layout, checks what it finds and adds up points. A "
-        "higher score means the layout explains the disc better. Only the differences between rows matter: a score is not "
-        "a percentage, and scores are only comparable within one list, for one disc.</p>"
-        "<h4>The directory (each entry in use)</h4>"
+        "directory size. The program reads the directory with that layout and then asks one question: how many of the "
+        "files look right? The layout with the most comes first (less any entries that make no sense). A format you "
+        "chose for this disc "
+        "before, or one the Amstrad boot sector describes, comes before any other.</p>"
+        "<h4>When a file doesn't look right</h4>"
         "<ul>"
-        "<li>+4 for each file entry, and +2 more when the number of block pointers matches the file's record count "
-        "(-3 when it does not)</li>"
-        "<li>-15 for an entry that makes no sense (control characters in a name, impossible counts). Letters of national "
-        "character sets in names ([ \\ ] { | }) and the \"written to\" flag some directories keep in an extent's high byte "
-        "are not nonsense.</li>"
-        "<li>-8 for a block pointer outside the disc or inside the directory, for a block used by two entries, and for the "
-        "same extent listed twice; -1 for each gap in a pointer list</li>"
-        "<li>+6 when the lowest file block is the first one after the directory</li>"
-        "<li>a little for a disc label or time-stamp entry</li>"
+        "<li>Its directory entries don't add up: a block outside the disc or inside the directory, or used by two "
+        "files; not "
+        "as many blocks as its records need; the same part listed twice; or its beginning missing.</li>"
+        "<li>It has never-written (E5) sectors in it, or is nothing but zeros. A wrong side order or number of "
+        "reserved "
+        "tracks sends files to places that were never written.</li>"
+        "<li>It starts as text and doesn't stay text up to its end mark (.COM files aren't judged by this).</li>"
         "</ul>"
-        "<h4>The files (the first 8K of up to 32 of them)</h4>"
-        "<ul>"
-        "<li>+3 for a text file that stays text up to its end mark, -8 for one that does not</li>"
-        "<li>+1 for a .COM file that starts with a plausible instruction, -1 if not</li>"
-        "<li>-4 for a file that starts in never-written (E5) space, -1 for each never-written sector inside a file, and -4 "
-        "for a file of nothing but zeros. A wrong side order or reserved-track count sends file blocks to places that were "
-        "never written. Real files have a few such sectors, so this only separates rival readings.</li>"
-        "</ul>"
-        "<h4>Known formats</h4>"
-        "<ul>"
-        "<li>+3 when the layout equals a built-in or cpmtools format; +4 if the disc's sector numbers start where that "
-        "format's do, -6 if they do not</li>"
-        "<li>+3 or -3 when the format has a track 0 of its own shape and the disc does or does not match it; +6 for the DFS "
-        "catalogue Acorn's CP/M writes</li>"
-        "<li>+15 when the Amstrad boot sector describes the disc; +20 for the format you chose for this disc before</li>"
-        "<li>A format you type in by hand gets exactly the same points if it equals a known format.</li>"
-        "</ul>"
+        "<p>The first 8K of up to 32 files is looked at. A file that nothing can be told about counts as looking "
+        "right. Real "
+        "discs have the odd file that doesn't look right too, so this only tells layouts apart.</p>"
+        "<p>A layout can list the right files and take their sectors in the wrong order. So layouts are also compared by "
+        "whether the files read on from one sector to the next. Where they don't, and do in another layout, none of "
+        "the "
+        "files look right. A known format has the benefit of the doubt: it must read on much worse than one that "
+        "does as "
+        "well on everything else.</p>"
+        "<h4>When as many files look right</h4>"
+        "<p>The first of these that tells two layouts apart decides:</p>"
+        "<ol>"
+        "<li>the first file comes right after the directory, so the directory is the right size;</li>"
+        "<li>the disc agrees with the format: its sector numbers, a track 0 of its own shape, the DFS catalogue "
+        "Acorn's "
+        "CP/M writes, files on side 1 where each side is a disc, a raw image of the right length;</li>"
+        "<li>it is a known format (a built-in or cpmtools one, found by searching or typed in by hand too);</li>"
+        "<li>a raw image has its sides in the usual order for the format (side 0 then side 1 for Research Machines "
+        "discs, the "
+        "sides in turn for others), unless you say which it is;</li>"
+        "<li>how well the directory's entries read;</li>"
+        "<li>the likelier geometry: 35, 40, 77 or 80 cylinders a side and a common sector layout, and no track of "
+        "another "
+        "shape in the middle of the data, which is how outback is told from outout.</li>"
+        "</ol>"
         "<h4>Where the layouts come from</h4>"
         "<p>Every known format that fits the disc's shape is tried. The program also searches: reserved tracks (0 to 6), "
         "skew, block size and directory size (always whole blocks), and for two-sided discs the order of the sides - "
@@ -84,40 +91,24 @@ static void showScoringHelp(QWidget *parent) {
         "formats store every byte inverted) is tried inverted as well. Raw files are tried in the common sector layouts, and with a first "
         "track of its own (26 x 128 or 16 x 128 single density) as IBM-style 8-inch, Osborne, Vector Graphic and "
         "Research Machines discs have. A raw file the size of a two-sided known format is also read as "
-        "all of side 0 followed by all of side 1, the way some discs were saved; when both ways list the same files and "
-        "score the same, the usual one for the format is chosen (side 0 then side 1 for Research Machines discs, the sides "
-        "in turn for others), unless you say which it is. A layout found by searching is not a known format, so it only "
-        "gets the known-format points if it happens to equal one.</p>"
-        "<h4>Readings that are otherwise equal</h4>"
-        "<ul>"
-        "<li>A raw file does not say how the disc was laid out: the same bytes read as 32 x 128 on one side, 16 x 256 on "
-        "two sides or 8 x 512, with the same directory and the same score. They are shown as one row (the others are "
-        "listed in its notes), and the most plausible geometry is the one shown: 35, 40, 77 or 80 cylinders a side "
-        "(+0.5), a common sector layout (+0.25). That is under a point, so it only breaks ties.</li>"
-        "<li>A track of another shape (a boot track on the wrong side, say) that a reading puts in the middle of the data "
-        "can't be read as data: up to -3, in proportion to the data after it. At the very end of the volume it costs "
-        "nothing, which is how outback is told from outout when a disc's odd track is on cylinder 0, side 1.</li>"
-        "<li>-3 when the reading needs the image to be bigger than it is (a short raw file is padded).</li>"
-        "</ul>"
-        "<p>When two readings are the same bytes in the same order, the dialog does not count them as rivals, so they "
-        "do not lower the confidence. When two orders both fit and no file reaches the second side, only the "
-        "tie-breaks above choose between them: the side order is then a guess, whatever the confidence says.</p>"
+        "all of side 0 followed by all of side 1, the way some discs were saved.</p>"
+        "<p>A raw file does not say how the disc was laid out: the same bytes read as 32 x 128 on one side, 16 x 256 "
+        "on "
+        "two sides or 8 x 512, with the same files. They are shown as one row, with the others in its notes.</p>"
         "<p>When a disc's tracks hold more sectors than a known format has (left when it was formatted, say), "
-        "it is read both with them and without them, and scored each way.</p>"
-        "<p>A layout can list the right files and take their sectors in the wrong order. So layouts are also compared by "
-        "whether the files read on from one sector to the next: where they do so much better in another layout that has as "
-        "many files, this one loses 8 points for each file.</p>"
+        "it is read both with them and without them.</p>"
         "<h4>Confidence, and whether the disc may be changed</h4>"
-        "<p><b>High</b>: no other layout comes close. <b>Medium</b>: another reading lists the same files but would write "
+        "<p><b>High</b>: no other layout does as well. <b>Medium</b>: another reading lists the same files but would "
+        "write "
         "new ones differently, or the best reading has inconsistencies. <b>Low</b>: another layout reads a different "
-        "directory and scores within 6 points of the best, or a sector is missing from every track (its number is "
+        "directory and as many of its files look right, or a sector is missing from every track (its number is "
         "skipped, and a known format has it): the disc is damaged or the image incomplete, and "
         "files may read wrongly.</p>"
         "<p>A layout that isn't a known format is a guess, worked out from the disc's contents. It is never more than "
         "medium, and low when the files don't read on.</p>"
-        "<p>A reading has inconsistencies when it has nonsense entries, bad pointers, a block used twice, text files that "
-        "stop being text, more than a quarter of its file entries whose pointer count disagrees with the records, or block "
-        "pointers that look two bytes wide (see \"Two-byte block pointers\").</p>"
+        "<p>A reading has inconsistencies when it has nonsense entries, bad pointers, a block used twice, block "
+        "pointers that "
+        "look two bytes wide (see \"Two-byte block pointers\"), or when half of its files or more don't look right.</p>"
         "<p>The program only lets you change a disc when the reading is clean, the disc has no bad sectors, nothing "
         "competes with it, and the format is a known one or one you have confirmed with the box at the bottom.</p>");
     QDialog d(parent);
@@ -199,11 +190,10 @@ FormatDialog::FormatDialog(dw::device::Container *img, const Detect::Result &det
 // The readings found, and what the chosen one is and lists.
 void FormatDialog::makeReadings() {
     m_list = new QTreeWidget;
-    m_list->setHeaderLabels({"Score", "Format", "Files", "Layout"});
+    m_list->setHeaderLabels({"Files that look right", "Format", "Layout"});
     m_list->setRootIsDecorated(false);
-    m_list->header()->setSectionResizeMode(3, QHeaderView::Stretch);
-    m_list->setColumnWidth(2, fontMetrics().horizontalAdvance("Files  000"));
-    m_list->setColumnWidth(0, fontMetrics().horizontalAdvance("00000.0  "));
+    m_list->header()->setSectionResizeMode(2, QHeaderView::Stretch);
+    m_list->setColumnWidth(0, fontMetrics().horizontalAdvance("Files that look right   "));
     m_details = new QPlainTextEdit;
     m_details->setReadOnly(true);
     m_details->setFont(QFontDatabase::systemFont(QFontDatabase::FixedFont));
@@ -360,7 +350,7 @@ QDialogButtonBox *FormatDialog::makeButtons() {
     bb->button(QDialogButtonBox::Ok)->setText("Use this format");
     auto *copyBtn = bb->addButton("Copy as diskdef", QDialogButtonBox::ActionRole);
     auto *helpBtn = bb->addButton("How scoring works", QDialogButtonBox::HelpRole);
-    helpBtn->setToolTip("What the scores mean, and how a reading is chosen");
+    helpBtn->setToolTip("What makes a file look right, and how a reading is chosen");
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
     connect(copyBtn, &QPushButton::clicked, this, &FormatDialog::copyDiskdef);
@@ -371,14 +361,12 @@ QDialogButtonBox *FormatDialog::makeButtons() {
 void FormatDialog::addCandidate(const Detect::Candidate &c, bool select) {
     m_cands.append(c);
     auto *it = new QTreeWidgetItem;
-    it->setText(0, QString::number(c.score, 'f', 1));
+    it->setText(0, QString("%1 of %2").arg(c.files - c.wrong).arg(c.files));
     it->setTextAlignment(0, Qt::AlignRight | Qt::AlignVCenter);
     it->setText(1, c.fmt.name + (c.remembered ? " (chosen)" : ""));
     it->setToolTip(1, c.fmt.displayName());
-    it->setText(2, QString::number(c.files));
-    it->setTextAlignment(2, Qt::AlignRight | Qt::AlignVCenter);
-    it->setText(3, c.fmt.shortSummary());
-    it->setToolTip(3, c.fmt.summary());
+    it->setText(2, c.fmt.shortSummary());
+    it->setToolTip(2, c.fmt.summary());
     it->setData(0, Qt::UserRole, m_cands.size() - 1);
     m_list->addTopLevelItem(it);
     if (select) m_list->setCurrentItem(it);
@@ -530,7 +518,7 @@ void FormatDialog::tryCustom() {
     for (const Cpm::Format &l : Cpm::library())
         if (l.sameLayout(f)) {
             Detect::Candidate k = Detect::evaluate(*m_img, l, true);
-            if (k.score > -1e8) {
+            if (k.directory > -1e8) {
                 Detect::scoreKnownFormat(&k, l, *m_img);
                 k.sides = c.sides;
                 c = k;

@@ -146,6 +146,7 @@ void scoreFileEntry(const Cpm::Format &f, const EInfo &x, DirScore *d, FilesSeen
     const int lext = (x.s2 & 0x3F) * 32 + (x.ex & 0x1F);
     const int recs = (x.ex & f.exm) * 128 + qMin(x.rc, 128);
     const QByteArray name = QByteArray(1, char(x.user)) + x.name, extent = name + QByteArray::number(lext);
+    const int faults = d->badPtr + d->cross + d->mismatch + seen->dupExt + seen->sparse;
     seen->names.insert(name);
     if (seen->extents.contains(extent)) seen->dupExt++;
     seen->extents.insert(extent);
@@ -164,6 +165,7 @@ void scoreFileEntry(const Cpm::Format &f, const EInfo &x, DirScore *d, FilesSeen
     const int need = (recs * 128 + f.blocksize - 1) / f.blocksize;
     if (nz == need) d->exact++; else d->mismatch++;
     if (!f.ptr16 && pointersLookWide(x.raw + 16, need)) d->widePtr++;
+    if (d->badPtr + d->cross + d->mismatch + seen->dupExt + seen->sparse > faults) d->faulty.insert(name);
 }
 
 } // namespace
@@ -220,17 +222,10 @@ bool textExtension(const QByteArray &n11) {
     return exts.contains(n11.mid(8, 3));
 }
 
-struct ContentScore {
-    int textGood = 0, textBad = 0, startsBlank = 0, comGood = 0, comBad = 0, blankSectors = 0, zeroFiles = 0;
-    QVector<QByteArray> seams, records;                          // as Candidate's
-    QByteArray tracks;
-};
-
 // Up to 8K of a file's first extent, block by block, cut at the file's end. extents: (logical extent, entry), in order.
-// Empty: nothing to judge (it starts with a hole, holds nothing, or can't be read).
+// Empty: nothing to judge (it holds nothing, or can't be read).
 QByteArray startOfFile(const dw::device::Container &img, const Cpm::Format &f, const QVector<QPair<int, int>> &extents,
                        const EInfo &x) {
-    if ((extents.first().first & ~f.exm) != 0) return QByteArray();                  // starts with a hole
     const int bytes = ((x.ex & f.exm) * 128 + qMin(x.rc, 128)) * 128;
     auto block = [&](int k) { return f.ptr16 ? (x.raw[16 + 2 * k] | x.raw[17 + 2 * k] << 8) : int(x.raw[16 + k]); };
     if (bytes == 0 || block(0) == 0 || block(0) > f.dsm || block(0) < f.dirBlocks) return QByteArray();
@@ -247,22 +242,24 @@ QByteArray startOfFile(const dw::device::Container &img, const Cpm::Format &f, c
     if (extents.size() != 1 || data.size() != bytes) return data;
     // the file's real end: the last record's byte count (cpmtools, CP/M 3), else trailing NUL / E5 padding
     if (x.raw[13] > 0 && x.raw[13] < 128) data.chop(128 - x.raw[13]);
-    else if (data.indexOf(char(0x1A)) < 0)
-        while (!data.isEmpty() && (data.endsWith(char(0)) || data.endsWith(char(0xE5)))) data.chop(1);
+    else if (data.indexOf(char(0x1A)) < 0) {
+        int n = data.size();
+        while (n > 0 && (data[n - 1] == char(0) || data[n - 1] == char(0xE5))) --n;
+        if (n > 0) data.truncate(n);                             // (nothing but padding: left for holdsNothing to see)
+    }
     return data;
 }
 
-// Sectors that were never written (all E5) inside a file, and files of nothing but zeros, mean the blocks came
-// from the wrong place: a wrong side order or reserved-track count lands file blocks on unwritten sectors.
-// Real files have the odd one (Osborne's diagnostic discs have a few), so this only ranks rival readings.
-void countUnwritten(const QByteArray &data, int seclen, ContentScore *cs) {
-    bool allZero = data.size() >= seclen;
-    for (int o = 0; o + seclen <= data.size(); o += seclen) {
-        const QByteArray sct = data.mid(o, seclen);
-        if (sct.count(char(0xE5)) == seclen) cs->blankSectors++;
-        if (sct.count(char(0)) != seclen) allZero = false;
-    }
-    if (allZero) cs->zeroFiles++;
+// Whether some of a file was never written (all E5), or it is nothing but zeros: its blocks came from the wrong place,
+// as a
+// wrong side order or number of reserved tracks gives. (Real files have the odd one: Osborne's diagnostic discs.)
+bool holdsNothing(const QByteArray &data, int seclen) {
+    const auto all = [&](int from, int n, char c) {
+        return from + n <= data.size() && data.mid(from, n).count(c) == n;
+    };
+    if (all(0, 128, char(0xE5))) return true;
+    for (int o = 0; o + seclen <= data.size(); o += seclen) if (all(o, seclen, char(0xE5))) return true;
+    return data.size() >= seclen && data.count(char(0)) == data.size();
 }
 
 // A text file should be text record after record until its end-of-file mark.
@@ -277,30 +274,27 @@ bool staysText(const QByteArray &data) {
     return true;
 }
 
-// name11: the file's name; data: its start, not empty.
-void scoreFile(const QByteArray &name11, const QByteArray &data, int seclen, ContentScore *cs) {
-    countUnwritten(data, seclen, cs);
+// Whether a file plainly isn't what it should be. (No: it looks right, or nothing can be told.) name11: its name;
+// data: its
+// start, not empty.
+bool looksWrong(const QByteArray &name11, const QByteArray &data, int seclen) {
+    if (holdsNothing(data, seclen)) return true;
     const QByteArray first = data.left(128), ext = name11.mid(8, 3);
-    if (first.size() == 128 && first.count(char(0xE5)) == 128) { cs->startsBlank++; return; }
-    if (ext == "COM") {
-        static const QByteArray starts = QByteArray::fromHex("c3312111013e0e2acd3aaff318eddd fd06c5d5e5f5 2232 00");
-        if (starts.contains(first[0])) cs->comGood++; else cs->comBad++;
-        return;
-    }
     // a text file shorter than a record is its text, a ^Z, then padding: judge the text only
     const int z = first.indexOf(char(0x1A));
     const QByteArray head = z >= 16 ? first.left(z) : first;
-    const bool textual = textExtension(name11) || printable(head) >= 0.97;
-    if (!textual || printable(head) < 0.80) {
+    // (it may start with a jump and a message that ends in ^Z)
+    if (ext == "COM") return false;
+    if (!(textExtension(name11) || printable(head) >= 0.97) || printable(head) < 0.80) {
         static const QSet<QByteArray> sure = {"TXT", "ASM", "MAC", "Z80", "SUB", "PRN", "LST"};
-        if (sure.contains(ext) && printable(head) < 0.5) cs->textBad++;
-        return;
+        return sure.contains(ext) && printable(head) < 0.5;
     }
-    if (staysText(data)) cs->textGood++; else cs->textBad++;
+    return !staysText(data);
 }
 
-ContentScore scoreContents(const dw::device::Container &img, const Cpm::Format &f, const QVector<EInfo> &ent) {
-    ContentScore cs;
+// Judges a reading's files, up to 32 of them, and collects their joins. wrong: those already known not to be right.
+void judgeFiles(const dw::device::Container &img, const QVector<EInfo> &ent, QSet<QByteArray> wrong, Candidate *c) {
+    const Cpm::Format &f = c->fmt;
     QMap<QByteArray, QVector<QPair<int, int>>> files;                  // user and name -> (logical extent, entry)
     for (int i = 0; i < qMin(f.maxdir, ent.size()); ++i)
         if (ent[i].k == KFile) {
@@ -308,13 +302,16 @@ ContentScore scoreContents(const dw::device::Container &img, const Cpm::Format &
             files[QByteArray(1, char(x.user)) + x.name].append(qMakePair((x.s2 & 0x3F) * 32 + (x.ex & 0x1F), i));
         }
     int examined = 0;
+    QByteArray tracks;
     for (auto it = files.begin(); it != files.end() && examined < 32; ++it) {
         std::sort(it->begin(), it->end());
         const EInfo &x = ent[it->first().second];
+        // its beginning isn't there
+        if ((it->first().first & ~f.exm) != 0) { wrong.insert(it.key()); continue; }
         const QByteArray data = startOfFile(img, f, *it, x);
         if (data.isEmpty()) continue;
         ++examined;
-        scoreFile(x.name, data, f.seclen, &cs);
+        if (looksWrong(x.name, data, f.seclen)) wrong.insert(it.key());
         QByteArray seams, records;
         const auto track = [&](int at) {                                // the logical track of the file's byte at
             const int k = at / f.blocksize;
@@ -322,17 +319,25 @@ ContentScore scoreContents(const dw::device::Container &img, const Cpm::Format &
             return (b * f.blocksize + at % f.blocksize) / (qint64(f.sectrk) * f.seclen);
         };
         for (int at = 128; at + 1 < data.size(); at += 128) {
-            QByteArray &joins = at % f.seclen ? records : track(at) == track(at - 1) ? seams : cs.tracks;
+            QByteArray &joins = at % f.seclen ? records : track(at) == track(at - 1) ? seams : tracks;
             joins.append(data.constData() + at - 1, 3);
         }
         if (f.complement) {                                             // the disc's own bytes, as JoinModel learns them
             Cpm::invertBytes(&seams);
             Cpm::invertBytes(&records);
         }
-        if (seams.size() > 3) cs.seams << seams;                        // (one seam has no other order)
-        if (records.size() > 3) cs.records << records;
+        if (seams.size() > 3) c->seams << seams;                        // (one seam has no other order)
+        if (records.size() > 3) c->records << records;
     }
-    return cs;
+    if (f.complement) Cpm::invertBytes(&tracks);
+    if (tracks.size() > 3) c->tracks << tracks;
+    c->wrong = wrong.size();
+    c->evidence << QString("%1 of %2 files look right").arg(c->files - c->wrong).arg(c->files);
+    QStringList names;
+    for (const QByteArray &n : std::as_const(wrong))
+        names << (QString::fromLatin1(n.mid(1, 8)).trimmed() + "." + QString::fromLatin1(n.mid(9)).trimmed());
+    names.sort();
+    if (!names.isEmpty()) c->evidence << "these don't: " + names.join(", ");
 }
 
 } // namespace
@@ -512,24 +517,27 @@ namespace {
 // used twice, +10 for the map and +6 for the formatter's two sectors.
 Candidate evaluateTorch(const dw::device::Container &img, Candidate c) {
     Torch::Scan s = Torch::scan([&](int n, QByteArray *out) { return readLogical(img, c.fmt, qint64(n) * Torch::SecLen, Torch::SecLen, out); });
-    if (!s.readable) { c.score = -1e9; c.evidence << "the Torch CP/N directory tracks can't be read with this layout"; return c; }
-    if (!s.mapOk) { c.score = -1e9; c.evidence << "no Torch CP/N allocation map here (its fixed bits are missing)"; return c; }
+    if (!s.readable || !s.mapOk) {
+        c.directory = -1e9;
+        c.evidence << (s.readable ? "no Torch CP/N allocation map here (its fixed bits are missing)"
+                                  : "the Torch CP/N directory tracks can't be read with this layout");
+        return c;
+    }
     c.files = s.files;
     c.fileEntries = s.files;
     c.badEntries = s.bad;
     c.badPointers = s.badPtr;
     c.crossLinks = s.cross;
-    c.exactCounts = s.exact;
-    c.score = 10 + 4.0 * s.files + 2.0 * s.exact - 15.0 * s.bad - 8.0 * (s.badPtr + s.cross);
+    c.wrong = qMin(s.badPtr + s.cross, s.files);
+    c.directory = 10 + 4.0 * s.files + 2.0 * s.exact - 15.0 * s.bad - 8.0 * (s.badPtr + s.cross);
     c.evidence << QString("%1 files in %2 directory entries (Torch CP/N)").arg(s.files).arg(s.files + s.bad);
     c.evidence << "a Torch CP/N allocation map (its fixed bits set, the directory tracks in use)";
-    if (s.signature) { c.score += 6; c.evidence << "track 1 sectors 8-9 hold the bytes Torch's formatter writes"; }
+    if (s.signature) { ++c.agrees; c.evidence << "track 1 sectors 8-9 hold the bytes Torch's formatter writes"; }
     if (s.bad) c.evidence << QString("%1 directory entries make no sense").arg(s.bad);
     if (s.badPtr) c.evidence << QString("%1 files whose index sectors don't hold together").arg(s.badPtr);
     if (s.cross) c.evidence << QString("%1 sectors used twice").arg(s.cross);
     if (s.files) c.evidence << QString("index chains match the record counts in %1 of %2 files").arg(s.exact).arg(s.files);
     c.evidence.prepend("signature:" + QString(QCryptographicHash::hash(("torch|" + s.names.join('|')).toUtf8(), QCryptographicHash::Md5).toHex()));
-    c.base = c.score;
     c.baseLines = c.evidence.size();
     return c;
 }
@@ -550,31 +558,31 @@ Candidate evaluate(const dw::device::Container &img, const Cpm::Format &fIn, boo
     Candidate c;
     c.fmt = fIn;
     QString e;
-    if (!c.fmt.derived && !c.fmt.derive(&e)) { c.score = -1e9; c.evidence << "invalid: " + e; return c; }
+    if (!c.fmt.derived && !c.fmt.derive(&e)) { c.directory = -1e9; c.evidence << "invalid: " + e; return c; }
     if (img.kind() == dw::device::Kind::Raw) c.raw = img.rawLayout();
     if (c.fmt.torch) return evaluateTorch(img, c);
     QByteArray dir;
     if (!readLogical(img, c.fmt, 0, c.fmt.maxdir * 32, &dir)) {
-        c.score = -1e9;
+        c.directory = -1e9;
         c.evidence << "the directory area can't be read with this layout";
         return c;
     }
     QVector<EInfo> ent = classifyAll(dir);
     DirScore d = scoreDir(c.fmt, ent);
-    c.score = d.score;
+    c.directory = d.score;
     c.files = d.files;
     c.fileEntries = d.fileEntries;
     c.badEntries = d.bad;
     c.badPointers = d.badPtr;
     c.crossLinks = d.cross;
-    c.exactCounts = d.exact;
     c.widePointers = d.widePtr;
     c.evidence << QString("%1 files in %2 directory entries").arg(d.files).arg(d.fileEntries);
     if (d.bad) c.evidence << QString("%1 directory entries make no sense").arg(d.bad);
     if (d.badPtr) c.evidence << QString("%1 block pointers out of range").arg(d.badPtr);
     if (d.cross) c.evidence << QString("%1 blocks claimed twice").arg(d.cross);
     if (d.fileEntries) c.evidence << QString("block counts match record counts in %1 of %2 entries").arg(d.exact).arg(d.fileEntries);
-    if (d.fileEntries && d.lowest == c.fmt.dirBlocks) c.evidence << "the first file block follows the directory";
+    c.filesFollow = d.fileEntries && d.lowest == c.fmt.dirBlocks;
+    if (c.filesFollow) c.evidence << "the first file block follows the directory";
     if (d.inert) c.evidence << QString("%1 directory entr%2 holding nothing, with a name no CP/M would make (not a file)")
                                    .arg(d.inert).arg(d.inert == 1 ? "y" : "ies");
     if (d.labels) c.evidence << "has a CP/M 3 disc label";
@@ -582,40 +590,24 @@ Candidate evaluate(const dw::device::Container &img, const Cpm::Format &fIn, boo
         c.evidence << "has CP/M 3 / P2DOS time stamp entries";
         if (c.fmt.os == Cpm::Os::V22) c.fmt.os = Cpm::Os::V3;
     }
-    if (deep && d.fileEntries) {
-        ContentScore cs = scoreContents(img, c.fmt, ent);
-        c.textGood = cs.textGood;
-        c.textBad = cs.textBad;
-        c.startsBlank = cs.startsBlank;
-        c.seams = cs.seams;
-        c.records = cs.records;
-        if (c.fmt.complement) Cpm::invertBytes(&cs.tracks);
-        if (cs.tracks.size() > 3) c.tracks << cs.tracks;
-        c.score += 3.0 * cs.textGood - 8.0 * cs.textBad - 4.0 * cs.startsBlank + 1.0 * cs.comGood - 1.0 * cs.comBad -
-                   1.0 * cs.blankSectors - 4.0 * cs.zeroFiles;
-        if (cs.blankSectors) c.evidence << QString("%1 never-written sector%2 inside files").arg(cs.blankSectors).arg(cs.blankSectors == 1 ? "" : "s");
-        if (cs.zeroFiles) c.evidence << QString("%1 file%2 of nothing but zeros").arg(cs.zeroFiles).arg(cs.zeroFiles == 1 ? "" : "s");
-        if (cs.textGood || cs.textBad) c.evidence << QString("text files read as text: %1 of %2").arg(cs.textGood).arg(cs.textGood + cs.textBad);
-        if (cs.comGood || cs.comBad) c.evidence << QString(".COM files starting with a likely instruction: %1 of %2").arg(cs.comGood).arg(cs.comGood + cs.comBad);
-        if (cs.startsBlank) c.evidence << QString("%1 files start in never-written (E5) space").arg(cs.startsBlank);
-    }
+    c.wrong = d.faulty.size();
+    if (deep && d.fileEntries) judgeFiles(img, ent, d.faulty, &c);
     c.evidence.prepend("signature:" + QString(QCryptographicHash::hash(listingSignature(c.fmt, ent).toUtf8(), QCryptographicHash::Md5).toHex()));
-    c.base = c.score;
     c.baseLines = c.evidence.size();
     return c;
 }
 
 Candidate reevaluate(const dw::device::Container &img, const Candidate &old) {
-    Candidate fresh = evaluate(img, old.fmt, true);
-    if (fresh.score < -1e8) return old;
-    Candidate c = old;
-    c.score = old.score - old.base + fresh.score;
-    c.base = fresh.score;
-    c.files = fresh.files; c.fileEntries = fresh.fileEntries; c.badEntries = fresh.badEntries;
-    c.badPointers = fresh.badPointers; c.crossLinks = fresh.crossLinks; c.exactCounts = fresh.exactCounts; c.widePointers = fresh.widePointers;
-    c.textGood = fresh.textGood; c.textBad = fresh.textBad; c.startsBlank = fresh.startsBlank;
-    c.evidence = fresh.evidence + old.evidence.mid(old.baseLines);
-    c.baseLines = fresh.baseLines;
+    Candidate c = evaluate(img, old.fmt, true);
+    if (c.directory < -1e8) return old;
+    c.fmt = old.fmt;
+    c.raw = old.raw;
+    c.sides = old.sides;
+    c.agrees = old.agrees; c.oddness = old.oddness;
+    c.fromLibrary = old.fromLibrary; c.remembered = old.remembered; c.described = old.described;
+    const int lines = c.evidence.size();
+    c.evidence += old.evidence.mid(old.baseLines);
+    c.baseLines = lines;
     return c;
 }
 
@@ -635,7 +627,7 @@ static std::optional<double> filesReadOn(const JoinModel &model, const Candidate
 
 // A reading can list the right files and take their sectors in the wrong order. Where another, with as many files or more
 // (listed, and long enough to look at), has them read on better by over half of the way from any order to the right one,
-// each of the reading's files counts as a text file that doesn't stay text. (Never judged alone: some files' sectors have
+// none of the reading's files looks right. (Never judged alone: some files' sectors have
 // nothing to do with each other.)
 void scoreSeams(const dw::device::Container &img, QVector<Candidate> *all) {
     const auto judged = [](const Candidate &c) {
@@ -643,20 +635,23 @@ void scoreSeams(const dw::device::Container &img, QVector<Candidate> *all) {
     };
     if (std::none_of(all->cbegin(), all->cend(), judged)) return;
     const JoinModel model(img);
-    const auto lookedAt = [](const Candidate &c) { return qMax(c.seams.size(), c.records.size()); };
     for (Candidate &c : *all) {
         if (judged(c)) c.readsOn = filesReadOn(model, c);
     }
-    for (Candidate &c : *all) {
+    const bool anyReadsOn = std::any_of(all->cbegin(), all->cend(),
+                                        [](const Candidate &c) { return c.readsOn && !c.scrambled(); });
+    QVector<int> scores;                                         // before any of them loses by it
+    for (const Candidate &c : std::as_const(*all)) scores << c.score();
+    for (int i = 0; i < all->size(); ++i) {
+        Candidate &c = (*all)[i];
         if (!c.readsOn || c.remembered) continue;
         double another = *c.readsOn;
-        for (const Candidate &o : std::as_const(*all))
-            if (o.readsOn && o.files >= c.files && lookedAt(o) >= lookedAt(c)) another = qMax(another, *o.readsOn);
-        if (another - *c.readsOn <= 0.5) continue;
-        const int files = int(lookedAt(c));
-        c.score -= 8.0 * files;
-        c.evidence << QString("%1 file%2 not reading on from sector to sector, as another layout's do")
-                          .arg(files).arg(files == 1 ? "" : "s");
+        for (int k = 0; k < all->size(); ++k)
+            if (all->at(k).readsOn && scores[k] >= scores[i]) another = qMax(another, *all->at(k).readsOn);
+        // (a guess that is nearer to any order than to the right one needs only that something here reads on)
+        if (another - *c.readsOn <= 0.5 && !(c.guessed() && c.scrambled() && anyReadsOn)) continue;
+        c.wrong = c.files;
+        c.evidence << "but none of the files read on from sector to sector, as another layout's do";
     }
 }
 
@@ -674,7 +669,6 @@ void scoreKnownFormat(Candidate *cp, const Cpm::Format &lib, const dw::device::C
     const bool haveIds = img.kind() != dw::device::Kind::Raw;
     const dw::device::Shape sh = Cpm::shapeFor(img, lib);
     c.fromLibrary = true;
-    c.score += 3;
     c.evidence << "a known format (" + lib.origin + ")";
     Cpm::SysTracks own;
     if (lib.ownTrack(0, 0, &own)) {
@@ -685,20 +679,22 @@ void scoreKnownFormat(Candidate *cp, const Cpm::Format &lib, const dw::device::C
         // and a raw file has no IDs or density, so a track 0 of full size counts neither for nor against the format.
         const bool padded = !same && !haveIds && img.rawLayout().everyTrackAlike() && t0 && !t0->secs.isEmpty() &&
                             qint64(t0->secs.size()) * t0->secs[0].size >= qint64(own.sectrk) * own.seclen;
-        if (same) { c.score += 3; c.evidence << QString("track 0 is %1, as this format's is").arg(own.shape()); }
+        if (same) { ++c.agrees; c.evidence << QString("track 0 is %1, as this format's is").arg(own.shape()); }
         else if (padded) c.evidence << QString("track 0 is a full track: this format's %1 x %2 bytes, padded, or not this format").arg(own.sectrk).arg(own.seclen);
-        else { c.score -= 3; c.evidence << "track 0 is not the shape this format gives it"; }
+        else { --c.agrees; c.evidence << "track 0 is not the shape this format gives it"; }
     }
     if (lib.acornDfs) {
         int sl = 0;
         if (Cpm::isAcornDfsCatalogue(discStart(img, 512, &sl))) {
-            c.score += 6;
+            ++c.agrees;
             c.evidence << "track 0 holds the DFS catalogue Acorn's CP/M writes ($.CPMDISC)";
         }
     }
     if (haveIds && lib.secbase >= 0) {
-        if (lib.secbase == sh.firstId) { c.score += 4; c.evidence << QString("sector IDs start at %1, as this format's do").arg(lib.secbase); }
-        else { c.score -= 6; c.evidence << QString("sector IDs start at %1, this format's at %2").arg(sh.firstId).arg(lib.secbase); }
+        const bool same = lib.secbase == sh.firstId;
+        c.agrees += same ? 1 : -1;
+        c.evidence << (same ? QString("sector IDs start at %1, as this format's do").arg(lib.secbase)
+                            : QString("sector IDs start at %1, this format's at %2").arg(sh.firstId).arg(lib.secbase));
     }
 }
 

@@ -13,10 +13,10 @@
             "confidence": "medium",
             "format": {
                 "description": "",
-                "diskdef": "diskdef detected\n  seclen 256\n  tracks 36\n  sectrk 9\n  blocksize 2048\n  maxdir 128\n  skew 1\n  boottrk 0\n  os 2.2\nend",
+                "diskdef": "diskdef detected\n  seclen 256\n  tracks 36\n  sectrk 9\n  blocksize 1024\n  maxdir 64\n  skew 1\n  boottrk 1\n  os 2.2\nend",
                 "name": "detected",
                 "origin": "detected",
-                "summary": "9 x 256 bytes/track, 36 tracks (1 side), no skew, 0 boot tracks, 2K blocks, 128 directory entries, CP/M 2.2, 80K"
+                "summary": "9 x 256 bytes/track, 36 tracks (1 side), no skew, 1 boot track, 1K blocks, 64 directory entries, CP/M 2.2, 78K"
             },
             "fromLibrary": false,
             "kind": "cpm",
@@ -35,7 +35,7 @@
                     "1 files in 1 directory entries",
                     "block counts match record counts in 1 of 1 entries",
                     "the first file block follows the directory",
-                    ".COM files starting with a likely instruction: 1 of 1",
+                    "1 of 1 files look right",
                     "found by searching (not a known format)"
                 ],
                 "fsId": "cpm",
@@ -56,7 +56,7 @@
                 "1 files in 1 directory entries",
                 "block counts match record counts in 1 of 1 entries",
                 "the first file block follows the directory",
-                ".COM files starting with a likely instruction: 1 of 1",
+                "1 of 1 files look right",
                 "found by searching (not a known format)"
             ],
             "fsId": "cpm",
@@ -83,7 +83,7 @@
                     "contiguousOnly": false,
                     "dates": false,
                     "dirs": false,
-                    "maxEntriesPerDir": 128,
+                    "maxEntriesPerDir": 64,
                     "namespaces": true,
                     "rename": true,
                     "renameAcrossDirs": true,
@@ -164,11 +164,11 @@
                 ],
                 "fsId": "cpm",
                 "info": {
-                    "entriesFree": 127,
-                    "free": 75776,
+                    "entriesFree": 63,
+                    "free": 76800,
                     "largestFree": -1,
                     "title": "",
-                    "total": 81920
+                    "total": 79872
                 },
                 "label": "CP/M",
                 "readOnly": true,

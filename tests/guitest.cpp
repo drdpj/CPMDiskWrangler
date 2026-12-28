@@ -594,7 +594,7 @@ int main(int argc, char **argv) {
             t.start(100);
             if (help) help->click();
             t.stop();
-            for (const char *want : {"Where the layouts come from", "Readings that are otherwise equal", "outback", "inverted", "never-written"})
+            for (const char *want : {"Where the layouts come from", "When as many files look right", "outback", "inverted", "never-written"})
                 CHECK(text.contains(want), QString("the scoring help mentions: %1").arg(want));
         }
         QSpinBox *heads = nullptr;
@@ -679,8 +679,8 @@ int main(int argc, char **argv) {
         CHECK(fd.tryDiskdef("diskdef wrong\n seclen 256\n tracks 40\n sectrk 10\n blocksize 2048\n maxdir 64\n skew 0\n boottrk 3\nend\n", &err),
               "the format dialog evaluates a hand-made format");
         Detect::Candidate wrong = fd.chosen();
-        CHECK(wrong.score < D.detection().ranked.first().score, QString("the hand-made (no skew) reading scores lower (%1 vs %2)")
-              .arg(wrong.score).arg(D.detection().ranked.first().score));
+        CHECK(wrong.score() < D.detection().ranked.first().score(), QString("the hand-made (no skew) reading scores lower (%1 vs %2)")
+              .arg(wrong.score()).arg(D.detection().ranked.first().score()));
         CHECK(D.useFormat(wrong, false) && !D.writable(0), "reading with an unconfirmed format is read-only");
         CHECK(D.useFormat(D.detection().ranked.first(), true) && D.writable(0), "back to the detected format");
         shot(&fd, wd + "/shots/formatdialog.png");

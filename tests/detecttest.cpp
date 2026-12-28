@@ -50,7 +50,7 @@ int main(int argc, char **argv) {
                qPrintable(r.confidence), r.safeToWrite ? "writable" : "read-only", qPrintable(r.why));
         for (int i = 0; i < r.ranked.size() && i < (verbose ? 12 : 4); ++i) {
             const Detect::Candidate &c = r.ranked[i];
-            printf("  %2d. %7.1f  %-14s %s\n", i + 1, c.score, qPrintable(c.fmt.name), qPrintable(c.fmt.summary()));
+            printf("  %2d. %7d  %-14s %s\n", i + 1, c.score(), qPrintable(c.fmt.name), qPrintable(c.fmt.summary()));
             if (verbose || i == 0) printf("        %s\n", qPrintable(c.evidence.mid(1).join("; ")));
             if (verbose) printf("        key %s\n", qPrintable(c.key()));
             if (verbose && c.readsOn) printf("        files read on: %.2f (%d looked at)\n", *c.readsOn, int(qMax(c.seams.size(), c.records.size())));

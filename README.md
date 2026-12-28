@@ -77,18 +77,18 @@ with no close rival, one you've confirmed, or a disc made by this program. Other
 status bar says why.
 
 ### How well does it work?
-It was tried on 1,103 different disc images, from over 40 makes of computer. It read 876 of them as CP/M:
+It was tried on 1,103 different disc images, from over 40 makes of computer. It read 877 of them as CP/M:
 
 | | ImageDisk | TeleDisk | Raw and DSK | All |
 |---|---|---|---|---|
-| A known format, with high confidence | 395 (95%) | 270 (80%) | 95 (79%) | 760 (87%) |
-| A known format, less sure | 14 | 24 | 9 | 47 |
-| A guess, marked as one | 7 | 45 | 17 | 69 |
-| **Read as CP/M** | **416** | **339** | **121** | **876** |
+| A known format, with high confidence | 399 (96%) | 284 (84%) | 95 (78%) | 778 (89%) |
+| A known format, less sure | 10 | 10 | 9 | 29 |
+| A guess, marked as one | 7 | 45 | 18 | 70 |
+| **Read as CP/M** | **416** | **339** | **122** | **877** |
 
 The types aren't a fair race: most of the TeleDisk images are of rarer systems.
 
-The other 227 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
+The other 226 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
 and UniFLEX, but they haven't all been checked, so some may be CP/M discs it missed.
 
 **Raw images are harder**, as nothing in them says how the disc was laid out. To test that, discs whose layout is
@@ -97,8 +97,8 @@ again, counting images with the same bytes once:
 
 | Raw image | Every file right | Wrong, and said it wasn't sure | Not read | Wrong, but sure |
 |---|---|---|---|---|
-| Sides in turn, or one side (477) | 476 | 1 | 0 | 0 |
-| All of side 0, then all of side 1 (139) | 136 | 3 | 0 | 0 |
+| Sides in turn, or one side (477) | 477 | 0 | 0 | 0 |
+| All of side 0, then all of side 1 (139) | 139 | 0 | 0 | 0 |
 
 Both kinds work for known formats. A disc of an unknown format is only worked out with the sides in turn, so if you can,
 make raw images that way, or better, use ImageDisk.
@@ -113,8 +113,8 @@ it has never met is more likely to be a guess, so check that its files look righ
 | Research Machines 380Z, 480Z | 340 | Ampro | 9 |
 | Standard 8-inch CP/M (many makers) | 166 | Eagle | 8 |
 | Kaypro | 60 | Acorn Z80 second processor | 7 |
-| Osborne | 40 | Intertec SuperBrain | 7 |
-| CompuPro | 22 | Sanyo | 7 |
+| Osborne | 41 | Intertec SuperBrain | 7 |
+| CompuPro | 21 | Sanyo | 7 |
 | DEC | 21 | Heath with Magnolia CP/M | 6 |
 | Morrow | 17 | Torch CP/N | 5 |
 | Amstrad | 13 | Alspa | 4 |

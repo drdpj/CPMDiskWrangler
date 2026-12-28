@@ -35,7 +35,7 @@
                     "6 files in 6 directory entries",
                     "block counts match record counts in 6 of 6 entries",
                     "the first file block follows the directory",
-                    "text files read as text: 6 of 6",
+                    "6 of 6 files look right",
                     "a known format (cpmtools)",
                     "the same layout is also defined as 1715"
                 ],
@@ -57,7 +57,7 @@
                 "6 files in 6 directory entries",
                 "block counts match record counts in 6 of 6 entries",
                 "the first file block follows the directory",
-                "text files read as text: 6 of 6",
+                "6 of 6 files look right",
                 "a known format (cpmtools)",
                 "the same layout is also defined as 1715"
             ],

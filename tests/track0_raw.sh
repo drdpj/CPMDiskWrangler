@@ -74,18 +74,23 @@ for f in rm-dd rm-qd osborne-8dd vector-26x256; do
   t0=$(imd_tracks "$w/shape-$f.imd" | awk '$1 == 0 && $2 == 0 {print (NF - 4) * (128 * 2 ^ $4)}')
   python3 -I -c 'import sys; b = open(sys.argv[1], "rb").read(); t = int(sys.argv[2]); full = int(sys.argv[3]) // int(sys.argv[4]); sys.exit(0 if b[t:full] == bytes(full - t) else 1)' \
     "$n.img" "$t0" "$full" "$(imd_tracks "$w/shape-$f.imd" | wc -l)" || { echo "FAIL $f: track 0's padding isn't zeros"; fail=1; continue; }
-  # A padded single-sided 80-track rm-qd is the size of a padded two-sided 40-track rm-dd kept side after side, and
-  # nothing in a raw file tells them apart (a blank second side or the rest of one side): detected as rm-qd, but only
-  # likely (read-only until the format is named). An own-size rm-qd (366080 bytes) has no such twin (363520).
-  conf=certain; [ $f = rm-qd ] && conf=likely
-  timeout 60 "$c" info "$n.img" | grep -q "^detection: open: CP/M disc ($f) ($conf)" || { echo "FAIL $f: the padded raw image isn't detected as $f ($conf)"; fail=1; continue; }
+  # A padded single-sided 80-track rm-qd is the size of a padded two-sided 40-track rm-dd kept side after side. Its blocks
+  # are twice the size, so a file of more than 1K needs the wrong number of them in the other format. Only a file of one
+  # block in both leaves nothing to tell them apart (a blank second side, or the rest of one side): then it must not be
+  # certain. An own-size rm-qd (366080 bytes) has no such twin (363520).
+  timeout 60 "$c" info "$n.img" | grep -q "^detection: open: CP/M disc ($f) (certain)" || { echo "FAIL $f: the padded raw image isn't detected as $f (certain)"; fail=1; continue; }
+  if [ $f = rm-qd ]; then
+    printf 'One short file.\r\n' > "$w/SHORT.TXT"; cp "$n-new.img" "$n-short.img"
+    timeout 60 "$c" put "$n-short.img" "$w/SHORT.TXT" 0: --format=$f >/dev/null
+    timeout 60 "$c" info "$n-short.img" | grep -qE "^detection: open: CP/M disc \((rm-qd|rm-dd)\) \(likely\)" || { echo "FAIL $f: a padded raw image with one short file isn't only likely"; fail=1; continue; }
+  fi
   [ "$(timeout 60 "$c" ls "$n.img" --format=$f)" = "$(timeout 60 "$c" ls "$own" --format=$f)" ] || { echo "FAIL $f: the padded raw image lists other files"; fail=1; continue; }
   timeout 60 "$c" convert "$n.img" "$n.imd" --container=imd --format=$f --replace >/dev/null && imd_tracks "$n.imd" > "$n.got" &&
     cmp -s "$w/shape-$f.want" "$n.got" || { echo "FAIL $f: padded -> ImageDisk hasn't a new ImageDisk's tracks"; fail=1; continue; }
   timeout 60 "$c" convert "$n.img" "$n-own.img" --container=raw --track0=own --format=$f --replace >/dev/null && cmp -s "$own" "$n-own.img" || { echo "FAIL $f: padded -> own size is not the own-size file"; fail=1; continue; }
   timeout 60 "$c" convert "$n.imd" "$n-2.img" --container=raw --track0=padded --replace >/dev/null && cmp -s "$n.img" "$n-2.img" || { echo "FAIL $f: ImageDisk -> padded is not the padded file"; fail=1; continue; }
   timeout 60 "$c" convert "$n.img" "$n-3.img" --container=raw --format=$f --replace >/dev/null && cmp -s "$n.img" "$n-3.img" || { echo "FAIL $f: padded -> raw (no --track0) doesn't keep it padded"; fail=1; continue; }
-  echo "$f: --track0=padded ($full bytes, track 0's $t0 bytes then zeros): detected ($conf), the same files, ImageDisk's tracks, and back to own size byte for byte"
+  echo "$f: --track0=padded ($full bytes, track 0's $t0 bytes then zeros): detected (certain), the same files, ImageDisk's tracks, and back to own size byte for byte"
 done
 # A disc whose format isn't in the library (a diskdef of its own: track 0 16 x 128 FM, then 10 x 512), opened
 # without that diskdef: the reading records track 0's shape (FM, as a raw file can't say), so raw -> ImageDisk gives

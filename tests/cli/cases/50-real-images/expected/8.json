@@ -35,8 +35,7 @@
                     "20 files in 20 directory entries",
                     "block counts match record counts in 20 of 20 entries",
                     "the first file block follows the directory",
-                    "text files read as text: 12 of 12",
-                    ".COM files starting with a likely instruction: 5 of 7",
+                    "20 of 20 files look right",
                     "a known format (built-in)",
                     "the same layout is also defined as zen9"
                 ],
@@ -58,8 +57,7 @@
                 "20 files in 20 directory entries",
                 "block counts match record counts in 20 of 20 entries",
                 "the first file block follows the directory",
-                "text files read as text: 12 of 12",
-                ".COM files starting with a likely instruction: 5 of 7",
+                "20 of 20 files look right",
                 "a known format (built-in)",
                 "the same layout is also defined as zen9"
             ],

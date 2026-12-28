@@ -514,7 +514,7 @@ QVector<dw::fs::Candidate> CpmProbe::probe(const dw::fs::ProbeContext &) const {
                                                                               : QString("CP/M disc (%1)").arg(best.fmt.name);
     c.tier = m_r.confidence == "high" || best.remembered ? dw::fs::Tier::Certain
              : best.files > 0 ? dw::fs::Tier::Likely : dw::fs::Tier::Possible;
-    c.score = best.score;
+    c.score = best.score();
     c.evidence = best.evidence;
     c.notes << m_r.why;
     c.safeToWrite = m_r.safeToWrite;

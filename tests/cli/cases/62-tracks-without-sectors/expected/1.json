@@ -35,7 +35,7 @@
                     "3 files in 3 directory entries",
                     "block counts match record counts in 3 of 3 entries",
                     "the first file block follows the directory",
-                    "text files read as text: 3 of 3",
+                    "3 of 3 files look right",
                     "a known format (built-in)",
                     "track 0 is 16 x 128 FM, as this format's is",
                     "a track of another shape (cylinder 20, side 0) falls in the middle of the data, at logical track 20 of 40"
@@ -58,7 +58,7 @@
                 "3 files in 3 directory entries",
                 "block counts match record counts in 3 of 3 entries",
                 "the first file block follows the directory",
-                "text files read as text: 3 of 3",
+                "3 of 3 files look right",
                 "a known format (built-in)",
                 "track 0 is 16 x 128 FM, as this format's is",
                 "a track of another shape (cylinder 20, side 0) falls in the middle of the data, at logical track 20 of 40"

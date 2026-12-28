@@ -19,11 +19,11 @@
 //
 // The physical shape (sector size, sectors per track, sides, sector IDs) comes from the container, or for a raw
 // image from the file size. The logical layout (reserved tracks, skew, side order, block size, directory size)
-// is then searched for: every plausible combination is scored on what it makes of the directory (valid entries,
-// block pointers in range and not shared, block counts that match record counts, files starting just after the
-// directory) and, for the best ones, on the files' contents (text files that stay text up to their ^Z, files
-// that don't start in never-written space). Known formats from the library and a few physical clues (sector
-// ID base, the Amstrad PCW boot-sector spec) add to the score. See AGENTS.md for the reasoning.
+// is then searched for: every plausible combination is ranked by what it makes of the directory (valid entries, block
+// pointers in range and not shared, block counts that match record counts, files starting just after the directory).
+// The best ones and the known formats are then judged by one question: how many of the files look right? What the disc
+// says of itself (sector IDs, track 0, the Amstrad PCW boot-sector spec) and being a known format settle ties.
+// See docs/detection.md for the reasoning.
 #pragma once
 
 #include <QStringList>
@@ -39,14 +39,22 @@ struct Candidate {
     Cpm::Format fmt;                 // derived; name = library name, or "detected"
     dw::device::RawLayout raw;             // raw images: the physical layout this reading uses
     Cpm::RawSides sides = Cpm::RawSides::Auto;                 // raw images: the order of the sides, where the user gave it
-    double score = 0;
+    // how well its directory reads (DirScore): what the search ranks by; -1e9: can't be read
+    double directory = 0;
+    int wrong = 0;                   // files that don't look right, of `files`
+    // how many files look right (an entry that makes no sense counts against it)
+    int score() const { return files - wrong - badEntries + side1; }
+    int side1 = 0;                   // a separate disc on each side: side 1's score
+    // how much the disc itself agrees with it, less what it doesn't (sector numbers, track 0 ...)
+    int agrees = 0;
+    bool filesFollow = false;        // the first file block comes right after the directory, so it is the right size
+    double oddness = 0;              // of its geometry: only settles ties
     bool fromLibrary = false;        // the layout equals a library format
     bool remembered = false;         // the user chose this format for this image before
     bool described = false;          // the disc itself says so (the Amstrad boot sector spec)
     bool guessed() const { return !fromLibrary && !remembered && !described; }   // worked out from the contents
-    int files = 0, fileEntries = 0, badEntries = 0, badPointers = 0, crossLinks = 0, exactCounts = 0;
+    int files = 0, fileEntries = 0, badEntries = 0, badPointers = 0, crossLinks = 0;
     int widePointers = 0;            // entries whose block pointers read as two bytes wide (see scoreDir)
-    int textGood = 0, textBad = 0, startsBlank = 0;
     // For each file looked at, three bytes for each of its sectors after the first: the last byte before it and its first
     // two (see JoinModel). records: the same for the 128-byte records that start inside a sector. tracks: for the
     // sectors that start on another track than the one before (all the files' together: each has few).
@@ -54,7 +62,6 @@ struct Candidate {
     std::optional<double> readsOn;   // JoinModel::readsOn of them, the worst of the three; in detect()'s results
     bool scrambled() const { return readsOn && *readsOn <= 0.5; }        // nearer to any order than to the right one
     QStringList evidence;            // for the format dialog
-    double base = 0;                 // the part of score that evaluate() gave (the rest: known format, IDs, ...)
     int baseLines = 0;               // the evidence lines evaluate() wrote (the first ones)
     QString key() const;             // identifies the layout (for removing duplicates)
 };
@@ -87,13 +94,15 @@ bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate 
                     Cpm::RawSides sides = Cpm::RawSides::Auto);
 // A reading whose "directory" is mostly nonsense: no reading at all.
 bool readsAsNonsense(const Candidate &c);
-// The points detection adds to a reading that has the layout of a library format (its definition in lib): +3 for being a
-// known format, track 0's shape, the Acorn DFS catalogue, whether the sector IDs start where the definition says. The
-// format dialog uses it too, so a format typed by hand that equals a library one scores the same as the detected one.
+// What the disc says for or against a reading that has the layout of a library format (its definition in lib): track
+// 0's
+// shape, the Acorn DFS catalogue, whether the sector IDs start where the definition says (Candidate::agrees). The
+// format
+// dialog uses it too, so a format typed by hand that equals a library one ranks as the detected one does.
 void scoreKnownFormat(Candidate *c, const Cpm::Format &lib, const dw::device::Container &img);
 
 // The same reading scored again on the disc as it is now (files added or deleted since detection, a new disc
-// that has been filled): what evaluate() found is replaced, the bonuses detection added are kept. A raw image
+// that has been filled): what evaluate() found is replaced, what detection added is kept. A raw image
 // must already have the candidate's layout set.
 Candidate reevaluate(const dw::device::Container &img, const Candidate &c);
 

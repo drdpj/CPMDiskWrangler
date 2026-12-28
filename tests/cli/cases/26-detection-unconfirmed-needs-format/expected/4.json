@@ -35,7 +35,7 @@
                     "1 files in 1 directory entries",
                     "block counts match record counts in 1 of 1 entries",
                     "the first file block follows the directory",
-                    ".COM files starting with a likely instruction: 0 of 1",
+                    "1 of 1 files look right",
                     "the format was named with --format"
                 ],
                 "fsId": "cpm",
@@ -56,7 +56,7 @@
                 "1 files in 1 directory entries",
                 "block counts match record counts in 1 of 1 entries",
                 "the first file block follows the directory",
-                ".COM files starting with a likely instruction: 0 of 1",
+                "1 of 1 files look right",
                 "the format was named with --format"
             ],
             "fsId": "cpm",

@@ -20,6 +20,7 @@
 
 #include "detect.h"
 
+#include <QSet>
 #include <climits>
 #include <optional>
 
@@ -40,6 +41,7 @@ struct DirScore {
     double score = 0;
     int fileEntries = 0, bad = 0, badPtr = 0, cross = 0, exact = 0, mismatch = 0, widePtr = 0, labels = 0, stamps = 0, inert = 0;
     int files = 0, lowest = INT_MAX;
+    QSet<QByteArray> faulty;     // files (user and name) whose entries don't add up
 };
 
 // len bytes of the logical disc from off (after the format's reserved tracks).

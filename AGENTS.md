@@ -7,7 +7,7 @@ the window works and how to build and test. Four companion documents hold the de
   each, and the real discs they were checked on. Read it before touching the containers (`core/diskwrangler/device/`), `cpmformat`, `cpmfs`,
   `torchfs` or the diskdefs.
 * **[docs/detection.md](docs/detection.md)** - how `detect.cpp` works out a disc's format, and why. Read it before
-  changing a score, a bonus or a tie-break.
+  changing what makes a file look wrong, or a tie-break.
 * **[docs/window.md](docs/window.md)** - how the window works, imports, names and character sets.
 * **[docs/testing.md](docs/testing.md)** - every test, the independent checks and the real images used.
 
@@ -121,7 +121,7 @@ is built but not run by `run_all.sh`: run it by hand to show the owner a new or 
   on an `outback` disc. A reading tried by hand is selected without refilling the form (`m_keepForm`), and one-sided
   formats leave the order shown alone (`guitest` checks this on a new Acorn Z80 disc).
 - **Readings go stale.** `m_det` is scored when the disc is opened or made (a new disc: empty). The format dialog
-  scores them again first (`MainWindow::rescoreReadings`, `Detect::reevaluate` keeps detection's bonuses).
+  scores them again first (`MainWindow::rescoreReadings`, `Detect::reevaluate` keeps what detection found out about the format).
 - **Read code in ranges, not whole files.** Find the place with `grep -n`, then read about 40 lines around it.
 - `slots` is a Qt macro: don't use it as a variable name.
 - GUI tests: synthetic drops need DragEnter, DragMove and Drop sent to the tree's **viewport**; dialogs inside a

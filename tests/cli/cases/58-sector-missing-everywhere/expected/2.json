@@ -35,8 +35,8 @@
                     "6 files in 6 directory entries",
                     "block counts match record counts in 6 of 6 entries",
                     "the first file block follows the directory",
-                    "7 never-written sectors inside files",
-                    "text files read as text: 6 of 6",
+                    "3 of 6 files look right",
+                    "these don't: TEXT3.TXT, TEXT5.TXT, TEXT6.TXT",
                     "found by searching (not a known format)"
                 ],
                 "fsId": "cpm",
@@ -57,8 +57,8 @@
                 "6 files in 6 directory entries",
                 "block counts match record counts in 6 of 6 entries",
                 "the first file block follows the directory",
-                "7 never-written sectors inside files",
-                "text files read as text: 6 of 6",
+                "3 of 6 files look right",
+                "these don't: TEXT3.TXT, TEXT5.TXT, TEXT6.TXT",
                 "found by searching (not a known format)"
             ],
             "fsId": "cpm",

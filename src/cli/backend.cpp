@@ -253,7 +253,7 @@ static bool readsPerSide(dw::device::Container &c, Cpm::RawSides sides, Cpm::For
         Cpm::Format s1 = k.fmt;
         s1.fixedHead = 1;
         s1.derived = false;
-        if (Detect::evaluate(c, s1, true).score <= -5) return false;             // (detection's own test of side 1)
+        if (Detect::evaluate(c, s1, true).directory <= -5) return false;             // (detection's own test of side 1)
         *f = k.fmt;
         return true;
     }
@@ -281,7 +281,7 @@ static bool readAsNamed(dw::device::Container &c, const QString &name, Cpm::RawS
     QString err;
     if (readsPerSide(c, sides, &f)) {                      // (a raw file has the layout detection read it with)
         cand = Detect::evaluate(c, f, true);
-        if (cand.score < -1e8) err = cand.evidence.join("; ");
+        if (cand.directory < -1e8) err = cand.evidence.join("; ");
     } else if (!fitsFormat(c, f, name, out)) {
         return false;
     } else {

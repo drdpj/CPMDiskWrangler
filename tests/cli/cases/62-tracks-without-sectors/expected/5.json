@@ -35,7 +35,7 @@
                     "3 files in 3 directory entries",
                     "block counts match record counts in 3 of 3 entries",
                     "the first file block follows the directory",
-                    "text files read as text: 3 of 3",
+                    "3 of 3 files look right",
                     "found by searching; the same layout as rm-dd"
                 ],
                 "fsId": "cpm",
@@ -56,7 +56,7 @@
                 "3 files in 3 directory entries",
                 "block counts match record counts in 3 of 3 entries",
                 "the first file block follows the directory",
-                "text files read as text: 3 of 3",
+                "3 of 3 files look right",
                 "found by searching; the same layout as rm-dd"
             ],
             "fsId": "cpm",

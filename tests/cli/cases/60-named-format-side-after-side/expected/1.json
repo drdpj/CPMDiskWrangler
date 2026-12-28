@@ -35,7 +35,7 @@
                     "3 files in 3 directory entries",
                     "block counts match record counts in 3 of 3 entries",
                     "the first file block follows the directory",
-                    "text files read as text: 3 of 3",
+                    "3 of 3 files look right",
                     "a known format (built-in)",
                     "track 0 holds the DFS catalogue Acorn's CP/M writes ($.CPMDISC)",
                     "the image file holds all of side 0, then all of side 1"
@@ -58,7 +58,7 @@
                 "3 files in 3 directory entries",
                 "block counts match record counts in 3 of 3 entries",
                 "the first file block follows the directory",
-                "text files read as text: 3 of 3",
+                "3 of 3 files look right",
                 "a known format (built-in)",
                 "track 0 holds the DFS catalogue Acorn's CP/M writes ($.CPMDISC)",
                 "the image file holds all of side 0, then all of side 1"

@@ -189,7 +189,7 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
     full one, and the disc is saved as it is (`onlyPadding`; before, converting to ImageDisk cut such a track 0 short).
   - Sharp SDS400 (`sharp-sds400`): cylinder 0 side 1 is 16 x 256. Its raw image (`sds400.RAW`) wasn't read before; it is now, and
     `cpmdw convert` of the ImageDisk copy to raw gives the same bytes as that file, which another program made.
-  - Points: only cylinder 0 side 0 counts (+3 / -3), as for `track0`.
+  - Only cylinder 0 side 0 counts for or against the format (`Candidate::agrees`), as for `track0`.
 - **For existing discs only** (`existing yes`; `Format::existingOnly`; this program's own key): the real discs have tracks a
   definition can't describe: side 0 of the ATR8000's cylinders 0 and 1 has one 128-byte and nine 512-byte sectors. They are read
   and changed as any other format, as each track of an ImageDisk or DSK file has its own shape. The format isn't listed for new

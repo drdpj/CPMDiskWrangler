@@ -35,8 +35,7 @@
                     "30 files in 32 directory entries",
                     "block counts match record counts in 32 of 32 entries",
                     "the first file block follows the directory",
-                    "text files read as text: 8 of 8",
-                    ".COM files starting with a likely instruction: 20 of 20",
+                    "30 of 30 files look right",
                     "a known format (built-in)",
                     "sector IDs start at 0, as this format's do"
                 ],
@@ -58,8 +57,7 @@
                 "30 files in 32 directory entries",
                 "block counts match record counts in 32 of 32 entries",
                 "the first file block follows the directory",
-                "text files read as text: 8 of 8",
-                ".COM files starting with a likely instruction: 20 of 20",
+                "30 of 30 files look right",
                 "a known format (built-in)",
                 "sector IDs start at 0, as this format's do"
             ],

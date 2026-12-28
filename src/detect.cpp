@@ -369,13 +369,14 @@ static bool otherSides(const Cpm::Format &f, Cpm::Format *out) {
 }
 
 // A raw image read with its sides in the other order than is usual for the format.
+static bool ranksBefore(const Candidate &a, const Candidate &b);
 static bool unusualSides(const Candidate &c) { return c.raw.heads == 2 && c.raw.sideBySide != c.fmt.rawSideAfterSide(); }
 
 bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate *out, QString *err, Cpm::RawSides sides) {
     if (img.kind() != dw::device::Kind::Raw) {
         *out = evaluate(img, f, true);
-        if (out->score < -1e8) *err = out->evidence.join("; ");
-        return out->score >= -1e8;
+        if (out->directory < -1e8) *err = out->evidence.join("; ");
+        return out->directory >= -1e8;
     }
     RawLayout best;
     QString why;
@@ -389,9 +390,8 @@ bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate 
             QString e;
             if (!img.setRawLayout(l, &e)) { if (why.isEmpty()) why = e; continue; }
             const Candidate c = evaluate(img, g, true);
-            if (c.score < -1e8) { if (why.isEmpty()) why = c.evidence.join("; "); continue; }
-            const bool better = c.score > out->score || (c.score == out->score && unusualSides(*out) && !unusualSides(c));
-            if (best.valid() && !better) continue;
+            if (c.directory < -1e8) { if (why.isEmpty()) why = c.evidence.join("; "); continue; }
+            if (best.valid() && !ranksBefore(c, *out)) continue;
             *out = c;
             out->sides = sides;
             best = l;
@@ -448,20 +448,20 @@ static bool track0OnBothSides(const dw::device::Container &img, const Cpm::Forma
            (t0->mode < 0 || (t0->mode <= 2) == f.t0fm);
 }
 
-// The points for a separate disc on each side: whether side 1 reads as one too, and track 0's shape.
+// What speaks for or against a separate disc on each side: whether side 1 reads as one too, and track 0's shape.
 static void scoreSeparateSides(Candidate *c, const Candidate &side1, const Cpm::Format &lib, const dw::device::Container &img) {
     c->fromLibrary = true;
-    c->score += 3;
     c->evidence << "a known format (" + lib.origin + "), a separate disc on each side";
-    if (side1.score > -5) {
-        c->score += 2 + qMax(0.0, side1.score) * 0.5;
+    if (!readsAsNonsense(side1)) {
+        if (side1.files > 0) ++c->agrees;                        // (an empty side says nothing)
+        c->side1 = qMax(0, side1.score());
         c->evidence << QString("side 1: %1 files, %2").arg(side1.files).arg(side1.badEntries ? "with nonsense entries" : "a sensible directory");
     } else {
-        c->score -= 4;
+        --c->agrees;
         c->evidence << "side 1 doesn't read as a disc of this format";
     }
     if (lib.t0sectrk > 0 && track0OnBothSides(img, lib)) {
-        c->score += 3;
+        ++c->agrees;
         c->evidence << QString("track 0 of each side is %1 x %2, as this format's is").arg(lib.t0sectrk).arg(lib.t0seclen);
     }
 }
@@ -478,7 +478,7 @@ static void trySeparateSides(const Attempt &a, const Cpm::Format &lib, QVector<C
     QString e;
     if (!s.derive(&e) || !a.fits(s)) return;
     Candidate c = evaluate(a.img, s, true);
-    if (c.score <= -1e8) return;
+    if (c.directory <= -1e8) return;
     Cpm::Format s1 = c.fmt;
     s1.fixedHead = 1;
     s1.derived = false;
@@ -498,7 +498,7 @@ static void tryKnownFormats(const Attempt &a, QVector<Candidate> *all) {
         Cpm::Format f = lib;
         if (!fitToDisc(a, &f)) continue;
         Candidate c = evaluate(a.img, f, true);
-        if (c.score < -1e8) continue;
+        if (c.directory < -1e8) continue;
         scoreKnownFormat(&c, f, a.img);
         noteSideAfterSide(a, &c);
         all->append(c);
@@ -509,8 +509,7 @@ static void tryBootSectorSpec(const Attempt &a, QVector<Candidate> *all) {
     Cpm::Format spec;
     if (!pcwSpec(a.img, &spec) || !a.fits(spec)) return;
     Candidate c = evaluate(a.img, spec, true);
-    if (c.score <= -1e8) return;
-    c.score += 15;
+    if (c.directory <= -1e8) return;
     c.described = true;
     c.evidence << "described by the Amstrad boot sector spec";
     all->append(c);
@@ -520,9 +519,8 @@ static void tryBootSectorSpec(const Attempt &a, QVector<Candidate> *all) {
 static void tryRememberedFormat(const Attempt &a, const Cpm::Format &f, QVector<Candidate> *all) {
     if (!a.fits(f)) return;
     Candidate c = evaluate(a.img, f, true);
-    if (c.score <= -1e8) return;
+    if (c.directory <= -1e8) return;
     c.remembered = true;
-    c.score += 20;
     c.evidence << "the format chosen for this image before";
     noteSideAfterSide(a, &c);
     all->append(c);
@@ -593,7 +591,7 @@ static void scoreDirectorySizes(const Cpm::Format &base, const QByteArray &dir, 
             }
             Candidate c;
             c.fmt = f;
-            c.score = d.score;
+            c.directory = d.score;
             c.raw = layout;
             found->append(c);
         }
@@ -622,7 +620,8 @@ static QVector<Candidate> searchLayouts(const Attempt &a, const RawLayout &layou
         for (bool complement : std::as_const(complements))
             for (int boot = 0; boot <= maxBoot; ++boot)
                 for (int skew : skews) searchFrom(a, directoryLocator(a, order, complement, boot, skew), layout, &found);
-    std::sort(found.begin(), found.end(), [](const Candidate &x, const Candidate &y) { return x.score > y.score; });
+    std::sort(found.begin(), found.end(),
+              [](const Candidate &x, const Candidate &y) { return x.directory > y.directory; });
     return found;
 }
 
@@ -630,7 +629,7 @@ static QVector<Candidate> searchLayouts(const Attempt &a, const RawLayout &layou
 // whose layout a known format has is given its name. (A short directory reads the same with every skew, so there can be
 // far more than 16 equals, and only the files can tell which is right.)
 static void addBestFound(const Attempt &a, const QVector<Candidate> &found, QVector<Candidate> *all) {
-    for (int i = 0; i < found.size() && (i < 16 || found[i].score == found[15].score); ++i) {
+    for (int i = 0; i < found.size() && (i < 16 || found[i].directory == found[15].directory); ++i) {
         Candidate c = evaluate(a.img, found[i].fmt, true);
         const Cpm::Format *known = libraryMatch(c.fmt, a.shape.firstId, !a.raw);
         if (known && (!a.raw || track0Fits(*known, a.img.rawLayout()))) {
@@ -640,7 +639,6 @@ static void addBestFound(const Attempt &a, const QVector<Candidate> &found, QVec
             c.fmt = named;
             if (c.evidence.join(' ').contains("time stamp") && c.fmt.os == Cpm::Os::V22) c.fmt.os = Cpm::Os::V3;
             c.fromLibrary = true;
-            c.score += 3;
             c.evidence << "found by searching; the same layout as " + known->name;
         } else {
             c.evidence << "found by searching (not a known format)";
@@ -699,7 +697,7 @@ struct Dropped {
 static Dropped dropEmptyButUsed(dw::device::Container &img, QVector<Candidate> *all) {
     const bool raw = img.kind() == dw::device::Kind::Raw;
     auto usedButEmpty = [&](const Candidate &c) {
-        if (c.files != 0 || c.remembered || c.score < -1e8 || c.fmt.torch) return false;   // Torch: its map says
+        if (c.files != 0 || c.remembered || c.directory < -1e8 || c.fmt.torch) return false;   // Torch: its map says
         if (raw && !img.rawLayout().sameShape(c.raw) && !useLayout(img, c.raw)) return false;
         return emptyButUsed(img, c.fmt);
     };
@@ -708,7 +706,7 @@ static Dropped dropEmptyButUsed(dw::device::Container &img, QVector<Candidate> *
     QVector<Candidate> kept;
     for (const Candidate &c : std::as_const(*all)) {
         if (!usedButEmpty(c)) { kept.append(c); continue; }
-        if (c.score > bestScore) { bestScore = c.score; dropped.layout = c.raw; }
+        if (c.directory > bestScore) { bestScore = c.directory; dropped.layout = c.raw; }
         ++dropped.count;
     }
     *all = kept;
@@ -718,15 +716,15 @@ static Dropped dropEmptyButUsed(dw::device::Container &img, QVector<Candidate> *
 // What tells apart readings that the directory and files score alike.
 static void adjustScore(const dw::device::Container &img, Candidate *c) {
     if (img.kind() == dw::device::Kind::Raw) {
-        if (!c->fromLibrary) c->score += plausibleGeometry(c->raw);      // only breaks ties between readings that are the same bytes
+        c->oddness = -plausibleGeometry(c->raw);      // only breaks ties between readings that are the same bytes
         if (c->raw.bytes() > img.rawFileSize()) {
-            c->score -= 3;
+            --c->agrees;
             c->evidence << QString("needs the image to be %1 bytes; it is %2 (padded)").arg(c->raw.bytes()).arg(img.rawFileSize());
         }
     } else {
         QString note;
-        const double pen = oddTrackPenalty(img, c->fmt, &note);
-        if (pen > 0) { c->score -= pen; c->evidence << note; }
+        c->oddness = oddTrackPenalty(img, c->fmt, &note);
+        if (!note.isEmpty()) c->evidence << note;
     }
     if (c->fromLibrary) {
         QStringList same;
@@ -737,9 +735,18 @@ static void adjustScore(const dw::device::Container &img, Candidate *c) {
 }
 
 static bool ranksBefore(const Candidate &a, const Candidate &b) {
-    if (a.score != b.score) return a.score > b.score;
+    // what the user, then the disc itself, says it is; what its files look like; and for equals, what the disc agrees
+    // with,
+    // a format that is known, the usual order of the sides, and the directory
+    if (a.remembered != b.remembered) return a.remembered;
+    if (a.described != b.described) return a.described;
+    if (a.score() != b.score()) return a.score() > b.score();
+    if (a.filesFollow != b.filesFollow) return a.filesFollow;
+    if (a.agrees != b.agrees) return a.agrees > b.agrees;
     if (a.fromLibrary != b.fromLibrary) return a.fromLibrary;
     if (unusualSides(a) != unusualSides(b)) return unusualSides(b);
+    if (a.directory != b.directory) return a.directory > b.directory;
+    if (a.oddness != b.oddness) return a.oddness < b.oddness;
     if (a.fmt.desc.isEmpty() != b.fmt.desc.isEmpty()) return !a.fmt.desc.isEmpty();
     return a.fmt.maxdir < b.fmt.maxdir;
 }
@@ -750,7 +757,7 @@ static QString layoutInWords(const RawLayout &l) {
 }
 
 bool readsAsNonsense(const Candidate &c) {
-    return (c.badEntries > 0 && c.badEntries * 2 >= c.fileEntries) || c.score < -5;
+    return (c.badEntries > 0 && c.badEntries * 2 >= c.fileEntries) || c.directory < -5;
 }
 
 // The best readings, at most keep, one per layout.
@@ -837,7 +844,7 @@ static void noReading(Result *res, const QString &why) {
 }
 
 namespace {
-// The readings that score nearly as well as the best: one that reads another directory, and a known format that reads
+// The readings that score as well as the best: one that reads another directory, and a known format that reads
 // the same files. (Not one with the sides of a raw image in the less usual order when the best has the usual one: with few
 // files on the disc both can read them, and that is no reason to doubt it.)
 struct Rivals {
@@ -850,7 +857,8 @@ static Rivals findRivals(const QVector<Candidate> &ranked) {
     Rivals r;
     for (int i = 1; i < ranked.size(); ++i) {
         const Candidate &o = ranked[i];
-        if (o.score < best.score - 6) break;
+        if (o.score() != best.score() || o.filesFollow != best.filesFollow || (best.files && !o.files)) continue;
+        if (o.agrees < qMin(0, best.agrees)) continue;                   // the disc speaks against it
         if (o.evidence.first() != best.evidence.first()) { if (!r.other) r.other = &o; }
         else if (!r.sameFiles && o.fromLibrary && (unusualSides(best) || !unusualSides(o))) r.sameFiles = &o;
     }
@@ -864,9 +872,7 @@ static bool isClean(const Candidate &c) {
     // Pointers that don't add up to the records (more than a quarter of the file entries) mean the layout is wrong
     // - block size, pointer width - even when nothing else is: a two-byte-pointer directory read with one-byte
     // pointers lists every file at the right size with half its blocks missing. None of the real discs we test on has one.
-    const int unevenEntries = c.fileEntries - c.exactCounts;
-    return c.badEntries == 0 && c.badPointers == 0 && c.crossLinks == 0 && c.textBad * 4 <= c.textGood &&
-           unevenEntries * 4 <= c.fileEntries && !hasWidePointers(c);
+    return c.badEntries == 0 && c.badPointers == 0 && c.crossLinks == 0 && c.wrong * 2 < c.files && !hasWidePointers(c);
 }
 
 // The best reading has no files: a known format's or the user's choice (report() has refused the others).
@@ -884,7 +890,8 @@ static void reportEmptyDisc(const Rivals &rivals, bool badSectors, Result *res) 
 static void reportConfidence(const Rivals &rivals, Result *res) {
     if (rivals.other) {
         res->confidence = "low";
-        res->why = QString("Another layout (%1) reads a different directory and scores nearly as well.").arg(rivals.other->fmt.name);
+        res->why = QString("Another layout (%1) reads a different directory and looks as good.")
+                       .arg(rivals.other->fmt.name);
     } else if (rivals.sameFiles && !res->ranked.first().remembered) {
         res->confidence = "medium";
         res->why = QString("Other layouts (e.g. %1) list the same files; they differ in how new files would be written.").arg(rivals.sameFiles->fmt.summary());

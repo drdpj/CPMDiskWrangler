@@ -1,7 +1,7 @@
 # How detection works - CP/M Disk Wrangler
 
 A CP/M disc doesn't record its own layout, so `src/detect.cpp` tries the possibilities and `src/detect_score.cpp`
-scores them. This is how, and why. The "How scoring works" help in `src/formatdialog.cpp` must match these rules: when a score, bonus or
+judges them by one question: how many of the files look right? This is how, and why. The "How scoring works" help in `src/formatdialog.cpp` must match these rules: when a check or
 tie-break changes here, change the help too (`guitest` checks it mentions the main sections). The format facts it
 relies on are in [disc-formats.md](disc-formats.md).
 
@@ -20,36 +20,38 @@ relies on are in [disc-formats.md](disc-formats.md).
    single-sided `twosided yes` format whose tracks are all alike (`rm-sd`) is tried side after side too, as a disc on
    each side (issue #6, 24 Nov 2026); while side 1 is blank the same bytes also read as an 80-track one-sided disc, so
    that reading is "medium" and read-only until confirmed.
-2. Library candidates that fit physically are evaluated directly (+3 for being known; +4 / -6 if the format
-   has a sector-ID base and the disc's IDs match / don't). The PCW spec (+15) and a remembered format (+20) too.
-   A Torch CP/N format (`torchcpn`) is scored by `evaluateTorch` instead: its map's fixed bits are required (else
-   no reading), then +10 for the map, +6 for the formatter's sectors, +4 a file, +2 a sound index chain, -15 an
-   entry that isn't a file, -8 a broken chain or a sector used twice. It is never "empty but used", and another
+2. Library candidates that fit physically are evaluated directly. What the disc itself says for or against one is counted (`Candidate::agrees`): its
+   sector-ID base, a track 0 of its own shape, the DFS catalogue Acorn's CP/M writes, a raw image of the right length. The PCW spec and a remembered format too:
+   a format the user chose, then the disc's own description, come before anything worked out.
+   A Torch CP/N format (`torchcpn`) is read by `evaluateTorch` instead: its map's fixed bits are required (else
+   no reading), and a file whose index chain is broken or shares a sector doesn't look right. It is never "empty but used", and another
    filesystem's look-alike structures don't veto it (its own are stronger evidence).
 3. The search: for each side order x boot tracks (0-6) x skew (1..sectrk-1; none beyond 32 sectors/track),
    read a window where the directory would be and classify the entries once; then for each block size and
    directory size (whole blocks only) score: +4 per file entry, +2 per entry whose block count matches its
    records, -3 mismatches, -15 nonsense entries, -8 bad/shared pointers or duplicate extents, +6 when the
-   lowest file block is the first after the directory.
-4. The best 16 search results, and any whose directory scores the same as the last of them, get the content checks (+3 text files that stay text to their ^Z, -8 that
-   don't, +-1 plausible .COM starts, -4 files starting in E5 space), then are named after an identical library
-   format if there is one.
-5. Readings whose "directory" is mostly nonsense, or score below -5, are dropped. One per layout is kept.
-5a. Content checks also rank rivals by blocks landing on nothing: -1 per never-written (all E5) sector inside the first
-   8K of a file, -4 per file of only zeros. Not a verdict: real files have a few (Osborne DIAG/OS1 discs), so it only
-   separates readings of the same disc. It put the RC Piccolo COMAL discs on side order `alt`, 6 reserved tracks (0
-   never-written sectors; out-back and out-out gave 3-12) and moved nothing among the 58 real images. The idea is from
-   AutoArchaeologist's `fs_abc.py` (see `THIRD-PARTY-NOTICES.md`).
-5b. Confidence: a reading is "clean" (and so can be high confidence and writable) only with no nonsense entries, bad or
-   shared pointers, text files that stay text, and no more than a quarter of the file entries whose pointer count
-   disagrees with their record count ("block counts match record counts in N of M"). A wrong pointer width or block
-   size shows up that way first: a two-byte-pointer directory (the Tatung Einstein's) read with one-byte pointers
-   gave 1 of 2, and files with half their blocks missing. All 58 real images we test on have 0 such entries.
-5c. The known-format points (+3 known, track 0 shape, DFS catalogue, sector-ID base) are one function,
+   lowest file block is the first after the directory. These points (`Candidate::directory`) are only for the search: they pick what is looked at
+   further, and are among the last tie-breaks.
+4. The best 16 search results, and any whose directory scores the same as the last of them, are judged by their files (step 5), then named after an
+   identical library format if there is one.
+5. Readings whose "directory" is mostly nonsense, or scores below -5, are dropped. One per layout is kept. The rest are ranked by `Candidate::score`: how many
+   files look right, less the nonsense entries. There are no weights. (Taking away the files that don't look right as well was tried: a full disc with many odd files,
+   as `bbcto380Z.img`, then loses to a layout that lists three.) A file doesn't look right (`looksWrong`, `DirScore::faulty`) when
+   - its entries don't add up: blocks out of range, shared, or not as many as its records need; an extent listed twice; or its first extent missing (a file of over
+     16K read with blocks half the size has only its second);
+   - it has a never-written (all E5) sector in its first 8K, or is all zeros. Real files have a few, so it only tells readings apart;
+   - it starts as text and doesn't stay text to its ^Z. (Not a `.COM`: many start with a jump and a message ending in ^Z, for `TYPE`. Tried and dropped: a list of likely
+     first bytes, which marked down 10% of right readings, and "a `.COM` that is text is wrong", as a text file may be named `.COM`.)
+   Otherwise there is nothing against it: "can't tell" counts as nothing wrong. Counting what looks *right* favours the wrong layout: a wrong side order of NEC `tdos-src` puts
+   text where object files should be, so 22 files start like text there and 17 in the right one.
+5a. Equal scores are settled in order, with no points (`ranksBefore`): the first file block after the directory (so the directory's size is right: it keeps the Bondwells from cpmtools' `bw12`,
+   which has half of theirs); what the disc agrees with (step 2); a known format; the usual order of the sides; the directory's points; the likelier geometry
+   (`plausibleGeometry`, `oddTrackPenalty`). A known format is one the library has, not a machine recognised: real machines used those layouts, and the search tries thousands of others.
+5b. Confidence: a reading is "clean" (and so can be high confidence and writable) only with no nonsense entries, no bad or shared pointers, no pointers that look two bytes wide
+   (the Tatung Einstein's directory, read with one-byte pointers), and more than half of its files looking right.
+5c. What a disc says for or against a known format (track 0 shape, DFS catalogue, sector-ID base) is one function,
    `Detect::scoreKnownFormat`: detection uses it for library formats and the format dialog for a format typed by hand
-   that equals one (`Format::sameLayout`), so a score means the same whichever way the reading was made. The dialog's
-   "How scoring works" button (`showScoringHelp` in `formatdialog.cpp`) lists every weight; change the numbers in
-   `detect_score.cpp` and that text together.
+   that equals one (`Format::sameLayout`), so it means the same whichever way the reading was made.
 6. Not CP/M at all: an empty directory fits every layout of the right shape, so a disc whose directory area is
    just E5 (an Acorn DFS disc formatted by Acorn's FORM, for one) used to open as an empty CP/M disc. Now (a) an
    empty reading whose directory is one repeated byte is dropped if the rest of the disc (outside that format's
@@ -65,8 +67,8 @@ relies on are in [disc-formats.md](disc-formats.md).
    above with a link to it); one that reads as CP/M with files and also looks like Acorn's is asked about.
 7. Detection is there to give the best guess at a definition when there is nothing else to go by (owner, 27 Dec 2026). So a reading that isn't a known
    format, the user's choice or the disc's own description (`Candidate::guessed`) is never more than `medium`, and says that it was worked out.
-   Otherwise: `high` if nothing with a different file listing comes within 6 points; `medium` if a known
-   format with a different layout lists the same files; `low` for empty directories, and for a disc with a sector
+   Otherwise: `high` if nothing with a different file listing has the same score, unless the disc speaks against it or its files don't follow its directory; `medium` if a known
+   format with a different layout lists the same files as well; `low` for empty directories, and for a disc with a sector
    missing from every track (7a). `safeToWrite` per rule 6 in [AGENTS.md](../AGENTS.md).
 7a. A sector missing from every track (`sectorsMissingEverywhere`): the IDs of all the data tracks together skip a number
    (1, 2, 4 ... 9), the disc has most of the numbers, and filling the gap gives a known format's sector count, size and
@@ -86,9 +88,11 @@ relies on are in [disc-formats.md](disc-formats.md).
    insides of its records, which no layout changes; nothing is learnt beforehand. `readsOn` gives a scale from 0, no better than the same pieces in any order, to 1,
    as well as neighbouring bytes inside a record. It says nothing unless half the scale is more than chance explains (three standard deviations), so not for
    compressed files, nor for a few joins; nor unless some order of the same pieces could reach that half (two joins can only give about 0: `rm-dd`, padded, with one file on it).
-   - A reading loses 8 points a file (a text file that doesn't stay text) when another, with as many files or more (listed, and long enough to look at), is better by over half the scale. A known format
-     is judged by the better of sectors and tracks, not the worst of the three: 10 of 463 readings known to be right are below 0.5, as some files are records with nothing to do with each
-     other. So it loses to a guess only when its files read on nowhere.
+   - None of a reading's files looks right when another, that does at least as well on everything else, is better by over half the scale. A guess nearer 0 than 1 needs only that some
+     reading here is nearer 1. A known format has the benefit of the doubt, and is judged by the better of sectors and tracks, not the worst of the three: 10 of 463 readings known to be
+     right are below 0.5, as some files are records with nothing to do with each other.
+   - It is asked of the layout, not of each file: with 512-byte sectors 96% of files have too few joins in their first 8K to say, and a file with every other 4K from the wrong side
+     passes, one bad join among many good ones.
    - A guess nearer 0 than 1 (`scrambled()`), with none better, has confidence `low`.
    - Measured (27 Dec 2026): 453 of those 463 are above 0.5, most from 0.7 to 1; wrong orders gather about 0. Each of the three places was switched off in turn over 1,399
      images: the sectors matter most, the other two settle a few discs each. Tried and dropped: the raw sums, which can't be compared (a wrong reading may
@@ -100,6 +104,10 @@ relies on are in [disc-formats.md](disc-formats.md).
 layouts step 1 tries for a known one: cylinder by cylinder or side after side, track 0 at its own size or padded - and keeps the best. Before, only the first was
 tried, so an Acorn Z80 disc kept side after side listed nonsense when its own format was named. `cpmdw` opens a disc read-only when what the named format takes for
 the directory is mostly nonsense (`readsAsNonsense`, step 5's test).
+
+A definition that says nothing of a track 0 of another shape is taken at its word, so naming one can read a raw image wrongly that detection reads right. Six of ours: cpmtools' `zena` and
+`heassdd8`, whose definitions have every track alike, on discs with a first track of 26 x 128. Detection tries the common short first tracks (`addShortTrack0Layouts`) as well. Real `heassdd8` discs come
+both ways, so the definition isn't wrong, and cpmtools' file is kept as it is. (An ImageDisk or TeleDisk image gives its tracks' shapes, so the question doesn't arise.)
 
 ## Raw images: one row for readings that are the same
 Readings of a raw image that reach the same bytes in the same order - 32 x 128 on one side, 16 x 256 on two,
@@ -139,6 +147,16 @@ And after issue #12 (`system-tracks.py` too), with the discs that can now be kep
 misses are two NEC APC discs, `tdos-src` and `cpm86utl`: a wrong side order has about 4 points more of 600, which the sector numbers outweigh on the TeleDisk file.
 Of the 1,197 images only two read differently: a raw Sharp SDS400 disc is now known, and a Cromemco one (`itc-cpm.dsk`) is a guess; neither was read before.
 In the README's first table two pairs count once now, as they are the same disc made raw: `sds400` as ImageDisk and raw, and `gifcdos1` and `gifcdos2`.
+
+And when the layouts came to be judged by how many files look right (28 Dec 2026). Every raw copy is right, in turn 477 of 477, side after side 139 of 139, none of them by a rule for it: the four that were
+misread (`tdos-src` twice, `cpm86utl`, `cpm68k0a`) had wrong layouts that earned points for text, or for the directory. New discs with few files: 389 of 407 and 132 of 143, as before, more of them sure.
+Of the 1,197 images, 19 are surer: one or two odd files (a `READ.ME` that isn't plain text) no longer cast doubt on the whole. `osv-sc2.td0`, a guess and wrong until now, is `osborne4`. Less sure: `cpm68k0a.td0`, half of
+whose files have sectors never written. `cpmpm816.td0` is a guess, as its files begin after 256 directory entries and `osborne-8dd` has 128; many of its programs look wrong either way.
+A raw copy of `PAINT.IMD` is medium: `atr8000-ss` fits it too, and nothing in its programs says which.
+
+**Against another program** (HxC Floppy Emulator v2.22.2.2, git `d9e4f9e`, whose CP/M probe shares no code with this one): on the 1,197 images the files are the same on 472 discs and differ on 54. Judged by
+whether programs begin like programs and text is text, 39 of those are right here, 2 there (one a damaged disc, the other `osv-sc2`, which showed that a file of nothing but E5 was taken for one that looks right), and 13 can't be told.
+It also reads three discs this program doesn't: `M$BASIC.IMD`, `RMCPM14B.IMD` and `UNKNOWN.IMD` have a single-density side 0 and old double-density tracks on side 1, and only one shape is tried for a disc.
 
 ## Real-disc results
 Found correctly on real discs: Osborne SD (osb1sssd, skew 2, including rotated tracks) and DD, Osborne 8"
