@@ -89,7 +89,9 @@ public:
 
     dw::fs::Disc &disc() override { return od.disc(); }
     bool save(bool backup, QString *err) override { return od.save(err, backup); }
-    QString volumeNote(int) const override {
+    QString volumeNote(int mount) const override {
+        // (sides in formats of their own: which, as the format shown is the first's)
+        if (od.store(1) && !od.store(1)->format().sameLayout(od.store(0)->format())) return od.store(mount)->format().name;
         return !det.ranked.isEmpty() && !det.ranked.first().fromLibrary ? QString("detected - see info") : QString();
     }
     QString readOnlyWhy() const override {
@@ -288,6 +290,7 @@ static bool readAsNamed(dw::device::Container &c, const QString &name, Cpm::RawS
         Detect::evaluateChosen(c, f, &cand, &err, sides);
     }
     if (!err.isEmpty()) return stop(out, OpenOutcome::Failed, QString("--format %1: %2").arg(name, err));
+    f.fixedHead = cand.fmt.fixedHead;
     if (cand.fmt.physHeads == f.physHeads) cand.fmt = f;             // (else read with the sides it doesn't give)
     cand.fromLibrary = true;
     cand.raw = c.rawLayout();

@@ -63,10 +63,13 @@ CP/M directory; they have no labels or time stamps, and sizes are kept in whole 
 
 ## How it finds the format
 A CP/M disc doesn't record its own layout, so the program tries the possibilities - block size, directory size,
-reserved tracks, skew, side order - and keeps the reading that makes sense of the directory and the files. Known
-formats count for more: about 160 are built in, including cpmtools' library, the Amstrad CPC, PCW and +3, Kaypro,
+reserved tracks, skew, side order - and keeps the reading in which the most files look right. Between equals, a known
+format goes first: about 160 are built in, including cpmtools' library, the Amstrad CPC, PCW and +3, Kaypro,
 Osborne, Research Machines 480Z, Vector Graphic, Sharp, Acorn's Z80 second processor and Torch CP/N. A layout that
 isn't one of them is a guess, and the program says so.
+
+If the two sides are formatted differently - CP/M on one and a PC's or a BBC Micro's format on the other, or two kinds of
+CP/M - each is looked at by itself. A side that is CP/M is opened, and one that isn't is left exactly as it is.
 
 **Tools > Disc format** shows the ranked readings and the evidence for each, lets you choose one yourself (it's
 remembered for that file), and copies any of them as a cpmtools `diskdef`. **Tools > Add a diskdefs file** adds
@@ -77,18 +80,18 @@ with no close rival, one you've confirmed, or a disc made by this program. Other
 status bar says why.
 
 ### How well does it work?
-It was tried on 1,103 different disc images, from over 40 makes of computer. It read 877 of them as CP/M:
+It was tried on 1,103 different disc images, from over 40 makes of computer. It read 882 of them as CP/M:
 
 | | ImageDisk | TeleDisk | Raw and DSK | All |
 |---|---|---|---|---|
-| A known format, with high confidence | 399 (96%) | 284 (84%) | 95 (78%) | 778 (89%) |
+| A known format, with high confidence | 403 (96%) | 284 (84%) | 95 (78%) | 782 (89%) |
 | A known format, less sure | 10 | 10 | 9 | 29 |
-| A guess, marked as one | 7 | 45 | 18 | 70 |
-| **Read as CP/M** | **416** | **339** | **122** | **877** |
+| A guess, marked as one | 8 | 45 | 18 | 71 |
+| **Read as CP/M** | **421** | **339** | **122** | **882** |
 
 The types aren't a fair race: most of the TeleDisk images are of rarer systems.
 
-The other 226 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
+The other 221 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
 and UniFLEX, but they haven't all been checked, so some may be CP/M discs it missed.
 
 **Raw images are harder**, as nothing in them says how the disc was laid out. To test that, discs whose layout is
@@ -110,7 +113,7 @@ it has never met is more likely to be a guess, so check that its files look righ
 
 | System | Discs | System | Discs |
 |---|---|---|---|
-| Research Machines 380Z, 480Z | 340 | Ampro | 9 |
+| Research Machines 380Z, 480Z | 344 | Ampro | 9 |
 | Standard 8-inch CP/M (many makers) | 166 | Eagle | 8 |
 | Kaypro | 60 | Acorn Z80 second processor | 7 |
 | Osborne | 41 | Intertec SuperBrain | 7 |

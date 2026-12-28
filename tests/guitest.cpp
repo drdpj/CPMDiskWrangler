@@ -317,6 +317,41 @@ int main(int argc, char **argv) {
         }
     }
 
+    printf("== a disc whose sides are formatted differently: two CP/M discs, each in its own format\n");
+    {
+        const QString p = wd + "/sides-apart.imd";
+        dw::device::RawLayout l;
+        l.cyls = 40; l.heads = 2; l.sectrk = 16; l.seclen = 128; l.firstId = 1;
+        dw::device::Container c;
+        c.createBlank(dw::device::Kind::Imd, l, "two formats");
+        for (int cyl = 0; cyl < 40; ++cyl) CHECK(c.reshapeTrack(cyl, 1, 10, 512, 0, 5, &err), "side 1's tracks: " + err);
+        for (int side = 0; side < 2; ++side) {
+            Cpm::Format f = *Cpm::findFormat(side ? "kpii" : "rm-sd");
+            f.fixedHead = side;
+            f.derived = false;
+            const std::unique_ptr<Cpm::Store> v = Cpm::openStore(&c, f, &err);
+            CHECK(v, "side opened: " + err);
+            for (int i = 0; v && i < 3; ++i)
+                CHECK(static_cast<Cpm::Volume *>(v.get())->addFile(0, QString("S%1F%2.TXT").arg(side).arg(i),
+                          QString("side %1, file %2, some text.\r\n").arg(side).arg(i).repeated(90).toLatin1(), 0, QDateTime(), false, &err), err);
+        }
+        CHECK(c.saveAs(p, dw::device::Kind::Imd, &err), "made: " + err);
+        MainWindow R;
+        R.show();
+        CHECK(R.openFile(p) && R.document()->sides() == 2, "opened with both sides: " + R.detection().why);
+        CHECK(R.document()->store(0)->format().name == "rm-sd" && R.document()->store(1)->format().name == "kpii", "each in its own format");
+        CHECK(V(R, 0).files().size() == 3 && V(R, 1).files().size() == 3 && R.writable(1), "both sides' files, writable");
+        const QString info = R.formatInfo().join("\n");
+        CHECK(info.contains("Format of side 0") && info.contains("Format of side 1") && info.contains("10 x 512"), "Disc information has both formats");
+        CHECK(V(R, 1).addFile(0, "NEW.TXT", "on side 1\r\n", 0, QDateTime(), false, &err) && R.save(), "a file added to side 1, saved: " + err);
+        MainWindow R2;
+        CHECK(R2.openFile(p) && R2.document()->sides() == 2 && V(R2, 0).files().size() == 3 && V(R2, 1).files().size() == 4, "reopened with the new file");
+        CHECK(R2.document()->saveAs(wd + "/sides-apart.dsk", dw::device::Kind::Edsk, &err), "Save As extended DSK: " + err);
+        MainWindow R3;
+        CHECK(R3.openFile(wd + "/sides-apart.dsk") && R3.document()->sides() == 2 && V(R3, 1).files().size() == 4, "both sides in the copy");
+        CHECK(!R3.document()->saveAs(wd + "/sides-apart.img", dw::device::Kind::Raw, &err) && !QFile::exists(wd + "/sides-apart.img"), "not as a raw image: " + err);
+    }
+
     printf("== host files and folders\n");
     QDir().mkpath(wd + "/host/user3");
     QDir().mkpath(wd + "/host/misc");

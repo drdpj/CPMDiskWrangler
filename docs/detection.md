@@ -99,6 +99,15 @@ relies on are in [disc-formats.md](disc-formats.md).
      take a file's blocks from data with more pattern in it), and a fixed limit at 0.5.
    - `detecttest -v` prints it for each reading.
 
+## Sides formatted differently
+Where most of side 0's tracks have another number or size of sectors than most of side 1's (`Cpm::sidesApart`), the disc is two that have nothing to do with each other: one released for two machines, or
+CP/M on one side and what a PC or a BBC Micro left on the other. "Take the stuff we understand and leave the stuff we don't" (owner, 28 Dec 2026). `detect()` then looks at each side as a one-sided disc
+(`detectApart`, `Container::oneSide`), with no rules of its own. A side is taken when it has files and isn't `low`; if neither is, the disc is looked at whole as any other. `Candidate::perSide` has the format
+of each side taken, with its side in `Format::fixedHead`; two are two volumes, `side0` and `side1`. `why` says what is done with the other side. A format named or chosen by hand goes on the side it fits.
+Such a disc is saved as it is (`saveDiscAs`), never laid out afresh from a format, which would lose the other side; so it can't be made a raw image, whose tracks must follow one pattern. A raw file can't say
+that its sides differ, so none of this is for one. Found by comparing with HxC Floppy Emulator: `M$BASIC.IMD`, `RMCPM14B.IMD`, `RMCPM56K.IMD`, `WORDSTAR.IMD` (Research Machines single density, with old double-density
+tracks on side 1) and `UNKNOWN.IMD` (`rm-sd` and `rm-dd`) weren't recognised at all. Golden case `68-sides-formatted-differently`.
+
 ## A format named or chosen by hand
 `Detect::evaluateChosen` (`cpmdw --format`, and Try these settings in the format window) reads a raw image in each way its size allows for that format - the
 layouts step 1 tries for a known one: cylinder by cylinder or side after side, track 0 at its own size or padded - and keeps the best. Before, only the first was
@@ -156,7 +165,8 @@ A raw copy of `PAINT.IMD` is medium: `atr8000-ss` fits it too, and nothing in it
 
 **Against another program** (HxC Floppy Emulator v2.22.2.2, git `d9e4f9e`, whose CP/M probe shares no code with this one): on the 1,197 images the files are the same on 472 discs and differ on 54. Judged by
 whether programs begin like programs and text is text, 39 of those are right here, 2 there (one a damaged disc, the other `osv-sc2`, which showed that a file of nothing but E5 was taken for one that looks right), and 13 can't be told.
-It also reads three discs this program doesn't: `M$BASIC.IMD`, `RMCPM14B.IMD` and `UNKNOWN.IMD` have a single-density side 0 and old double-density tracks on side 1, and only one shape is tried for a disc.
+It also read three discs this program didn't, whose sides are formatted differently: they are read now (see "Sides formatted differently"), and two more
+that neither read: five discs more in the README's figures, four of them known.
 
 ## Real-disc results
 Found correctly on real discs: Osborne SD (osb1sssd, skew 2, including rotated tracks) and DD, Osborne 8"

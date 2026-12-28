@@ -1,0 +1,60 @@
+#!/bin/bash
+# discs whose two sides are formatted differently: CP/M (Research Machines single density) on side 0 and a PC's tracks on
+# side 1; a BBC Micro's on side 0 and CP/M (double density) on side 1, or the other way round; and CP/M on both, in two formats. What reads as CP/M is
+# used, and the rest is left alone
+mkdir h
+for i in 1 2 3 4; do for n in $(seq 1 200); do echo "File $i, line $n."; done | head -c $((i * 900)) > h/TEXT$i.TXT; done
+printf 'A new file.\r\n' > h/NEW.TXT
+touch -d '2000-01-01 00:00:00' h/*
+for f in rm-sd rm-dd; do
+  $TOOL new $f.imd --container=imd --format=$f --quiet
+  $TOOL put $f.imd h/TEXT*.TXT / --format=$f --quiet
+done
+cat > sides.py <<'PY'
+import sys
+
+def tracks(path):
+    d = open(path, "rb").read()
+    p = d.index(b"\x1a") + 1
+    while p < len(d):
+        mode, cyl, head, n, size = d[p:p + 5]
+        at, p = p, p + 5 + n
+        for _ in range(n):
+            p += 1 if d[p] == 0 else 2 if d[p] % 2 == 0 else 1 + (128 << size)
+        yield cyl, head, d[at:p]
+
+def side(path, head):
+    return [t[:2] + t[3:] for _, h, t in tracks(path) if h == head]
+
+def other(mode, n, size, first, data):                     # 40 tracks of another machine's: data in its first sectors
+    out = []
+    for cyl in range(40):
+        t = bytes([mode, cyl, n, size]) + bytes(range(first, first + n))
+        for i in range(n):
+            s = data[(cyl * n + i) * (128 << size):][:128 << size]
+            t += b"\x01" + s if len(s) == 128 << size else bytes([2, 0xF6])
+        out.append(t)
+    return out
+
+def join(path, sides):
+    both = [t[:2] + bytes([h]) + t[2:] for pair in zip(*sides) for h, t in enumerate(pair)]
+    open(path, "wb").write(b"IMD 1.18: 01/01/2000 00:00:00\r\n\x1a" + b"".join(both))
+
+if __name__ == "__main__":
+    text = b"Nothing to do with CP/M. " * 400
+    pc, bbc = other(5, 9, 2, 1, text), other(2, 10, 1, 0, text)
+    join("img-pc.imd", [side("rm-sd.imd", 0), pc])
+    join("img-bbc.imd", [bbc, side("rm-dd.imd", 0)])
+    join("img-two.imd", [side("rm-sd.imd", 0), side("rm-dd.imd", 0)])
+    join("img-none.imd", [bbc, pc])
+    # a BBC Micro disc with its catalogue, two files in it; and CP/M's side the one with more on it
+    entry = lambda load, size, at: bytes([load & 255, load >> 8, load & 255, load >> 8, size & 255, size >> 8, 0, at])
+    names = (b"BBCDISC HELLO  $DATA   $").ljust(256, b"\0")
+    where = (bytes(4) + bytes([0x12, 16, 1, 0x90]) + entry(0x1900, 600, 2) + entry(0x3000, 900, 5)).ljust(256, b"\0")
+    dfs = other(2, 10, 1, 0, names + where + text)
+    join("img-dfs.imd", [dfs, side("rm-dd.imd", 0)])
+    join("img-dfs1.imd", [side("rm-dd.imd", 0), dfs])
+    join("img-two1.imd", [side("rm-dd.imd", 0), side("rm-sd.imd", 0)])
+PY
+python3 -I sides.py
+for f in pc bbc two; do cp img-$f.imd before-$f.imd; done

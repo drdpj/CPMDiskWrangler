@@ -181,7 +181,10 @@ QVector<int> sectorsLeftOut(const dw::device::Container &img, const Format &f);
 // The ways to number a disc whose tracks hold more sectors than they should: those of the known formats that most
 // tracks have whole and that take in most of a track. None if a known format has all the sectors of a track.
 QVector<Numbering> numberingsWithin(const dw::device::Container &img);
-// Whether the disc's tracks can be f's: as many sectors of that size, or more as numberingsWithin has it.
+// Whether the two sides are formatted differently, on most of their tracks: two discs that have nothing to do with each
+// other, as one released for two machines, or one side left as another machine formatted it. (Not a raw file: it can't say.)
+bool sidesApart(const dw::device::Container &img);
+// Whether the disc's tracks can be f's (one side's, where the sides are apart): as many sectors of that size, or more as numberingsWithin has it.
 bool tracksFit(const dw::device::Container &img, const Format &f);
 
 // Finds a format's sectors on a disc, by their numbers where they are known: then a sector that isn't the format's is

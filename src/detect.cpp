@@ -373,6 +373,20 @@ static bool ranksBefore(const Candidate &a, const Candidate &b);
 static bool unusualSides(const Candidate &c) { return c.raw.heads == 2 && c.raw.sideBySide != c.fmt.rawSideAfterSide(); }
 
 bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate *out, QString *err, Cpm::RawSides sides) {
+    if (f.physHeads == 1 && Cpm::sidesApart(img)) {              // the side it reads best on
+        bool any = false;
+        for (int head = 0; head < 2; ++head) {
+            const dw::device::Container side = img.oneSide(head);
+            if (!Cpm::tracksFit(side, f)) continue;
+            Candidate c = evaluate(side, f, true);
+            if (c.directory < -1e8 || (any && !ranksBefore(c, *out))) continue;
+            c.fmt.fixedHead = head;
+            *out = c;
+            any = true;
+        }
+        if (!any) *err = "neither side can be read with this format";
+        return any;
+    }
     if (img.kind() != dw::device::Kind::Raw) {
         *out = evaluate(img, f, true);
         if (out->directory < -1e8) *err = out->evidence.join("; ");
@@ -1013,7 +1027,7 @@ static void report(const dw::device::Container &img, bool emptyDropped, Result *
     reportMissingSectors(img, res);
 }
 
-Result detect(dw::device::Container &img, const QString &remembered, int keep, Cpm::RawSides sides) {
+static Result detectWhole(dw::device::Container &img, const QString &remembered, int keep, Cpm::RawSides sides) {
     Result res;
     const bool raw = img.kind() == dw::device::Kind::Raw;
     const dw::device::Container::ReadAhead ahead(&img);      // every layout tried reads much the same sectors again
@@ -1045,6 +1059,50 @@ Result detect(dw::device::Container &img, const QString &remembered, int keep, C
     res.physical = physicalInWords(img, res.ranked.isEmpty() ? nullptr : &res.ranked.first());
     report(img, dropped.count > 0, &res);
     return res;
+}
+
+// A disc whose sides are formatted differently: each is looked at as a one-sided disc, and those that read as CP/M are taken.
+// The rest is left alone, whatever it is. False if neither does.
+static bool detectApart(const dw::device::Container &img, const QString &remembered, int keep, Result *res) {
+    Result found[2];
+    QVector<int> taken;
+    QStringList shapes, names;
+    for (int head = 0; head < 2; ++head) {
+        dw::device::Container side = img.oneSide(head);
+        const dw::device::Shape sh = side.shape();
+        shapes << QString("%1 x %2-byte sectors per track on side %3").arg(sh.sectrk).arg(sh.seclen).arg(head);
+        found[head] = detectWhole(side, remembered, keep, Cpm::RawSides::Auto);
+        for (Candidate &c : found[head].ranked) c.fmt.fixedHead = head;
+        const bool reads = !found[head].ranked.isEmpty() && found[head].ranked.first().files > 0;
+        if (!reads || found[head].confidence == "low") continue;
+        taken << head;
+        names << QString("side %1 is %2").arg(head).arg(found[head].ranked.first().fmt.name);
+    }
+    if (taken.isEmpty()) return false;
+    *res = found[taken.first()];
+    for (Candidate &c : res->ranked) {
+        c.perSide << c.fmt;
+        if (taken.size() == 2) c.perSide << found[1].ranked.first().fmt;         // (another choice for side 0 keeps side 1)
+    }
+    res->physical = QString("%1: %2 cylinders, 2 sides formatted differently, %3")
+                        .arg(dw::device::kindName(img.kind())).arg(img.cylinders()).arg(shapes.join(" and "));
+    if (taken.size() == 2) {
+        const Result &other = found[1];
+        res->why = QString("The two sides are separate CP/M discs in different formats: %1. ").arg(names.join(", ")) + res->why;
+        if (other.why != found[0].why) res->why += " (Side 1: " + other.why + ")";
+        if (other.confidence != "high") res->confidence = other.confidence;
+        res->safeToWrite = res->safeToWrite && other.safeToWrite;
+        for (Next n : other.next) if (!res->next.contains(n)) res->next << n;
+    } else {
+        res->why = QString("Only side %1 is used: side %2 is formatted differently and isn't a CP/M disc this program knows, so it is "
+                           "left as it is. ").arg(taken.first()).arg(1 - taken.first()) + res->why;
+    }
+    return true;
+}
+
+Result detect(dw::device::Container &img, const QString &remembered, int keep, Cpm::RawSides sides) {
+    Result apart;
+    return Cpm::sidesApart(img) && detectApart(img, remembered, keep, &apart) ? apart : detectWhole(img, remembered, keep, sides);
 }
 
 } // namespace Detect

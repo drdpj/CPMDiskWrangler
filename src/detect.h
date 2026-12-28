@@ -37,6 +37,9 @@ namespace Detect {
 
 struct Candidate {
     Cpm::Format fmt;                 // derived; name = library name, or "detected"
+    // Where the sides are formatted differently (Cpm::sidesApart): the format of each side that reads as CP/M, fixedHead its
+    // side; fmt is the first. Else empty.
+    QVector<Cpm::Format> perSide;
     dw::device::RawLayout raw;             // raw images: the physical layout this reading uses
     Cpm::RawSides sides = Cpm::RawSides::Auto;                 // raw images: the order of the sides, where the user gave it
     // how well its directory reads (DirScore): what the search ranks by; -1e9: can't be read

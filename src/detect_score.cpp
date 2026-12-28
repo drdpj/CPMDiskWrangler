@@ -601,6 +601,7 @@ Candidate reevaluate(const dw::device::Container &img, const Candidate &old) {
     Candidate c = evaluate(img, old.fmt, true);
     if (c.directory < -1e8) return old;
     c.fmt = old.fmt;
+    c.perSide = old.perSide;
     c.raw = old.raw;
     c.sides = old.sides;
     c.agrees = old.agrees; c.oddness = old.oddness;

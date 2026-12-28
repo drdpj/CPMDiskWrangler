@@ -1,0 +1,10 @@
+container: imd, 23071 bytes
+detection: open: CP/M disc (rm-dd) (certain)
+  The two sides are separate CP/M discs in different formats: side 0 is rm-dd, side 1 is rm-sd. No other layout comes close.
+format: rm-dd (built-in)
+  9 x 512 bytes/track, 40 tracks (1 side), skew 5, 3 boot tracks (track 0: 16 x 128 FM), 1K blocks, 64 directory entries, CP/M 2.2, 166K
+reading: high, safe to write
+volume side0: side 0 (cpm)
+  12288 used, 157696 free, 169984 bytes
+volume side1: side 1 (cpm)
+  12288 used, 63488 free, 75776 bytes

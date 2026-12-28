@@ -1,0 +1,29 @@
+#!/bin/bash
+# the files are right, and what isn't CP/M's to change is as it was, byte for byte
+for d in pc bbc two0 two1; do for i in 1 2 3 4; do f=$(find out/$d -iname text$i.txt); head -c $((i * 900)) "$f" | cmp - h/TEXT$i.TXT; done; done
+python3 -I - <<'PY'
+import sys
+sys.path.insert(0, ".")
+from sides import side
+for name, changed in (("pc", 0), ("bbc", 1), ("two", 1)):
+    now, was = f"img-{name}.imd", f"before-{name}.imd"
+    assert side(now, 1 - changed) == side(was, 1 - changed), name + ": the other side was changed"
+    assert side(now, changed) != side(was, changed), name + ": the file wasn't written"
+PY
+$TOOL --quiet convert img-bbc.dsk back.imd --container=imd
+python3 -I - <<'PY'
+import sys
+sys.path.insert(0, ".")
+from sides import side
+def data(path, head):                                     # the sectors' bytes, however ImageDisk packs them
+    out = []
+    for t in side(path, head):
+        n, size, p = t[2], t[3], 4 + t[2]
+        for _ in range(n):
+            full = t[p] % 2 == 1
+            out.append(t[p + 1:p + 1 + (128 << size)] if full else bytes([t[p + 1]]) * (128 << size))
+            p += 1 + (128 << size) if full else 2
+    return out
+for head in 0, 1:
+    assert data("back.imd", head) == data("img-bbc.imd", head), f"side {head} changed on the way through DSK"
+PY

@@ -1,0 +1,28 @@
+{
+    "changes": [
+        {
+            "from": "img-bbc.imd",
+            "note": "edsk",
+            "op": "convert",
+            "path": "img-bbc.dsk",
+            "vol": ""
+        }
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-bbc.imd",
+    "ok": true,
+    "result": {
+        "container": "extended DSK image",
+        "out": "img-bbc.dsk",
+        "size": 304896
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

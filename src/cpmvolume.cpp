@@ -411,10 +411,10 @@ bool OpenedDisc::attach(const Detect::Candidate &c, QString *err) {
     if (m_img.kind() == dw::device::Kind::Raw && raw.valid() && !m_img.setRawLayout(raw, err)) return false;
     detach();
     m_disc.setContainer(&m_img);
-    const int n = c.fmt.separateSides ? 2 : 1;
+    const int n = !c.perSide.isEmpty() ? c.perSide.size() : c.fmt.separateSides ? 2 : 1;
     for (int side = 0; side < n; ++side) {
-        Format f = c.fmt;
-        f.fixedHead = side;
+        Format f = c.perSide.value(side, c.fmt);
+        if (c.fmt.separateSides) f.fixedHead = side;
         f.derived = false;
         m_stores[side] = openStore(&m_img, f, err);
         if (!m_stores[side]) { if (n > 1) *err = QString("side %1: %2").arg(side).arg(*err); detach(); return false; }

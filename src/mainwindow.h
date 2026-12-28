@@ -99,6 +99,7 @@ public:
     // Copying out (View, Copy, a drag, a drop on another window): the kit's exportItems, as CP/M's copy-out wants it.
     bool exportForCopy(const QVector<Item> &items, QVector<dw::TransferItem> *out, QString *err) const;
     const Detect::Result &detection() const { return m_det; }
+    QStringList formatInfo() const;                   // Disc information's lines for the format and the directory
     // Scores the readings again on the disc as it is now (done before Tools > Disc format shows them).
     void rescoreReadings();
     bool trimTextOnExtract() const;
@@ -163,7 +164,6 @@ private:
     void makeToolsMenu();
     void addOptions(QMenu *tools);
     void connectTree();
-    QStringList formatInfo() const;                   // Disc information's lines for the format and the directory
 
 private slots:
     void setLabelDialog();

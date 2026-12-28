@@ -1,0 +1,20 @@
+$TOOL info img-pc.imd --json
+$TOOL info img-bbc.imd --json
+$TOOL info img-two.imd --json
+$TOOL info img-none.imd --json
+$TOOL get img-pc.imd / out/pc --json
+$TOOL get img-bbc.imd / out/bbc --json
+$TOOL --vol=side0 get img-two.imd / out/two0 --json
+$TOOL --vol=side1 get img-two.imd / out/two1 --json
+$TOOL put img-pc.imd h/NEW.TXT 0: --json
+$TOOL put img-bbc.imd h/NEW.TXT 0: --json
+$TOOL --vol=side1 put img-two.imd h/NEW.TXT 0: --json
+$TOOL info img-bbc.imd --format=rm-dd --json
+$TOOL info img-pc.imd --format=osborne1 --json
+$TOOL convert img-bbc.imd img-bbc.dsk --container=edsk --json
+$TOOL convert img-pc.imd img-pc.raw --container=raw --json
+$TOOL check img-bbc.dsk --json
+$TOOL info img-dfs.imd --json
+$TOOL info img-dfs1.imd --json
+$TOOL info img-two1.imd --json
+$TOOL info img-two1.imd

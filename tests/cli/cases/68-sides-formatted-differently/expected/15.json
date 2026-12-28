@@ -1,0 +1,23 @@
+{
+    "changes": [
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": {
+        "code": 10,
+        "kind": "save",
+        "message": "the disc has tracks of different shapes, missing tracks or bad sectors, which a raw image can't hold",
+        "path": null
+    },
+    "exit": 10,
+    "image": "img-pc.imd",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

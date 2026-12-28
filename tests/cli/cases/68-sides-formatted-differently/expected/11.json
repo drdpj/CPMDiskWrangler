@@ -1,0 +1,31 @@
+{
+    "changes": [
+        {
+            "from": "h/NEW.TXT",
+            "note": null,
+            "op": "add",
+            "path": "0:NEW.TXT",
+            "vol": "side 1"
+        }
+    ],
+    "command": "put",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-two.imd",
+    "ok": true,
+    "result": {
+        "added": 1,
+        "dirs": 0,
+        "renamed": [
+        ],
+        "replaced": 0,
+        "skipped": 0
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "side 1",
+    "warnings": [
+    ]
+}

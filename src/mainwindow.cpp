@@ -301,7 +301,10 @@ void MainWindow::showMessage(const QString &text) { if (m_status) m_status->setT
 
 bool MainWindow::trimTextOnExtract() const { return m_optTrim->isChecked(); }
 
-int MainWindow::maxUser() const { return vol(0).format().os == Cpm::Os::V3 ? 15 : 31; }
+int MainWindow::maxUser() const {
+    for (int side = 0; side < sides(); ++side) if (vol(side).format().os == Cpm::Os::V3) return 15;
+    return 31;
+}
 
 void MainWindow::detachAll() { m_doc.detach(); }
 
@@ -438,7 +441,8 @@ QStringList MainWindow::statusVariants() const {
           << QString("%1, %2 free").arg(n, fr) + shortTail
           << QString("%1 free").arg(fr) + shortTail;
     } else {
-        QString full = name + " (a disc on each side)", mid;
+        const Cpm::Format &g = vol(1).format();
+        QString full = g.sameLayout(f) ? name + " (a disc on each side)" : name + " and " + g.name, mid;
         int nf = 0;
         qint64 fb = 0;
         for (int side = 0; side < sides(); ++side) {
@@ -553,8 +557,9 @@ static QString directoryInfo(const Cpm::Store &v, const Cpm::Format &f, int side
 
 QStringList MainWindow::formatInfo() const {
     const Cpm::Format &f = vol(0).format();
+    const bool apart = sides() > 1 && !vol(1).format().sameLayout(f);        // the sides are two discs in different formats
     QStringList l;
-    l << "<b>Format:</b> " + f.displayName().toHtmlEscaped() + " (" + f.origin.toHtmlEscaped() + ")";
+    l << QString("<b>Format%1:</b> ").arg(apart ? " of side 0" : "") + f.displayName().toHtmlEscaped() + " (" + f.origin.toHtmlEscaped() + ")";
     l << "&nbsp;&nbsp;" + f.summary().toHtmlEscaped();
     if (!f.source.isEmpty()) l << "&nbsp;&nbsp;Source: " + f.source.toHtmlEscaped();
     const bool torch = m_doc.disc().volume(0)->fsId() == "torch";      // asked of the volume, not of the format
@@ -562,7 +567,14 @@ QStringList MainWindow::formatInfo() const {
         l << torchInfo(*m_doc.store(0));
     } else {
         l << parameterInfo(f);
-        for (int side = 0; side < sides(); ++side) l << directoryInfo(vol(side), f, sides() > 1 ? side : -1);
+        for (int side = 0; side < sides(); ++side) {
+            const Cpm::Format &g = vol(side).format();
+            if (side > 0 && apart) {
+                l << QString("<b>Format of side %1:</b> ").arg(side) + g.displayName().toHtmlEscaped() + " (" + g.origin.toHtmlEscaped() + ")";
+                l << "&nbsp;&nbsp;" + g.summary().toHtmlEscaped() << parameterInfo(g);
+            }
+            l << directoryInfo(vol(side), g, sides() > 1 ? side : -1);
+        }
     }
     l << QString("<b>Detection:</b> confidence %1. %2").arg(m_det.confidence, detectionText(m_det).toHtmlEscaped());
     l << QString(torch ? "<b>As a definition:</b>" : "<b>As a cpmtools definition:</b>") + "<pre>" +

@@ -261,6 +261,8 @@ static Format withDiscsSysTracks(const dw::device::Container &img, const Format 
 bool saveDiscAs(dw::device::Container *img, const Format &fIn, const QString &path, dw::device::Kind kind, Track0Raw track0,
                 RawSides sides, const std::function<bool(dw::device::Container &, QString *)> &verify, QString *err) {
     using dw::device::Kind;
+    // (sides that have nothing to do with each other: the format is one side's, and the other must stay as it is)
+    if (sidesApart(*img)) return img->saveAs(path, kind, err, verify);
     Format f = withDiscsSysTracks(*img, fIn);
     f.fixedHead = 0;                                  // the disc as a whole, as makeBlank lays it out
     f.derived = false;

@@ -218,7 +218,7 @@ bool Format::locate(int lsec, int *cyl, int *head, int *idx) const {
         *head = fixedHead;
     } else if (offsetSectors > 0 || sides == SideOrder::Alt || physHeads == 1) {
         *cyl = t / physHeads;
-        *head = t % physHeads;
+        *head = physHeads == 1 ? fixedHead : t % physHeads;       // (a one-sided disc may be on side 1: sidesApart)
     } else if (sides == SideOrder::AltRev) {
         *cyl = t / physHeads;
         *head = physHeads - 1 - t % physHeads;
@@ -359,7 +359,15 @@ QVector<Numbering> numberingsWithin(const dw::device::Container &img) {
     return found;
 }
 
+bool sidesApart(const dw::device::Container &img) {
+    if (img.kind() == dw::device::Kind::Raw || img.heads() != 2) return false;
+    const dw::device::Shape a = img.oneSide(0).shape(), b = img.oneSide(1).shape();
+    const auto most = [&img](const dw::device::Shape &s) { return s.uniformTracks * 2 > img.cylinders(); };
+    return most(a) && most(b) && (a.seclen != b.seclen || a.sectrk != b.sectrk);
+}
+
 bool tracksFit(const dw::device::Container &img, const Format &f) {
+    if (f.physHeads == 1 && sidesApart(img)) return tracksFit(img.oneSide(0), f) || tracksFit(img.oneSide(1), f);
     const dw::device::Shape sh = img.shape();
     if (f.seclen != sh.seclen) return false;
     if (f.sectrk == sh.sectrk) return true;
