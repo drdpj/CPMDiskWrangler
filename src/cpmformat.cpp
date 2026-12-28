@@ -76,6 +76,45 @@ static bool deriveSides(Format *f, QString *err) {
     return true;
 }
 
+// System tracks with shapes of their own: on the disc, each track in one line only, and all in the boot area.
+static bool checkSysTracks(const Format &f, int reserved, QString *err) {
+    if (f.t0sectrk > 0) {
+        *err = "track0 and systrack can't be used together: give track 0 a systrack line too";
+        return false;
+    }
+    if (f.separateSides || f.twoSidedOk) {
+        *err = "systrack is for one CP/M disc, not one on each side (use track0)";
+        return false;
+    }
+    QSet<int> seen;
+    for (const SysTracks &t : f.sysTracks) {
+        if (!powerOfTwo(t.seclen, 128, 8192) || t.sectrk < 1 || t.sectrk > 255) {
+            *err = "systrack: bad sector size or count";
+            return false;
+        }
+        if (t.firstCyl < 0 || t.lastCyl < t.firstCyl || t.lastCyl >= f.cylinders || t.side >= f.physHeads) {
+            *err = "systrack: the disc has no such track";
+            return false;
+        }
+        for (int c = t.firstCyl; c <= t.lastCyl; ++c)
+            for (int h = 0; h < f.physHeads; ++h) {
+                if (!t.covers(c, h)) continue;
+                if (seen.contains(c * 2 + h)) {
+                    *err = QString("systrack: cylinder %1 side %2 is given twice").arg(c).arg(h);
+                    return false;
+                }
+                seen.insert(c * 2 + h);
+            }
+    }
+    for (int t = (f.offsetSectors + reserved) / f.sectrk; t < f.tracks; ++t) {
+        int c = 0, h = 0, i = 0;
+        if (!f.locate(t * f.sectrk, &c, &h, &i) || !seen.contains(c * 2 + h)) continue;
+        *err = QString("systrack: cylinder %1 side %2 isn't in the boot area").arg(c).arg(h);
+        return false;
+    }
+    return true;
+}
+
 // The boot area (reserved sectors), and what the layouts with something special in it need.
 static bool checkBootArea(const Format &f, int reserved, QString *err) {
     if (reserved < 0 || reserved >= f.tracks * f.sectrk) { *err = "the boot area fills the disc"; return false; }
@@ -85,11 +124,12 @@ static bool checkBootArea(const Format &f, int reserved, QString *err) {
     }
     if (f.torch && (f.seclen != 256 || f.sectrk != 10 || f.tracks != 160 || f.heads != 2 || f.sides != SideOrder::Alt ||
                     reserved || f.offsetSectors || f.separateSides || f.skew > 1 || !f.skewtab.isEmpty() ||
-                    f.t0sectrk || f.acornDfs)) {
+                    f.hasOwnTracks() || f.acornDfs)) {
         *err = "torchcpn needs 2 sides of 80 tracks of 10 x 256 bytes, cylinder by cylinder (sides alt), "
                "with no skew or boot area";
         return false;
     }
+    if (!f.sysTracks.isEmpty()) return checkSysTracks(f, reserved, err);
     if (f.t0sectrk <= 0) return true;
     if (reserved < f.sectrk) {
         *err = "a track 0 of its own shape must be in the boot area (boottrk 1 or more)";
@@ -340,6 +380,60 @@ bool Format::rawOnly() const {
     return sectrk > 255 || qMax(base, dataId < 0 ? base : dataId) + sectrk - 1 > 255;
 }
 
+QString SysTracks::shape() const { return QString("%1 x %2 %3").arg(sectrk).arg(seclen).arg(fm ? "FM" : "MFM"); }
+
+bool Format::ownTrack(int cyl, int head, SysTracks *shape) const {
+    if (t0sectrk > 0 && cyl == 0 && (separateSides || head == 0)) {       // side 0's only, or each side's own
+        if (shape) *shape = {0, 0, head, t0sectrk, t0seclen, t0firstId, t0fm};
+        return true;
+    }
+    for (const SysTracks &t : sysTracks) {
+        if (!t.covers(cyl, head)) continue;
+        if (shape) *shape = t;
+        return true;
+    }
+    return false;
+}
+
+void Format::setSysTracks(const QVector<SysTracks> &lines) {
+    const SysTracks t = lines.value(0);
+    const bool track0 = lines.size() == 1 && t.firstCyl == 0 && t.lastCyl == 0 && (t.side == 0 || physHeads == 1);
+    t0sectrk = track0 ? t.sectrk : 0;
+    t0seclen = track0 ? t.seclen : 0;
+    t0firstId = track0 ? t.firstId : -1;
+    t0fm = track0 && t.fm;
+    sysTracks = track0 ? QVector<SysTracks>() : lines;
+}
+
+QString Format::ownTracksText() const {
+    if (t0sectrk > 0) return "track 0: " + SysTracks{0, 0, 0, t0sectrk, t0seclen, t0firstId, t0fm}.shape();
+    QStringList l;
+    for (const SysTracks &t : sysTracks)
+        l << (t.lastCyl > t.firstCyl ? QString("cylinders %1-%2").arg(t.firstCyl).arg(t.lastCyl)
+                                     : QString("cylinder %1").arg(t.firstCyl)) +
+                 (t.side >= 0 && physHeads == 2 ? QString(" side %1").arg(t.side) : QString()) + ": " + t.shape();
+    return l.join(", ");
+}
+
+dw::device::RawLayout Format::rawLayout() const {
+    dw::device::RawLayout l;
+    l.seclen = seclen; l.sectrk = sectrk; l.heads = physHeads; l.cyls = cylinders;
+    SysTracks t;
+    const int last = !hasOwnTracks() ? -1 : t0sectrk > 0 ? 0 : cylinders - 1;
+    for (int c = 0; c <= last; ++c)
+        for (int h = 0; h < physHeads; ++h)
+            if (ownTrack(c, h, &t)) l.own.append({c, h, t.sectrk, t.seclen});
+    const auto likeFirst = [&](const auto &o) {
+        return o.cyl == 0 && o.sectrk == l.own[0].sectrk && o.seclen == l.own[0].seclen;
+    };
+    if (l.own.size() == physHeads && std::all_of(l.own.cbegin(), l.own.cend(), likeFirst)) {   // every side's track 0
+        l.t0sectrk = l.own[0].sectrk;
+        l.t0seclen = l.own[0].seclen;
+        l.own.clear();
+    }
+    return l;
+}
+
 qint64 Format::capacityBytes() const {
     if (torch) return qint64(tracks - 2) * sectrk * seclen;
     return qint64(dsm + 1) * blocksize;
@@ -369,9 +463,9 @@ QString Format::summary() const {
     else skewText = "no skew";
     QString sideText = separateSides ? "per side; 2 sides, a disc on each" : physHeads == 1 ? "1 side" : QString("2 sides, %1").arg(sideOrderName(sides));
     QString boot = bootsec >= 0 ? QString("%1 boot sectors").arg(bootsec) : QString("%1 boot track%2").arg(boottrk).arg(boottrk == 1 ? "" : "s");
-    QString t0 = t0sectrk > 0 ? QString(" (track 0: %1 x %2 %3)").arg(t0sectrk).arg(t0seclen).arg(t0fm ? "FM" : "MFM") : QString();
+    const QString own = hasOwnTracks() ? " (" + ownTracksText() + ")" : QString();
     QString r = QString("%1 x %2 bytes/track, %3 tracks (%4), %5, %6, %7 blocks, %8 directory entries, CP/M %9, %10")
-        .arg(sectrk).arg(seclen).arg(tracks).arg(sideText, skewText, boot + t0, kb(blocksize)).arg(maxdir)
+        .arg(sectrk).arg(seclen).arg(tracks).arg(sideText, skewText, boot + own, kb(blocksize)).arg(maxdir)
         .arg(osName(os), kb(capacityBytes()));
     if (ptr16Forced) r += ", two-byte block pointers";
     if (dsmGiven > 0) r += QString(", blocks 0-%1 (dsm %1)").arg(dsm);
@@ -405,6 +499,13 @@ QString Format::toDiskdef() const {
     if (t0sectrk > 0)
         l << QString("  track0 %1 %2 %3%4").arg(t0sectrk).arg(t0seclen).arg(t0fm ? "fm" : "mfm")
                  .arg(t0firstId >= 0 ? QString(" %1").arg(t0firstId) : QString());
+    for (const SysTracks &t : sysTracks) {
+        const QString first = QString::number(t.firstCyl), last = QString::number(t.lastCyl);
+        const QStringList words = {"  systrack", t.lastCyl > t.firstCyl ? first + "-" + last : first,
+                                   t.side < 0 ? QString("both") : QString::number(t.side), QString::number(t.sectrk),
+                                   QString::number(t.seclen), t.fm ? "fm" : "mfm"};
+        l << words.join(' ') + (t.firstId >= 0 ? QString(" %1").arg(t.firstId) : QString());
+    }
     if (complement) l << "  complement yes";
     if (acornDfs) l << "  acorndfs yes";
     if (torch) l << "  torchcpn yes";
@@ -452,6 +553,7 @@ private:
     bool setFlag(const QString &key, const QString &val);
     bool setText(const QString &key, const QString &val);
     bool setTrack0(const QString &val);
+    bool addSysTrack(const QString &val);
     bool setSkewTable(const QString &val);
     bool setSides(const QString &word);
     bool setOs(const QString &word);
@@ -511,6 +613,7 @@ void DiskdefParser::end() {
         m_bad = "offset '" + m_offset + "' not understood";
     bool good = m_bad.isEmpty();
     if (good) good = m_f.derive(&m_bad);
+    if (good && !m_f.sysTracks.isEmpty()) m_f.setSysTracks(m_f.sysTracks);
     if (good) m_out.append(m_f);
     else if (m_warnings) *m_warnings << QString("%1: diskdef %2 skipped: %3").arg(m_origin, m_f.name, m_bad);
 }
@@ -521,6 +624,7 @@ bool DiskdefParser::setKey(const QString &key, const QString &val) {
     bool ok = true;
     if (setNumber(key, val, &ok)) return ok;
     if (key == "track0") return setTrack0(val);
+    if (key == "systrack") return addSysTrack(val);
     if (key == "skewtab") return setSkewTable(val);
     if (key == "sides") return setSides(val.toLower());
     if (key == "os") return setOs(val.toLower());
@@ -584,6 +688,24 @@ bool DiskdefParser::setTrack0(const QString &val) {
     bool ok = true;
     if (p.size() >= 4) m_f.t0firstId = p[3].toInt(&ok, 0);
     return ok;
+}
+
+// "systrack CYL[-CYL] 0|1|both SECTRK SECLEN fm|mfm [FIRSTID]", as many lines as the disc needs
+bool DiskdefParser::addSysTrack(const QString &val) {
+    static const QRegularExpression re("^(\\d+)(?:-(\\d+))?\\s+(0|1|both)\\s+(\\d+)\\s+(\\d+)\\s+(fm|mfm)(?:\\s+(\\d+))?$",
+                                       QRegularExpression::CaseInsensitiveOption);
+    const auto m = re.match(val);
+    if (!m.hasMatch()) return false;
+    SysTracks t;
+    t.firstCyl = m.captured(1).toInt();
+    t.lastCyl = m.captured(2).isEmpty() ? t.firstCyl : m.captured(2).toInt();
+    t.side = m.captured(3).toLower() == "both" ? -1 : m.captured(3).toInt();
+    t.sectrk = m.captured(4).toInt();
+    t.seclen = m.captured(5).toInt();
+    t.fm = m.captured(6).toLower() == "fm";
+    if (!m.captured(7).isEmpty()) t.firstId = m.captured(7).toInt();
+    m_f.sysTracks << t;
+    return true;
 }
 
 bool DiskdefParser::setSkewTable(const QString &val) {
@@ -676,7 +798,7 @@ static void addLibraryPresets() {
         p.sectors = f.sectrk;
         p.sectorSize = f.seclen;
         qint64 bytes = qint64(f.tracks) * f.sectrk * f.seclen;
-        if (f.t0sectrk) bytes += qint64(f.t0sectrk) * f.t0seclen - qint64(f.sectrk) * f.seclen;
+        if (f.hasOwnTracks()) bytes += f.rawLayout().bytes() - qint64(f.cylinders) * f.physHeads * f.sectrk * f.seclen;
         p.bytes = quint64(qMax<qint64>(0, bytes));
         p.containers = f.rawOnly() ? QStringList{"raw"} : QStringList{"imd", "edsk", "dsk", "raw"};
         p.suffix = "img";

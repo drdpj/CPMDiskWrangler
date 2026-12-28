@@ -119,8 +119,8 @@ read-only. So the Magic and Zorba (Visual 1050's layout, `v1050`, but for the di
 (cpmtools' `bw12` and `bw14` say 64 entries, the discs keep room for 128) were left out.
 
 Left as guesses for want of proof: the CompuStar VPU-30 (two side orders read the same), the Epson TF-20 (its discs disagree), the Actrix, Teletek and Magnum
-(directory size), and one-off discs. `existing yes` keeps a format from being offered for new discs, where the real ones have system tracks of shapes a
-definition can't give (issue #12).
+(directory size), and one-off discs. `existing yes` keeps a format from being offered for new discs, where the real ones have system tracks
+a definition can't describe (now only `atr8000-ds`: two sizes of sector on one track).
 
 ## The figures in the README
 Measured on 27 Dec 2026 with the detection of v1.13.0. `cpmdw info` was run on 1,399 images; those with the same bytes, or the same bytes once made raw, count once: 1,105.
@@ -134,6 +134,11 @@ Discs with few files are the hardest: 407 new raw discs, of 32 formats with one 
 Measured again on 28 Dec 2026, after issue #13 (`info-compare.py`, `raw-copies.py`, `few-files.py`): no disc image reads differently. Raw copies with the sides in turn,
 453 of 453 right, as before; side after side, 111 of 112 (v1.13.0: 67). The other is a Sage disc (`cpm68k0a`): a wrong layout has more points for its directory than
 the right one, though 8 of its 24 files start in blank space. New discs with few files kept side after side: 133 of 143 right (33), 2 wrong but sure, as before.
+
+And after issue #12 (`system-tracks.py` too), with the discs that can now be kept as raw images: sides in turn 476 of 477 right, side after side 136 of 139. The new
+misses are two NEC APC discs, `tdos-src` and `cpm86utl`: a wrong side order has about 4 points more of 600, which the sector numbers outweigh on the TeleDisk file.
+Of the 1,197 images only two read differently: a raw Sharp SDS400 disc is now known, and a Cromemco one (`itc-cpm.dsk`) is a guess; neither was read before.
+In the README's first table two pairs count once now, as they are the same disc made raw: `sds400` as ImageDisk and raw, and `gifcdos1` and `gifcdos2`.
 
 ## Real-disc results
 Found correctly on real discs: Osborne SD (osb1sssd, skew 2, including rotated tracks) and DD, Osborne 8"

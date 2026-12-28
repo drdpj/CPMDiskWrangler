@@ -1,0 +1,20 @@
+# the sizes are the tracks' own: cylinders 0-1 4096 bytes a side, or one 3328 (FM) and one 6656, two 3328, one 3328
+size() { [ "$(stat -c %s "$1")" = "$2" ] || { echo "$1: $(stat -c %s "$1") bytes, not $2"; exit 1; }; }
+size img.raw $((4 * 16 * 256 + 76 * 5120)); size img-pad.raw 409600; size img-back.raw 405504; size img-good.raw 405504
+size img-itt.raw $((3328 + 6656 + 152 * 7680)); size img-cpro.raw $((2 * 3328 + 152 * 8192)); size img-nec.raw $((3328 + 153 * 6656))
+head -c $(stat -c %s h/A.TXT) out/a.txt | cmp - h/A.TXT
+cmp img-a.imd img-again.imd
+test ! -e q.raw
+# ImageDisk's own track headers: mode, cylinder, head, sectors, size code
+python3 -I - img-a.imd <<'EOF'
+import sys
+d = open(sys.argv[1], 'rb').read()
+p, t = d.index(b'\x1a') + 1, []
+while p < len(d):
+    mode, cyl, head, n, size = d[p:p + 5]
+    t.append((cyl, head, mode, n, size))
+    p += 5 + n
+    for _ in range(n):
+        p += 1 if d[p] == 0 else 2 if d[p] % 2 == 0 else 1 + (128 << size)
+assert t == [(c, h, 5, *((16, 1) if c < 2 else (10, 2))) for c in range(40) for h in range(2)], t[:6]
+EOF

@@ -4,12 +4,12 @@
     "command": "new",
     "dryRun": false,
     "error": {
-        "code": 1,
-        "kind": "failed",
-        "message": "p%1%2 gives cylinder 0 side 0 a shape of its own (26 x 128 FM), which a raw image can't hold: make it as ImageDisk or DSK",
+        "code": 6,
+        "kind": "unsupported",
+        "message": "p%1%2 doesn't exist as a disc with a separate CP/M disc on each side",
         "path": null
     },
-    "exit": 1,
+    "exit": 6,
     "image": "img_p.img",
     "ok": false,
     "result": {

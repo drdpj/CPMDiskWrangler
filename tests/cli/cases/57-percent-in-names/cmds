@@ -8,8 +8,8 @@ $TOOL check img_t2.dsd --format=torch-cpn --json
 # the second deleted file of one name
 $TOOL ls img_del.img --deleted --format=ibm-3740 --json
 $TOOL undelete img.img 'A%1%2.TXT' --format=ibm-3740 --json
-# the format's name: a keyword that isn't known, a track 0 a raw image can't hold, tracks of another shape
-$TOOL --diskdefs=host/percent.diskdefs new img_p.img '--format=p%1%2' --container=raw --json
+# the format's name: a keyword that isn't known, no disc on each side, tracks of another shape
+$TOOL --diskdefs=host/percent.diskdefs new img_p.img '--format=p%1%2' --container=raw --separate-sides --json
 $TOOL --diskdefs=host/percent.diskdefs new img_p.imd '--format=p%1%2' --json
 $TOOL --diskdefs=host/percent.diskdefs ls img.img '--format=p%1%2' --json
 $TOOL new img_i.imd --format=ibm-3740 --quiet

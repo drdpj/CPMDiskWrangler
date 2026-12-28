@@ -234,6 +234,8 @@ QGroupBox *FormatDialog::makeForm() {
     t0->addWidget(m_t0seclen);
     t0->addWidget(m_t0fm);
     fl->addRow("Track 0 sectors", t0);
+    fl->addRow("System tracks", m_sysTracksText);
+    m_form = fl;
     auto *sk = new QHBoxLayout;
     sk->addWidget(m_skew);
     sk->addWidget(m_skewtab, 1);
@@ -332,10 +334,25 @@ void FormatDialog::makeTrack0Fields() {
     m_t0sectrk->setToolTip(t0tip);
     m_t0seclen->setToolTip(t0tip);
     m_t0fm->setToolTip(t0tip);
+    m_sysTracksText = new QLabel;
+    m_sysTracksText->setWordWrap(true);
+    m_sysTracksText->setToolTip("This format gives several system tracks a shape of their own (\"systrack\" in its definition).\n"
+                                "They are kept as they are, unless you change the track 0 row: then only track 0 has its own shape.");
     connect(m_t0sectrk, QOverload<int>::of(&QSpinBox::valueChanged), this, [this](int n) {
         m_t0seclen->setEnabled(n > 0);
         m_t0fm->setEnabled(n > 0);
+        showSysTracks({});
     });
+    connect(m_t0seclen, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] { showSysTracks({}); });
+    connect(m_t0fm, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this] { showSysTracks({}); });
+}
+
+// The system tracks the form's format gives shapes of their own, where there are more than track 0's row can say.
+void FormatDialog::showSysTracks(const Cpm::Format &f) {
+    m_sysTracks = f.sysTracks;
+    m_sysTracksText->setText(m_sysTracks.isEmpty() ? QString() : f.ownTracksText());
+    m_sysTracksText->setVisible(!m_sysTracks.isEmpty());
+    if (m_form) m_form->labelForField(m_sysTracksText)->setVisible(!m_sysTracks.isEmpty());
 }
 
 QDialogButtonBox *FormatDialog::makeButtons() {
@@ -427,11 +444,14 @@ void FormatDialog::fillForm(const Cpm::Format &f) {
     m_os->setCurrentIndex(int(f.os));
     m_ptr16->setChecked(f.ptr16Forced);
     m_complement->setChecked(f.complement);
-    m_t0sectrk->setValue(f.t0sectrk);
-    m_t0seclen->setCurrentText(QString::number(f.t0sectrk > 0 ? f.t0seclen : 128));
-    m_t0fm->setCurrentIndex(f.t0sectrk > 0 && !f.t0fm ? 1 : 0);
-    m_t0seclen->setEnabled(f.t0sectrk > 0);
-    m_t0fm->setEnabled(f.t0sectrk > 0);
+    Cpm::SysTracks t0;
+    const bool own = f.ownTrack(0, 0, &t0);
+    m_t0sectrk->setValue(t0.sectrk);
+    m_t0seclen->setCurrentText(QString::number(own ? t0.seclen : 128));
+    m_t0fm->setCurrentIndex(own && !t0.fm ? 1 : 0);
+    m_t0seclen->setEnabled(own);
+    m_t0fm->setEnabled(own);
+    showSysTracks(f);
     m_formErr->clear();
 }
 
@@ -460,7 +480,8 @@ bool FormatDialog::formFormat(Cpm::Format *f, QString *err) const {
     x.os = Cpm::Os(m_os->currentIndex());
     x.ptr16Forced = m_ptr16->isChecked();
     x.complement = m_complement->isChecked();
-    x.t0sectrk = m_t0sectrk->value();
+    x.sysTracks = m_sysTracks;
+    x.t0sectrk = x.sysTracks.isEmpty() ? m_t0sectrk->value() : 0;
     if (x.t0sectrk > 0) {
         x.t0seclen = m_t0seclen->currentText().toInt();
         x.t0fm = m_t0fm->currentIndex() == 0;

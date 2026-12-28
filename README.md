@@ -50,7 +50,8 @@ uses `cpmdw` to keep a database of checksums of your disc images and the files o
 you have seen before, and which files are new.
 
 It copes with interleaved and rotated tracks, with discs whose track 0 is single density (FM) and the rest double
-density (Osborne, Research Machines 480Z, Vector Graphic), and with double-sided discs that hold a separate
+density (Osborne, Research Machines 480Z, Vector Graphic) or that have more system tracks of another shape (Epson
+QX-10, CompuPro 8-inch, ITT 3290), and with double-sided discs that hold a separate
 filesystem on each side (shown as **Side 0** and **Side 1**). A raw image of such a disc keeps track 0 at its own
 size, as real Research Machines images are, or padded with zeros to a full track so that every track is the same
 length, as some emulators and tools want: choose "track 0 padded" in New disc image or in Save As's file types, or
@@ -76,18 +77,18 @@ with no close rival, one you've confirmed, or a disc made by this program. Other
 status bar says why.
 
 ### How well does it work?
-Version 1.13.0 was tried on 1,105 different disc images, from over 40 makes of computer. It read 876 of them as CP/M:
+It was tried on 1,103 different disc images, from over 40 makes of computer. It read 876 of them as CP/M:
 
 | | ImageDisk | TeleDisk | Raw and DSK | All |
 |---|---|---|---|---|
-| A known format, with high confidence | 395 (95%) | 271 (80%) | 95 (79%) | 761 (87%) |
+| A known format, with high confidence | 395 (95%) | 270 (80%) | 95 (79%) | 760 (87%) |
 | A known format, less sure | 14 | 24 | 9 | 47 |
-| A guess, marked as one | 7 | 45 | 16 | 68 |
-| **Read as CP/M** | **416** | **340** | **120** | **876** |
+| A guess, marked as one | 7 | 45 | 17 | 69 |
+| **Read as CP/M** | **416** | **339** | **121** | **876** |
 
 The types aren't a fair race: most of the TeleDisk images are of rarer systems.
 
-The other 229 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
+The other 227 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
 and UniFLEX, but they haven't all been checked, so some may be CP/M discs it missed.
 
 **Raw images are harder**, as nothing in them says how the disc was laid out. To test that, discs whose layout is
@@ -96,8 +97,8 @@ again, counting images with the same bytes once:
 
 | Raw image | Every file right | Wrong, and said it wasn't sure | Not read | Wrong, but sure |
 |---|---|---|---|---|
-| Sides in turn, or one side (453) | 453 | 0 | 0 | 0 |
-| All of side 0, then all of side 1 (112) | 111 | 1 | 0 | 0 |
+| Sides in turn, or one side (477) | 476 | 1 | 0 | 0 |
+| All of side 0, then all of side 1 (139) | 136 | 3 | 0 | 0 |
 
 Both kinds work for known formats. A disc of an unknown format is only worked out with the sides in turn, so if you can,
 make raw images that way, or better, use ImageDisk.
@@ -300,7 +301,8 @@ page (`man cpmdw`, from the `.deb`; [man/cpmdw.1](man/cpmdw.1) here) and
   80-track Research Machines disc (`rm-qd`) is the size of a padded double-sided 40-track one (`rm-dd`, a disc on each
   side). While the second half of the file is blank it opens read-only (a second side's catalogue there would be
   empty too); `--format=rm-qd` or Tools > Disc format confirms it. Kept at its own size, it has no such twin.
-* A double-sided disc that gives only side 0 its own track 0 can be kept as a raw image only with track 0 padded.
+* A track with sectors of two sizes, as on the boot discs of the SWP ATR8000, is read from ImageDisk and TeleDisk files,
+  but a raw image can't hold it and new discs like it can't be made (`atr8000-ss` makes a data disc).
 * Copy-protected tracks (duplicate sector numbers) are read but never written.
 * DateStamper's `!!!TIME&.DAT` time stamps are kept but not shown; CP/M 3 passwords are kept but not checked.
 * A deleted Torch CP/N file can be put back only while its old index sector can still be found and told from others of the

@@ -538,9 +538,10 @@ Candidate evaluateTorch(const dw::device::Container &img, Candidate c) {
 
 QString Candidate::key() const {
     const Cpm::Format &f = fmt;
-    QString sk;
+    QString sk, own;
     for (int v : f.xlat) sk += QString::number(v) + ",";
-    return QString(f.complement ? "inv|" : "") + QString("%1x%2x%3x%4x%5|").arg(raw.seclen).arg(raw.sectrk).arg(raw.heads).arg(raw.t0sectrk).arg(raw.sideBySide) +
+    for (const auto &t : raw.own) own += QString("%1/%2:%3x%4|").arg(t.cyl).arg(t.head).arg(t.sectrk).arg(t.seclen);
+    return QString(f.complement ? "inv|" : "") + QString("%1x%2x%3x%4x%5|").arg(raw.seclen).arg(raw.sectrk).arg(raw.heads).arg(raw.t0sectrk).arg(raw.sideBySide) + own +
            QString("%1|%2|%3|%4|%5|").arg(f.seclen).arg(f.sectrk).arg(f.tracks).arg(f.separateSides ? 9 : f.physHeads == 1 ? 0 : int(f.sides)).arg(f.dataStart) +
            QString("%1|%2|%3|%4%5|%6").arg(f.blocksize).arg(f.maxdir).arg(f.dirBlocks).arg(sk).arg(f.torch ? "|torch" : "").arg(f.dsm);
 }
@@ -675,16 +676,17 @@ void scoreKnownFormat(Candidate *cp, const Cpm::Format &lib, const dw::device::C
     c.fromLibrary = true;
     c.score += 3;
     c.evidence << "a known format (" + lib.origin + ")";
-    if (lib.t0sectrk > 0) {
+    Cpm::SysTracks own;
+    if (lib.ownTrack(0, 0, &own)) {
         const dw::device::Track *t0 = img.track(0, 0);
-        bool same = t0 && t0->secs.size() == lib.t0sectrk && !t0->secs.isEmpty() && t0->secs[0].size == lib.t0seclen &&
-                    (t0->mode < 0 || (t0->mode <= 2) == lib.t0fm);
+        bool same = t0 && t0->secs.size() == own.sectrk && !t0->secs.isEmpty() && t0->secs[0].size == own.seclen &&
+                    (t0->mode < 0 || (t0->mode <= 2) == own.fm);
         // A raw image may keep track 0 padded to a full track. Nothing in the bytes tells padding from empty sectors,
         // and a raw file has no IDs or density, so a track 0 of full size counts neither for nor against the format.
-        const bool padded = !same && !haveIds && img.rawLayout().t0sectrk == 0 && t0 && !t0->secs.isEmpty() &&
-                            qint64(t0->secs.size()) * t0->secs[0].size >= qint64(lib.t0sectrk) * lib.t0seclen;
-        if (same) { c.score += 3; c.evidence << QString("track 0 is %1 x %2 %3, as this format's is").arg(lib.t0sectrk).arg(lib.t0seclen).arg(lib.t0fm ? "FM" : "MFM"); }
-        else if (padded) c.evidence << QString("track 0 is a full track: this format's %1 x %2 bytes, padded, or not this format").arg(lib.t0sectrk).arg(lib.t0seclen);
+        const bool padded = !same && !haveIds && img.rawLayout().everyTrackAlike() && t0 && !t0->secs.isEmpty() &&
+                            qint64(t0->secs.size()) * t0->secs[0].size >= qint64(own.sectrk) * own.seclen;
+        if (same) { c.score += 3; c.evidence << QString("track 0 is %1, as this format's is").arg(own.shape()); }
+        else if (padded) c.evidence << QString("track 0 is a full track: this format's %1 x %2 bytes, padded, or not this format").arg(own.sectrk).arg(own.seclen);
         else { c.score -= 3; c.evidence << "track 0 is not the shape this format gives it"; }
     }
     if (lib.acornDfs) {

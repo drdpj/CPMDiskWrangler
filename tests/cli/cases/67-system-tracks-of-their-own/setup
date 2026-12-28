@@ -1,0 +1,10 @@
+#!/bin/bash
+# formats with more system tracks of their own shapes than track0 can say (systrack, issue #12): new discs and raw images of them
+mkdir h
+for n in $(seq 1 3000); do echo "Line $n of a file long enough to use both sides."; done > h/A.TXT
+touch -d '2000-01-01 00:00:00' h/*
+def() { printf 'diskdef %s\n  seclen 512\n  tracks 80\n  heads 2\n  sides alt\n  sectrk 10\n  blocksize 2048\n  maxdir 128\n  boottrk 4\n' "$1"; shift
+  printf '  %s\n' "$@"; printf '  os 2.2\nend\n'; }
+{ def good 'systrack 0-1 both 16 256 mfm'; def track0-too 'track0 16 256 mfm' 'systrack 1 both 16 256 mfm'
+  def past-boot 'systrack 0-2 both 16 256 mfm'; def twice 'systrack 0-1 0 16 256 mfm' 'systrack 1 both 16 256 mfm'
+  def no-such 'systrack 40 0 16 256 mfm'; def side2 'systrack 0 2 16 256 mfm'; def one-track0 'systrack 0 0 16 256 mfm'; } > defs

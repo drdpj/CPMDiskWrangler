@@ -59,7 +59,8 @@ NewDiscDialog::NewDiscDialog(QWidget *parent) : QDialog(parent) {
                            "drive in the window.\nLeft unticked you get a single-sided disc. Only formats that exist as "
                            "double-sided discs can be ticked.");
     m_padT0 = new QCheckBox("Pad track 0 to a full track in the raw image");
-    m_padT0->setToolTip("This format's track 0 is smaller than the other tracks (single density on Research Machines discs).\n"
+    m_padT0->setToolTip("This format's track 0, or more of its system tracks, is smaller than the other tracks (single density on "
+                        "Research Machines discs).\n"
                         "A raw image normally keeps it at its own size, as real images of these discs are kept.\n"
                         "Tick this to pad it with zeros to the size of the other tracks, so that every track is the same "
                         "length, as some emulators and tools want.");
@@ -119,7 +120,9 @@ void NewDiscDialog::changed() {
         if (f->rawOnly()) m_kind->setCurrentIndex(m_kind->findData(int(dw::device::Kind::Raw)));
         m_kind->setEnabled(!f->rawOnly());
     }
-    m_padT0->setEnabled(f->t0sectrk > 0 && kind() == dw::device::Kind::Raw);
+    m_padT0->setText(f->sysTracks.isEmpty() ? "Pad track 0 to a full track in the raw image"
+                                            : "Pad the system tracks to full tracks in the raw image");
+    m_padT0->setEnabled(f->hasOwnTracks() && kind() == dw::device::Kind::Raw);
     m_rawSides->setItemText(0, QString("Usual for this format: %1").arg(format().rawSideAfterSide() ? "side 0, then side 1" : "sides in turn"));
     m_rawSides->setEnabled(format().physHeads == 2 && kind() == dw::device::Kind::Raw);
     QString s = format().summary();

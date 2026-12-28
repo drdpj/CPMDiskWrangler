@@ -88,7 +88,8 @@ static int expectedImdMode(const QString &name) {
         {"acorn-z80", 2}, {"torch-cpn", 2},                                // the BBC Micro's 8271/1770 discs, FM
         {"rm-dd", 5}, {"rm-qd", 5}, {"osborne1", 5}, {"kpii", 5},         // double density (rm-*: after track 0)
         // as recorded on the discs the definitions were worked out from
-        {"sanyo-mbc1200", 5}, {"nec-pc8801", 5}, {"morrow-md3", 5}, {"compupro-qd", 5},
+        {"sanyo-mbc1200", 5}, {"nec-pc8801", 5}, {"morrow-md3", 5}, {"compupro-qd", 5}, {"epson-qx10", 5}, {"nec-apc", 3},
+        {"compupro-8dd", 3}, {"itt-3290", 3},
         {"cdc-110", 3}, {"alspa-8dd", 3},                                  // 8-inch double density
     };
     return m.value(name, -1);
@@ -107,6 +108,16 @@ static dw::device::Kind kindOf(const QString &k) {
     if (k == "edsk") return dw::device::Kind::Edsk;
     if (k == "dsk") return dw::device::Kind::Dsk;                   // the standard CPCEMU header
     return dw::device::Kind::Raw;
+}
+
+// The system tracks of a raw image at their own size, put in here track by track as the definition gives them.
+static void ownSizes(const Cpm::Format &f, dw::device::RawLayout *l) {
+    if (f.t0sectrk > 0 && (f.separateSides || f.physHeads == 1)) { l->t0sectrk = f.t0sectrk; l->t0seclen = f.t0seclen; }
+    else if (f.t0sectrk > 0) l->own.append({0, 0, f.t0sectrk, f.t0seclen});
+    for (const Cpm::SysTracks &t : f.sysTracks)
+        for (int c = t.firstCyl; c <= t.lastCyl; ++c)
+            for (int h = 0; h < f.physHeads; ++h)
+                if (t.side < 0 || t.side == h) l->own.append({c, h, t.sectrk, t.seclen});
 }
 
 static int formatTest(const QString &outdir, const QString &fname, const QString &kname) {
@@ -130,9 +141,6 @@ static int formatTest(const QString &outdir, const QString &fname, const QString
     bool stamps = f.os == Cpm::Os::V3;
     dw::device::Container img;
     if (!Cpm::makeBlank(&img, kind, f, stamps, "TESTDISC", &err)) {
-        // a raw image holds a one-sided disc's track 0 at its own size (core v1.2.0, deliberate change 13); only two
-        // sides of one disc giving side 0 alone its own track 0 are refused
-        if (f.t0sectrk > 0 && kind == dw::device::Kind::Raw && !ds && f.physHeads == 2) { printf("  refused as raw, as it should be: %s\nok\n", qPrintable(err)); return 0; }
         printf("  FAIL makeBlank: %s\n", qPrintable(err));
         return 1;
     }
@@ -148,7 +156,7 @@ static int formatTest(const QString &outdir, const QString &fname, const QString
     if (kind == dw::device::Kind::Raw) {
         dw::device::RawLayout l;
         l.seclen = f.seclen; l.sectrk = f.sectrk; l.cyls = f.cylinders; l.heads = f.physHeads;
-        if (f.t0sectrk > 0) { l.t0sectrk = f.t0sectrk; l.t0seclen = f.t0seclen; }   // track 0 at its own size
+        ownSizes(f, &l);
         if (ds) l.sideBySide = true;
         CHECK(im2.setRawLayout(l, &err), err);
     }
@@ -158,6 +166,14 @@ static int formatTest(const QString &outdir, const QString &fname, const QString
             CHECK(t0 && t0->secs.size() == f.t0sectrk && t0->secs[0].size == f.t0seclen, QString("track 0 of side %1 has its own shape").arg(h));
             if (kind == dw::device::Kind::Imd) CHECK(t0 && t1 && (t0->mode <= 2) == f.t0fm && t1->mode >= 3, QString("side %1: track 0 mode %2, track 1 mode %3").arg(h).arg(t0 ? t0->mode : -1).arg(t1 ? t1->mode : -1));
         }
+    for (const Cpm::SysTracks &t : f.sysTracks)
+        for (int c = t.firstCyl; c <= t.lastCyl; ++c)
+            for (int h = 0; h < f.physHeads; ++h) {
+                if (t.side >= 0 && t.side != h) continue;
+                const dw::device::Track *d = im2.track(c, h);
+                CHECK(d && d->secs.size() == t.sectrk && d->secs[0].size == t.seclen, QString("cylinder %1 side %2 has its own shape").arg(c).arg(h));
+                if (kind == dw::device::Kind::Imd) CHECK(d && (d->mode <= 2) == t.fm, QString("cylinder %1 side %2: its own density").arg(c).arg(h));
+            }
     if (kind == dw::device::Kind::Imd && expectedImdMode(lf->name) >= 0) {
         // every track on every side, each side's own track 0 left out (checked above)
         const int want = expectedImdMode(lf->name);
@@ -165,7 +181,7 @@ static int formatTest(const QString &outdir, const QString &fname, const QString
         QString first;
         for (int h = 0; h < qMax(1, f.physHeads); ++h)
             for (int c = 0; c < f.cylinders; ++c) {
-                if (f.t0sectrk > 0 && c == 0 && (ds || h == 0)) continue;
+                if (f.ownTrack(c, h)) continue;
                 const dw::device::Track *t = im2.track(c, h);
                 ++tracks;
                 if (!t || t->mode != want) {
@@ -340,7 +356,7 @@ static int formatTest(const QString &outdir, const QString &fname, const QString
     if (kind == dw::device::Kind::Raw) {
         dw::device::RawLayout l;                     // as makeBlank lays out a raw file
         l.seclen = f.seclen; l.sectrk = f.sectrk; l.cyls = f.cylinders; l.heads = f.physHeads;
-        if (f.t0sectrk > 0) { l.t0sectrk = f.t0sectrk; l.t0seclen = f.t0seclen; }   // track 0 at its own size
+        ownSizes(f, &l);
         if (f.separateSides) l.sideBySide = true;
         CHECK(imL.setRawLayout(l, &err), "raw layout for the .logical image: " + err);
     }

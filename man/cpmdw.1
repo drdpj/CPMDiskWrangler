@@ -460,8 +460,8 @@ A raw file holds all of side 0, then all of side 1.
 Side 1's sectors record head 0 in their IDs, as Research Machines' disc controller and FORMAT write them.
 .TP
 .BI \-\-track0= own | padded
-For a raw file of a format whose track 0 is smaller than the other tracks (a single-density track 0): keep it at its
-own size
+For a raw file of a format whose track 0, or more of its system tracks, is smaller than the other tracks (a
+single-density track 0): keep it at its own size
 .RB ( own ,
 as real Research Machines images are), or pad it with zeros to a full track
 .RB ( padded ,

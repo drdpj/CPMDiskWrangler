@@ -1,0 +1,30 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "compupro-8dd",
+            "op": "new",
+            "path": "img-cpro.raw",
+            "vol": ""
+        }
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-cpro.raw",
+    "ok": true,
+    "result": {
+        "file": "img-cpro.raw",
+        "format": "compupro-8dd",
+        "volumes": [
+            "cpm"
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

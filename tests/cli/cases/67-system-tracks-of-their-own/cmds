@@ -1,0 +1,19 @@
+$TOOL new img.raw --container=raw --format=epson-qx10 --json
+$TOOL put img.raw h/A.TXT 0: --format=epson-qx10 --json
+$TOOL info img.raw --json
+$TOOL convert img.raw img-a.imd --container=imd --json
+$TOOL convert img-a.imd img-pad.raw --container=raw --track0=padded --json
+$TOOL convert img-pad.raw img-back.raw --container=raw --track0=own --to-sides=sequential --format=epson-qx10 --json
+$TOOL get img-back.raw a.txt out --json
+$TOOL convert img-back.raw img-again.imd --container=imd --json
+$TOOL new img-new.imd --format=epson-qx10 --json
+$TOOL new img-itt.raw --container=raw --format=itt-3290 --json
+$TOOL new img-cpro.raw --container=raw --format=compupro-8dd --json
+$TOOL new img-nec.raw --container=raw --format=nec-apc --json
+$TOOL --diskdefs=defs new img-good.raw --container=raw --format=good --json
+$TOOL --diskdefs=defs info img-new.imd --format=one-track0 --json
+$TOOL --diskdefs=defs new q.raw --container=raw --format=track0-too --json
+$TOOL --diskdefs=defs new q.raw --container=raw --format=past-boot --json
+$TOOL --diskdefs=defs new q.raw --container=raw --format=twice --json
+$TOOL --diskdefs=defs new q.raw --container=raw --format=no-such --json
+$TOOL --diskdefs=defs new q.raw --container=raw --format=side2 --json

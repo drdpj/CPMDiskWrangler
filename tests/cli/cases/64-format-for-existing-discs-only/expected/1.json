@@ -6,7 +6,7 @@
     "error": {
         "code": 6,
         "kind": "unsupported",
-        "message": "epson-qx10 is for existing discs only: a new one can't be given the shape of its system tracks yet",
+        "message": "atr8000-ds is for existing discs only: a new one can't be given the shape of its system tracks yet",
         "path": null
     },
     "exit": 6,

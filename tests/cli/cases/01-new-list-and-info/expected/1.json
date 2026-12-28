@@ -290,6 +290,16 @@
                 "summary": "16x256, 80 trk, skew 5, boot 4, 2K, 64 dir"
             },
             {
+                "description": "Sanyo MBC-3000, IBEX 7301, 8-inch double-sided double-density",
+                "doubleSided": true,
+                "id": "sanyo-mbc3000",
+                "name": "sanyo-mbc3000 - Sanyo MBC-3000, IBEX 7301, 8-inch double-sided double-density",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "26x256, 154 trk (2 sides alt), skew 6, boot 4, 4K, 128 dir"
+            },
+            {
                 "description": "NEC PC-8801, Casio FP-1000 / 1100, 320K (40 track double-sided)",
                 "doubleSided": true,
                 "id": "nec-pc8801",
@@ -298,6 +308,16 @@
                 "os": "2.2",
                 "separateSidesOk": false,
                 "summary": "16x256, 80 trk (2 sides alt), no skew, boot 4, 2K, 128 dir"
+            },
+            {
+                "description": "NEC APC, CP/M-86 and TurboDOS, 8-inch double-sided double-density",
+                "doubleSided": true,
+                "id": "nec-apc",
+                "name": "nec-apc - NEC APC, CP/M-86 and TurboDOS, 8-inch double-sided double-density",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "26x256, 154 trk (2 sides alt), skew 3, boot 2, 2K, 256 dir"
             },
             {
                 "description": "Intertec SuperBrain, CompuStar, single-sided 40 track, data stored inverted",
@@ -320,6 +340,16 @@
                 "summary": "10x512, 80 trk (2 sides outout), skew 2, boot 2, 2K, 64 dir"
             },
             {
+                "description": "Epson QX-10, 400K (40 track double-sided)",
+                "doubleSided": true,
+                "id": "epson-qx10",
+                "name": "epson-qx10 - Epson QX-10, 400K (40 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 80 trk (2 sides alt), no skew, boot 4, 2K, 128 dir"
+            },
+            {
                 "description": "Morrow MD3, MD5, MD11, CP/M 3, 400K (40 track double-sided)",
                 "doubleSided": true,
                 "id": "morrow-md3",
@@ -340,6 +370,16 @@
                 "summary": "5x1024, 160 trk (2 sides alt), skew 2, boot 4, 2K, 256 dir"
             },
             {
+                "description": "CompuPro 816, 8-inch double-sided, 8 x 1024",
+                "doubleSided": true,
+                "id": "compupro-8dd",
+                "name": "compupro-8dd - CompuPro 816, 8-inch double-sided, 8 x 1024",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x1024, 154 trk (2 sides alt), skew 3, boot 4, 2K, 256 dir"
+            },
+            {
                 "description": "Sage II and IV, CP/M-68K, 640K (80 track double-sided)",
                 "doubleSided": true,
                 "id": "sage-cpm68k",
@@ -348,6 +388,16 @@
                 "os": "2.2",
                 "separateSidesOk": false,
                 "summary": "8x512, 160 trk (2 sides alt), no skew, boot 2, 2K, 64 dir"
+            },
+            {
+                "description": "SWP ATR8000, 200K (40 track single-sided)",
+                "doubleSided": false,
+                "id": "atr8000-ss",
+                "name": "atr8000-ss - SWP ATR8000, 200K (40 track single-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "5x1024, 40 trk, no skew, boot 2, 1K, 64 dir"
             },
             {
                 "description": "Eagle II, 400K (80 track single-sided)",
@@ -430,6 +480,16 @@
                 "summary": "16x512, 154 trk (2 sides alt), skew 4, boot 2, 2K, 256 dir"
             },
             {
+                "description": "ITT 3290, RC850, 8-inch double-sided, 15 x 512",
+                "doubleSided": true,
+                "id": "itt-3290",
+                "name": "itt-3290 - ITT 3290, RC850, 8-inch double-sided, 15 x 512",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "15x512, 154 trk (2 sides alt), skew 4, boot 4, 2K, 128 dir"
+            },
+            {
                 "description": "Kontron, 77 track double-sided, 16 x 256",
                 "doubleSided": true,
                 "id": "kontron-psi",
@@ -438,6 +498,16 @@
                 "os": "2.2",
                 "separateSidesOk": false,
                 "summary": "16x256, 154 trk (2 sides outout), skew 3, boot 4, 2K, 256 dir"
+            },
+            {
+                "description": "Advanced Digital Super Six and Super Quad, 8-inch double-sided, 8 x 1024",
+                "doubleSided": true,
+                "id": "adc-super8",
+                "name": "adc-super8 - Advanced Digital Super Six and Super Quad, 8-inch double-sided, 8 x 1024",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x1024, 154 trk (2 sides alt), no skew, boot 2, 2K, 256 dir"
             },
             {
                 "description": "Molecular Series 9, 360K (40 track double-sided)",

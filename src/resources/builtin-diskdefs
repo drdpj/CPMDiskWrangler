@@ -18,8 +18,12 @@
 #   source "text"  where the definition comes from and how far it has been checked
 #   twosided yes   a single-sided definition that also exists as a two-sided disc with a separate filesystem on each side
 #                  (Research Machines): File > New disc image offers the double-sided disc
-#   existing yes   for existing discs only, not offered for new ones: the real discs have more tracks of a shape of their own
-#                  than track0 can say (issue #12)
+#   systrack CYL[-CYL] 0|1|both SECTRK SECLEN fm|mfm [FIRSTID]
+#                  these cylinders, on side 0, side 1 or both, have this shape: for discs with more system tracks of their own
+#                  shapes than track0 can say, a line for each shape. All in the boot area. Not together with track0
+#                  (track0 is side 0's cylinder 0, or each side's with a disc on each side)
+#   existing yes   for existing discs only, not offered for new ones: the real discs have tracks that neither track0 nor
+#                  systrack can describe (sectors of two sizes on one track)
 #   torchcpn yes   the disc holds Torch CP/N's own filesystem, not a CP/M directory (see torch-cpn below)
 # and a top-level line
 #   describe NAME "text"   gives a description to a definition loaded later (e.g. from cpmtools' file).
@@ -220,7 +224,7 @@ end
 # cylinder is read with side 1 before side 0 ("sides altrev"; sector IDs 1-10 on side 1, 11-20 on side 0).
 diskdef sharp-sds400
   desc "Sharp SDS400 (40 cylinders, 2 sides, 10 x 512), data stored inverted, 390K"
-  source "From the cpmtools/libdsk sds400 definitions (seclen 512, 40 cylinders x 20 sectors, skewtab 10..19,0..9, offset 9216; libdsk complement = Y). Checked on one real disc image (sds400): inverted data, cylinder 0 (both sides) reserved, directory at cylinder 1 side 1; 39 files."
+  source "From the cpmtools/libdsk sds400 definitions (seclen 512, 40 cylinders x 20 sectors, skewtab 10..19,0..9, offset 9216; libdsk complement = Y). Checked on one real disc image (sds400): inverted data, cylinder 0 (both sides) reserved, directory at cylinder 1 side 1; 39 files. Cylinder 0 side 1 is 16 x 256."
   seclen 512
   tracks 80
   heads 2
@@ -230,6 +234,7 @@ diskdef sharp-sds400
   maxdir 128
   skew 1
   boottrk 2
+  systrack 0 1 16 256 mfm
   complement yes
   os 2.2
 end
@@ -548,7 +553,7 @@ end
 
 diskdef sanyo-mbc3000
   desc "Sanyo MBC-3000, IBEX 7301, 8-inch double-sided double-density"
-  source "Worked out from two discs in Don Maslin's archive (mbc3000, ibex7301): sector order, side order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  source "Worked out from two discs in Don Maslin's archive (mbc3000, ibex7301): sector order, side order, reserved tracks and directory size are what their files need to read on."
   seclen 256
   tracks 154
   heads 2
@@ -559,7 +564,6 @@ diskdef sanyo-mbc3000
   skew 6
   boottrk 4
   track0 26 128 fm
-  existing yes
   secbase 1
   imdmode 3
   os 2.2
@@ -584,7 +588,7 @@ end
 
 diskdef nec-apc
   desc "NEC APC, CP/M-86 and TurboDOS, 8-inch double-sided double-density"
-  source "Worked out from six discs in Don Maslin's archive (tdos-cmd, cpm86sys, cpm86utl, bnchmrkw, tdos-src, cpm86src): sector order, side order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  source "Worked out from six discs in Don Maslin's archive (tdos-cmd, cpm86sys, cpm86utl, bnchmrkw, tdos-src, cpm86src): sector order, side order, reserved tracks and directory size are what their files need to read on."
   seclen 256
   tracks 154
   heads 2
@@ -595,7 +599,6 @@ diskdef nec-apc
   skew 3
   boottrk 2
   track0 26 128 fm
-  existing yes
   secbase 1
   imdmode 3
   os 2.2
@@ -638,7 +641,7 @@ end
 
 diskdef epson-qx10
   desc "Epson QX-10, 400K (40 track double-sided)"
-  source "Worked out from seven discs in Don Maslin's archive (cpmboot0, epsnqx10, utilitys, wa-tw, applicat, qx-comm, qx-pc): sector order, side order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  source "Worked out from seven discs in Don Maslin's archive (cpmboot0, epsnqx10, utilitys, wa-tw, applicat, qx-comm, qx-pc): sector order, side order, reserved tracks and directory size are what their files need to read on. The first two cylinders of all ten QX-10 discs in it are 16 x 256."
   seclen 512
   tracks 80
   heads 2
@@ -648,8 +651,7 @@ diskdef epson-qx10
   maxdir 128
   skew 0
   boottrk 4
-  track0 16 256 mfm
-  existing yes
+  systrack 0-1 both 16 256 mfm
   secbase 1
   imdmode 5
   os 2.2
@@ -691,7 +693,7 @@ end
 
 diskdef compupro-8dd
   desc "CompuPro 816, 8-inch double-sided, 8 x 1024"
-  source "Worked out from four discs in Don Maslin's archive (cdos816b, cdos816a, cpm861pa, gifcdos1): sector order, side order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  source "Worked out from four discs in Don Maslin's archive (cdos816b, cdos816a, cpm861pa, gifcdos1): sector order, side order, reserved tracks and directory size are what their files need to read on. Track 0 is single density on both sides of CompuPro's own discs, on side 0 only of others."
   seclen 1024
   tracks 154
   heads 2
@@ -701,8 +703,7 @@ diskdef compupro-8dd
   maxdir 256
   skew 3
   boottrk 4
-  track0 26 128 fm
-  existing yes
+  systrack 0 both 26 128 fm
   secbase 1
   imdmode 3
   os 2.2
@@ -727,7 +728,7 @@ end
 
 diskdef atr8000-ss
   desc "SWP ATR8000, 200K (40 track single-sided)"
-  source "Worked out from three discs in Don Maslin's archive (atr8k382, atr8kbio, atr8kmdm): sector order, reserved tracks and directory size are what their files need to read on. The real discs have other system tracks of a shape of their own."
+  source "Worked out from three discs in Don Maslin's archive (atr8k382, atr8kbio, atr8kmdm): sector order, reserved tracks and directory size are what their files need to read on. As data discs are: a disc to start from has tracks 0 and 1 of one 128-byte and nine 512-byte sectors, which a definition can't describe."
   seclen 1024
   tracks 40
   heads 1
@@ -736,7 +737,6 @@ diskdef atr8000-ss
   maxdir 64
   skew 0
   boottrk 2
-  existing yes
   secbase 1
   imdmode 5
   os 2.2
@@ -744,7 +744,7 @@ end
 
 diskdef atr8000-ds
   desc "SWP ATR8000, 400K (40 track double-sided)"
-  source "Worked out from one disc in Don Maslin's archive (atr8000): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. The real discs have other system tracks of a shape of their own."
+  source "Worked out from one disc in Don Maslin's archive (atr8000): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. Side 0 of cylinders 0 and 1 has one 128-byte and nine 512-byte sectors, which a definition can't describe."
   seclen 1024
   tracks 80
   heads 2
@@ -895,7 +895,7 @@ end
 
 diskdef itt-3290
   desc "ITT 3290, RC850, 8-inch double-sided, 15 x 512"
-  source "Worked out from one disc in Don Maslin's archive (itt3290): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. The real discs have other system tracks of a shape of their own."
+  source "Worked out from one disc in Don Maslin's archive (itt3290): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. Its track 0 is single density on side 0 and 26 x 256 on side 1."
   seclen 512
   tracks 154
   heads 2
@@ -905,8 +905,8 @@ diskdef itt-3290
   maxdir 128
   skew 4
   boottrk 4
-  track0 26 128 fm
-  existing yes
+  systrack 0 0 26 128 fm
+  systrack 0 1 26 256 mfm
   secbase 1
   imdmode 3
   os 2.2
@@ -931,7 +931,7 @@ end
 
 diskdef adc-super8
   desc "Advanced Digital Super Six and Super Quad, 8-inch double-sided, 8 x 1024"
-  source "Worked out from one disc in Don Maslin's archive (adc-cpm): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. The real discs have other system tracks of a shape of their own."
+  source "Worked out from one disc in Don Maslin's archive (adc-cpm): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only. Its track 0 is single density on both sides."
   seclen 1024
   tracks 154
   heads 2
@@ -941,8 +941,7 @@ diskdef adc-super8
   maxdir 256
   skew 0
   boottrk 2
-  track0 26 128 fm
-  existing yes
+  systrack 0 both 26 128 fm
   secbase 1
   imdmode 3
   os 2.2
@@ -976,7 +975,7 @@ diskdef lnw80
   maxdir 64
   skew 5
   boottrk 3
-  track0 10 256 fm
+  track0 10 256 fm 0
   secbase 1
   imdmode 5
   os 2.2

@@ -1,0 +1,35 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "good",
+            "op": "new",
+            "path": "img-good.raw",
+            "vol": ""
+        }
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-good.raw",
+    "ok": true,
+    "result": {
+        "file": "img-good.raw",
+        "format": "good",
+        "volumes": [
+            "cpm"
+        ]
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+        "defs: diskdef track0-too skipped: track0 and systrack can't be used together: give track 0 a systrack line too",
+        "defs: diskdef past-boot skipped: systrack: cylinder 2 side 0 isn't in the boot area",
+        "defs: diskdef twice skipped: systrack: cylinder 1 side 0 is given twice",
+        "defs: diskdef no-such skipped: systrack: the disc has no such track",
+        "defs: diskdef side2 skipped: line 72: 'systrack 0 2 16 256 mfm' not understood"
+    ]
+}

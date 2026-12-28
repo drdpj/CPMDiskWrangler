@@ -1,0 +1,28 @@
+{
+    "changes": [
+    ],
+    "command": "new",
+    "dryRun": false,
+    "error": {
+        "code": 2,
+        "kind": "usage",
+        "message": "unknown format 'track0-too': defs: diskdef track0-too skipped: track0 and systrack can't be used together: give track 0 a systrack line too",
+        "path": null
+    },
+    "exit": 2,
+    "image": "q.raw",
+    "ok": false,
+    "result": {
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+        "defs: diskdef track0-too skipped: track0 and systrack can't be used together: give track 0 a systrack line too",
+        "defs: diskdef past-boot skipped: systrack: cylinder 2 side 0 isn't in the boot area",
+        "defs: diskdef twice skipped: systrack: cylinder 1 side 0 is given twice",
+        "defs: diskdef no-such skipped: systrack: the disc has no such track",
+        "defs: diskdef side2 skipped: line 72: 'systrack 0 2 16 256 mfm' not understood"
+    ]
+}

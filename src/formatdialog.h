@@ -28,6 +28,7 @@ QString detectionText(const Detect::Result &r);
 class QCheckBox;
 class QComboBox;
 class QDialogButtonBox;
+class QFormLayout;
 class QGroupBox;
 class QLabel;
 class QLineEdit;
@@ -59,6 +60,7 @@ private:
     QDialogButtonBox *makeButtons();
     void addCandidate(const Detect::Candidate &c, bool select);
     void fillForm(const Cpm::Format &f);
+    void showSysTracks(const Cpm::Format &f);
     bool formFormat(Cpm::Format *f, QString *err) const;
     bool evaluateFormat(const Cpm::Format &f, Detect::Candidate *out, QString *err);
 
@@ -69,6 +71,9 @@ private:
     QPlainTextEdit *m_details;
     QCheckBox *m_allow, *m_ptr16, *m_complement;
     QLabel *m_formErr;
+    QVector<Cpm::SysTracks> m_sysTracks;    // the format's own, kept until track 0's row is changed
+    QLabel *m_sysTracksText;
+    QFormLayout *m_form = nullptr;
     QComboBox *m_seclen, *m_sides, *m_bls, *m_os, *m_t0seclen, *m_t0fm, *m_rawSides;
     QSpinBox *m_sectrk, *m_tracks, *m_heads, *m_boot, *m_skew, *m_maxdir, *m_dirblks, *m_dsm, *m_t0sectrk;
     QLineEdit *m_skewtab;

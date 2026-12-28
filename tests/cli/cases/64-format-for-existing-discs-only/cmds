@@ -1,2 +1,2 @@
-$TOOL new q.imd --format=epson-qx10 --json
+$TOOL new q.imd --format=atr8000-ds --json
 $TOOL new img.imd --format=nec-pc8801 --json

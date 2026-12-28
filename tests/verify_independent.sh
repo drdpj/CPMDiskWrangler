@@ -64,6 +64,32 @@ PY
                 cmp -s <(tail -c +$((t0 + 1)) "$img") <(tail -c +$((sectrk * seclen + 1)) "$base".logical); then
                echo "ok   $name: raw image is in logical order, track 0 at its own $t0 bytes"
              else echo "FAIL $name: raw image is not the logical image (track 0 at its own size)"; fail=1; fi
+           elif grep -q '^ *systrack' "$dd"; then
+             # several tracks at their own sizes (systrack): each blank and of its size, every other track the logical image's,
+             # and nothing more in the file
+             heads=$(sed -n "/^diskdef $name\$/,/^end/p" "$defs" | awk '/^ *heads/{print $2}')
+             if r=$(python3 -I - "$dd" "$img" "$base".logical "$tracks" "$heads" "$((sectrk * seclen))" <<'PY'
+import re, sys
+text, img, logical = open(sys.argv[1]).read(), *(open(a, 'rb').read() for a in sys.argv[2:4])
+tracks, heads, full = map(int, sys.argv[4:7])
+own = {}
+for first, last, side, n, size in re.findall(r'^ *systrack (\d+)(?:-(\d+))? (0|1|both) (\d+) (\d+) ', text, re.M):
+    for c in range(int(first), int(last or first) + 1):
+        for h in range(heads) if side == 'both' else [int(side)]:
+            own[c * heads + h] = int(n) * int(size)
+at = 0
+for t in range(tracks):
+    size = own.get(t, full)
+    want = b'\xe5' * size if t in own else logical[t * full:(t + 1) * full]
+    if not own or img[at:at + size] != want:
+        sys.exit('track %d differs' % t)
+    at += size
+if at != len(img):
+    sys.exit('the file has %d bytes, its tracks %d' % (len(img), at))
+print('%d tracks at their own sizes' % len(own))
+PY
+             ); then echo "ok   $name: raw image is in logical order, $r"
+             else echo "FAIL $name: raw image is not the logical image (system tracks at their own sizes)"; fail=1; fi
            else
              cmp -s "$img" "$base".logical && echo "ok   $name: raw image is in logical order" || { echo "FAIL $name: raw image is not the logical image"; fail=1; }
            fi

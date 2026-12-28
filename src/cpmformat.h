@@ -38,6 +38,17 @@ QString sideOrderName(SideOrder s);   // "alt", "outback", "outout", "altrev"
 inline void invertBytes(QByteArray *b) { for (char &c : *b) c = char(~c); }
 QString osName(Os o);                 // "2.2", "3", "p2dos", "zsys"
 
+// System tracks with a shape of their own, a line of a definition:
+// "systrack CYL[-CYL] 0|1|both SECTRK SECLEN fm|mfm [FIRSTID]".
+struct SysTracks {
+    int firstCyl = 0, lastCyl = 0;
+    int side = -1;                // -1: both
+    int sectrk = 0, seclen = 0, firstId = -1;
+    bool fm = false;
+    bool covers(int cyl, int head) const { return cyl >= firstCyl && cyl <= lastCyl && (side < 0 || side == head); }
+    QString shape() const;        // "16 x 256 MFM"
+};
+
 struct Format {
     // ----- as written in a diskdefs file
     QString name;                 // e.g. "ibm-3740"
@@ -83,6 +94,9 @@ struct Format {
     // double-density disc. It must lie in the boot area (the filesystem never reads it). 0 = like the others.
     int t0sectrk = 0, t0seclen = 0, t0firstId = -1;
     bool t0fm = false;
+    // "systrack" lines, for discs with more tracks of their own shapes than track0 can say (the Epson QX-10's first two
+    // cylinders; issue #12). All in the boot area. Never together with track0: one line for cylinder 0 side 0 is one.
+    QVector<SysTracks> sysTracks;
     // "separatesides yes": a two-sided disc that holds a separate filesystem on each side (as Research Machines
     // double-sided discs do); tracks etc. describe one side. fixedHead (not in the file) picks the side read.
     bool separateSides = false;
@@ -90,8 +104,8 @@ struct Format {
     // "twosided yes": this single-sided definition also exists as a two-sided disc holding a separate filesystem on
     // each side (Research Machines'), which File > New disc image can make (separateSides, each side its own track 0).
     bool twoSidedOk = false;
-    // "existing yes": for reading and changing discs, not for making them: the real ones have more tracks of a shape of
-    // their own than a definition can say (issue #12), so a new one would be wrong.
+    // "existing yes": for reading and changing discs, not for making them: the real ones have tracks a definition can't
+    // describe (two sizes of sector on one track: the ATR8000's), so a new one would be wrong.
     bool existingOnly = false;
     // "acorndfs yes": side 0's track 0 holds the Acorn DFS catalogue Acorn's CP/M writes ("Acorn CP/M", one
     // locked file $.CPMDISC covering the side) so the BBC's DFS sees the disc as full. In the boot area, so the
@@ -120,6 +134,13 @@ struct Format {
     bool derive(QString *err);    // fills the derived fields; false if the parameters are inconsistent
     // Where logical sector lsec (absolute) is on a disc with imageHeads heads: false if out of range.
     bool locate(int lsec, int *cyl, int *head, int *idx) const;
+    // The shape of track (cyl, head), if it isn't the usual one (track0, systrack). False: it is.
+    bool ownTrack(int cyl, int head, SysTracks *shape = nullptr) const;
+    bool hasOwnTracks() const { return t0sectrk > 0 || !sysTracks.isEmpty(); }
+    void setSysTracks(const QVector<SysTracks> &lines);     // or track0, where that says the same
+    QString ownTracksText() const;                          // "track 0: 26 x 128 FM", "cylinders 0-1: 16 x 256 MFM"
+    // A raw image of the format with every track at its own size, the sides in turn.
+    dw::device::RawLayout rawLayout() const;
     // ImageDisk and DSK give a track's sector count and each sector ID one byte: a hard disc's layout of 256 or more
     // sectors to a track (or IDs past 255) is only ever a raw image
     bool rawOnly() const;

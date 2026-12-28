@@ -58,14 +58,25 @@ bool pcwSpec(const dw::device::Container &img, Cpm::Format *out) {
     return true;
 }
 
+// Whether a raw layout with tracks of their own sizes gives cylinder 0 side 0 the shape this format does, if the format
+// has such tracks.
+static bool track0Fits(const Cpm::Format &f, const dw::device::RawLayout &l) {
+    if (!f.hasOwnTracks() || l.everyTrackAlike()) return true;
+    Cpm::SysTracks t;
+    const bool own = f.ownTrack(0, 0, &t);
+    int n = 0, size = 0;
+    l.shapeOf(0, 0, &n, &size);
+    return n == (own ? t.sectrk : f.sectrk) && size == (own ? t.seclen : f.seclen);
+}
+
 bool physicallyFits(const Cpm::Format &f, const dw::device::Container &img, const dw::device::Shape &sh) {
     if (img.kind() == dw::device::Kind::Raw) {
         const dw::device::RawLayout &l = img.rawLayout();
-        if (f.t0sectrk > 0 && l.t0sectrk > 0 && (f.t0sectrk != l.t0sectrk || f.t0seclen != l.t0seclen)) return false;
+        if (!track0Fits(f, l)) return false;
         // side after side, every track alike: where side 1 starts was worked out from a format's cylinders, so f has as
         // many. A separate disc on each side only if its track 0 is padded to a full track or, a format that exists with
         // a disc on each side, has no shape of its own (rm-sd).
-        if (l.sideBySide && l.heads == 2 && l.t0sectrk == 0 &&
+        if (l.sideBySide && l.heads == 2 && l.everyTrackAlike() &&
             (f.cylinders != l.cyls || (f.separateSides && f.t0sectrk == 0 && !f.twoSidedOk))) return false;
         if (f.separateSides) return f.seclen == l.seclen && f.sectrk == l.sectrk && l.heads == 2 && f.cylinders <= l.cyls;
         return f.seclen == l.seclen && f.sectrk == l.sectrk && f.physHeads == l.heads && f.cylinders <= l.cyls &&
@@ -199,7 +210,7 @@ static double plausibleGeometry(const dw::device::RawLayout &l) {
 static QString readingSignature(const Candidate &c) {
     const Cpm::Format &f = c.fmt;
     for (int i = 0; i < f.xlat.size(); ++i) if (f.xlat[i] != i) return QString();
-    if (c.fromLibrary || c.fmt.torch || c.raw.t0sectrk > 0) return QString();
+    if (c.fromLibrary || c.fmt.torch || !c.raw.everyTrackAlike()) return QString();
     return QString("%1|%2|%3|%4|%5|%6").arg(qint64(f.dataStart) * f.seclen).arg(qint64(f.tracks) * f.sectrk * f.seclen).arg(f.blocksize)
         .arg(f.maxdir).arg(f.physHeads == 2 ? int(f.sides) : 0).arg(c.evidence.isEmpty() ? QString() : c.evidence.first());
 }
@@ -226,13 +237,25 @@ static void addSidedLayouts(QVector<RawLayout> *layouts, RawLayout l, bool oneSi
     addLayout(layouts, l);
 }
 
-// A format with a track 0 of its own size: one side, or two sides, each side with its own track 0 - a disc with a
-// filesystem per side, or one over both sides.
-static void addOwnTrack0Layouts(QVector<RawLayout> *layouts, const Cpm::Format &f, qint64 size) {
+// A format with a track 0, or more system tracks, of their own size: one side, or two sides, each side with its own
+// track 0 (a disc with a filesystem per side, or one over both sides), or side 0 only; and as the format says.
+static void addOwnTrackLayouts(QVector<RawLayout> *layouts, const Cpm::Format &f, qint64 size) {
     RawLayout l;
-    l.seclen = f.seclen; l.sectrk = f.sectrk; l.t0sectrk = f.t0sectrk; l.t0seclen = f.t0seclen;
+    l.seclen = f.seclen; l.sectrk = f.sectrk;
     l.cyls = f.physHeads == 1 ? f.tracks : f.cylinders;
-    addSidedLayouts(layouts, l, f.physHeads == 1, size);
+    Cpm::SysTracks t0;
+    if (f.ownTrack(0, 0, &t0)) {
+        l.t0sectrk = t0.sectrk;
+        l.t0seclen = t0.seclen;
+        addSidedLayouts(layouts, l, f.physHeads == 1, size);
+    }
+    if (f.physHeads == 2 && !f.separateSides) {
+        if (!f.sysTracks.isEmpty()) addSidedLayouts(layouts, f.rawLayout(), false, size);
+        RawLayout side0 = l;
+        side0.t0sectrk = side0.t0seclen = 0;
+        side0.own.append({0, 0, t0.sectrk, t0.seclen});
+        if (t0.sectrk > 0) addSidedLayouts(layouts, side0, false, size);
+    }
     // track 0 padded to a full track (cpmdw --track0=padded, and other tools'): every track alike
     l.t0sectrk = l.t0seclen = 0;
     addSidedLayouts(layouts, l, f.physHeads == 1, size);
@@ -303,7 +326,7 @@ static void addShortTrack0Layouts(QVector<RawLayout> *layouts, qint64 size) {
 static QVector<RawLayout> rawLayouts(qint64 size) {
     QVector<RawLayout> layouts;
     for (const Cpm::Format &f : Cpm::library()) {
-        if (f.t0sectrk > 0 && !f.offsetSectors) addOwnTrack0Layouts(&layouts, f, size);
+        if (f.hasOwnTracks() && !f.offsetSectors) addOwnTrackLayouts(&layouts, f, size);
         else addEvenLayouts(&layouts, f, size);
     }
     addCommonLayouts(&layouts, size);
@@ -359,7 +382,7 @@ bool evaluateChosen(dw::device::Container &img, const Cpm::Format &f, Candidate 
     const auto tryLayouts = [&](const Cpm::Format &g) {
         // the usual layout first (kept when another reads no better), then the ones detection tries for a known format
         QVector<RawLayout> layouts = {Cpm::rawLayoutFor(g, img.rawFileSize())};
-        if (g.t0sectrk > 0 && !g.offsetSectors) addOwnTrack0Layouts(&layouts, g, img.rawFileSize());
+        if (g.hasOwnTracks() && !g.offsetSectors) addOwnTrackLayouts(&layouts, g, img.rawFileSize());
         else addEvenLayouts(&layouts, g, img.rawFileSize());
         layouts = withSides(layouts, sides);
         for (const RawLayout &l : std::as_const(layouts)) {
@@ -391,7 +414,7 @@ struct Attempt {
         : img(image), numbers(n), shape(shapeWith(image, n)),
           raw(image.kind() == dw::device::Kind::Raw), heads(raw ? l.heads : shape.heads),
           cyls(raw ? l.cyls : shape.cyls), seclen(raw ? l.seclen : shape.seclen), sectrk(raw ? l.sectrk : shape.sectrk),
-          sideAfterSide(raw && l.sideBySide && l.heads == 2 && l.t0sectrk == 0), sidesGiven(given) {}
+          sideAfterSide(raw && l.sideBySide && l.heads == 2 && l.everyTrackAlike()), sidesGiven(given) {}
     bool fits(const Cpm::Format &f) const { return physicallyFits(f, img, shape); }
 
     static dw::device::Shape shapeWith(const dw::device::Container &img, const Cpm::Numbering &n) {
@@ -609,7 +632,8 @@ static QVector<Candidate> searchLayouts(const Attempt &a, const RawLayout &layou
 static void addBestFound(const Attempt &a, const QVector<Candidate> &found, QVector<Candidate> *all) {
     for (int i = 0; i < found.size() && (i < 16 || found[i].score == found[15].score); ++i) {
         Candidate c = evaluate(a.img, found[i].fmt, true);
-        if (const Cpm::Format *known = libraryMatch(c.fmt, a.shape.firstId, !a.raw)) {
+        const Cpm::Format *known = libraryMatch(c.fmt, a.shape.firstId, !a.raw);
+        if (known && (!a.raw || track0Fits(*known, a.img.rawLayout()))) {
             Cpm::Format named = *known;
             QString e;
             named.derive(&e);
@@ -634,12 +658,12 @@ static void addBestFound(const Attempt &a, const QVector<Candidate> &found, QVec
 // track 0 lies in the boot area, where the filesystem never reads.
 static void recordOwnTrack0(const dw::device::Container &img, Candidate *c) {
     Cpm::Format &f = c->fmt;
-    if (f.torch || f.t0sectrk > 0 || f.offsetSectors || f.separateSides || f.boottrk < 1) return;
+    if (f.torch || f.hasOwnTracks() || f.offsetSectors || f.separateSides || f.boottrk < 1) return;
     int n = 0, len = 0;
     bool fm = true;
     if (img.kind() == dw::device::Kind::Raw) {
-        n = c->raw.t0sectrk;
-        len = c->raw.t0seclen;
+        c->raw.shapeOf(0, 0, &n, &len);
+        if (n == c->raw.sectrk && len == c->raw.seclen) n = 0;
     } else if (const dw::device::Track *t0 = img.track(0, 0)) {
         const dw::device::Shape sh = Cpm::shapeFor(img, f);
         bool oneSize = !t0->secs.isEmpty();

@@ -313,8 +313,10 @@ bool MainWindow::askSaveAs(QString *path, dw::device::Kind *kind) {
     const QString sdsk = "Standard DSK image (*.dsk)";
     const QString raw = "Raw sector image (*.img *.raw *.bin *.dsk *.h8d *.ima)";
     // a format whose track 0 has a shape of its own: a raw image keeps it at its own size, or padded to a full track
-    const bool ownT0 = m_doc.store(0) && m_doc.store(0)->format().t0sectrk > 0;
-    const QString rawPad = "Raw sector image, track 0 padded to a full track (*.img *.raw *.bin *.dsk *.h8d *.ima)";
+    const bool ownT0 = m_doc.store(0) && m_doc.store(0)->format().hasOwnTracks();
+    const bool more = ownT0 && !m_doc.store(0)->format().sysTracks.isEmpty();
+    const QString pad = more ? ", system tracks padded to full tracks" : ", track 0 padded to a full track";
+    const QString rawPad = "Raw sector image" + pad + " (*.img *.raw *.bin *.dsk *.h8d *.ima)";
     // a two-sided disc: a raw image keeps a raw image's order of the sides, or has the usual one; or else the other
     const Cpm::Format *f = m_doc.store(0) ? &m_doc.store(0)->format() : nullptr;
     const bool twoSides = f && f->physHeads == 2 && !f->offsetSectors && !f->complement;
@@ -322,7 +324,7 @@ bool MainWindow::askSaveAs(QString *path, dw::device::Kind *kind) {
     const Cpm::RawSides otherOrder = sequential ? Cpm::RawSides::Interleaved : Cpm::RawSides::Sequential;
     const QString other = QString("Raw sector image, %1").arg(sequential ? "the sides in turn" : "side 0 then side 1");
     const QString suffixes = " (*.img *.raw *.bin *.dsk *.h8d *.ima)";
-    const QString rawOther = other + suffixes, rawPadOther = other + ", track 0 padded to a full track" + suffixes;
+    const QString rawOther = other + suffixes, rawPadOther = other + pad + suffixes;
     QString filter = imd;
     QString name = QFileInfo(image().path()).completeBaseName() + ".imd";
     switch (image().kind()) {

@@ -1,0 +1,192 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.raw",
+    "ok": true,
+    "result": {
+        "app": {
+            "charset": "ascii",
+            "confidence": "medium",
+            "format": {
+                "description": "Epson QX-10, 400K (40 track double-sided)",
+                "diskdef": "diskdef epson-qx10\n  seclen 512\n  tracks 80\n  sides alt\n  sectrk 10\n  blocksize 2048\n  maxdir 128\n  skew 0\n  systrack 0-1 both 16 256 mfm\n  boottrk 4\n  os 2.2\nend",
+                "name": "epson-qx10",
+                "origin": "built-in",
+                "summary": "10 x 512 bytes/track, 80 tracks (2 sides, alt), no skew, 4 boot tracks (cylinders 0-1: 16 x 256 MFM), 2K blocks, 128 directory entries, CP/M 2.2, 380K"
+            },
+            "fromLibrary": true,
+            "kind": "cpm",
+            "lowerCaseNames": false,
+            "os": "2.2",
+            "physical": "raw sector image: 40 cylinders, 2 sides, 10 x 512-byte sectors per track, 4 tracks of another shape (raw: 405504 bytes)",
+            "safeToWrite": false,
+            "separateSides": false,
+            "why": "Other layouts (e.g. 16 x 256 bytes/track, 80 tracks (2 sides, alt), no skew, 4 boot tracks, 2K blocks, 128 directory entries, CP/M 2.2, 304K) list the same files; they differ in how new files would be written."
+        },
+        "candidates": [
+            {
+                "description": "CP/M disc (epson-qx10)",
+                "evidence": [
+                    "signature:0a22bbe3546e377d2122deaab0ee0b37",
+                    "1 files in 5 directory entries",
+                    "block counts match record counts in 5 of 5 entries",
+                    "the first file block follows the directory",
+                    "text files read as text: 1 of 1",
+                    "a known format (built-in)",
+                    "track 0 is 16 x 256 MFM, as this format's is"
+                ],
+                "fsId": "cpm",
+                "name": "CP/M",
+                "notes": [
+                    "Other layouts (e.g. 16 x 256 bytes/track, 80 tracks (2 sides, alt), no skew, 4 boot tracks, 2K blocks, 128 directory entries, CP/M 2.2, 304K) list the same files; they differ in how new files would be written."
+                ],
+                "probe": "cpm",
+                "safeToWrite": false,
+                "supported": true,
+                "tier": "likely"
+            }
+        ],
+        "chosen": {
+            "description": "CP/M disc (epson-qx10)",
+            "evidence": [
+                "signature:0a22bbe3546e377d2122deaab0ee0b37",
+                "1 files in 5 directory entries",
+                "block counts match record counts in 5 of 5 entries",
+                "the first file block follows the directory",
+                "text files read as text: 1 of 1",
+                "a known format (built-in)",
+                "track 0 is 16 x 256 MFM, as this format's is"
+            ],
+            "fsId": "cpm",
+            "name": "CP/M",
+            "notes": [
+                "Other layouts (e.g. 16 x 256 bytes/track, 80 tracks (2 sides, alt), no skew, 4 boot tracks, 2K blocks, 128 directory entries, CP/M 2.2, 304K) list the same files; they differ in how new files would be written."
+            ],
+            "probe": "cpm",
+            "safeToWrite": false,
+            "supported": true,
+            "tier": "likely"
+        },
+        "container": {
+            "kind": "raw",
+            "name": "raw sector image",
+            "readOnly": false,
+            "size": 405504
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 128,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 123,
+                    "free": 231424,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 389120
+                },
+                "label": "CP/M",
+                "readOnly": true,
+                "readOnlyWhy": "the format is not confirmed; use --format=epson-qx10",
+                "vol": "cpm",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

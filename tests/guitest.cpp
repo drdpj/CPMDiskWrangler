@@ -622,6 +622,52 @@ int main(int argc, char **argv) {
     }
 
     printf("== read-only rules\n");
+    printf("== system tracks of their own shapes (systrack): New disc image, and the format window keeps them\n");
+    {
+        NewDiscDialog nd;
+        QComboBox *kind = nullptr;
+        for (QComboBox *c : nd.findChildren<QComboBox *>()) if (c->findText("Raw sector image (.IMG)") >= 0) kind = c;
+        QCheckBox *pad = nullptr;
+        for (QCheckBox *c : nd.findChildren<QCheckBox *>()) if (c->text().startsWith("Pad ")) pad = c;
+        CHECK(kind && pad && nd.selectFormat("rm-dd") && pad->text().contains("track 0"), "one odd track: track 0 is padded");
+        CHECK(!nd.selectFormat("atr8000-ds") && nd.selectFormat("epson-qx10") && pad->text().contains("system tracks"),
+              "the QX-10 is offered, the ATR8000's boot disc isn't: " + pad->text());
+        kind->setCurrentIndex(kind->findText("Raw sector image (.IMG)"));
+        CHECK(pad->isEnabled(), "its system tracks can be padded in a raw image");
+        shot(&nd, wd + "/shots/new-disc-systracks.png");
+
+        const Cpm::Format &qx = *Cpm::findFormat("epson-qx10");
+        const QString path = wd + "/qx.img";
+        MainWindow Q;
+        CHECK(Q.newImage(path, dw::device::Kind::Raw, qx, false, QString()) && QFileInfo(path).size() == 405504, "a raw QX-10 disc, its tracks at their own size");
+        Q.importPaths({wd + "/host/readme.txt"}, -1);
+        CHECK(Q.save() && Q.saveAs(wd + "/qx.imd", dw::device::Kind::Imd) && V(Q).files().size() == 1, "saved as ImageDisk with its file");
+        const dw::device::Container &c = Q.document()->container();
+        CHECK(c.sectorCount(1, 1) == 16 && c.sectorCount(2, 0) == 10, "two cylinders of 16 sectors, then 10");
+
+        FormatDialog fd(&Q.document()->container(), Q.detection(), 0, true, &Q);
+        QString err;
+        CHECK(fd.tryDiskdef(qx.toDiskdef(), &err) && fd.chosen().fmt.sysTracks.size() == 1, "its diskdef is read with them " + err);
+        QLabel *text = nullptr;
+        for (QLabel *l : fd.findChildren<QLabel *>()) if (l->text() == "cylinders 0-1: 16 x 256 MFM") text = l;
+        QPushButton *tryBtn = nullptr;
+        for (QPushButton *b : fd.findChildren<QPushButton *>()) if (b->text() == "Try these settings") tryBtn = b;
+        CHECK(text && tryBtn, "the form shows the system tracks");
+        if (text && tryBtn) {
+            shot(&fd, wd + "/shots/format-systracks.png");
+            tryBtn->click();
+            CHECK(fd.chosen().fmt.sysTracks.size() == 1, "trying the form keeps them");
+            QSpinBox *t0 = nullptr;
+            for (QSpinBox *b : fd.findChildren<QSpinBox *>()) if (b->specialValueText() == "like the others") t0 = b;
+            CHECK(t0 && t0->value() == 16, "track 0's row has its shape");
+            if (t0) t0->setValue(0);
+            CHECK(text->text().isEmpty(), "changing track 0's row by hand replaces them");
+            for (QSpinBox *b : fd.findChildren<QSpinBox *>()) if (b->value() == 4) b->setValue(6);      // (boot tracks: no known format's layout)
+            tryBtn->click();
+            CHECK(fd.chosen().fmt.boottrk == 6 && !fd.chosen().fmt.hasOwnTracks(), "and the reading has none");
+        }
+    }
+
     if (a.size() >= 2) {
         QFile::copy(a[1], wd + "/osborne.imd");
         MainWindow D;

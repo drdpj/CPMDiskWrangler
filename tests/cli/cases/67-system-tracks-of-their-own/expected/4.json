@@ -1,0 +1,28 @@
+{
+    "changes": [
+        {
+            "from": "img.raw",
+            "note": "imd",
+            "op": "convert",
+            "path": "img-a.imd",
+            "vol": ""
+        }
+    ],
+    "command": "convert",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.raw",
+    "ok": true,
+    "result": {
+        "container": "ImageDisk (.IMD)",
+        "out": "img-a.imd",
+        "size": 155182
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}
