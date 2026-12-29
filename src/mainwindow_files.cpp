@@ -109,9 +109,13 @@ void MainWindow::viewSelected() {
     QString t = QString("%1:%2").arg(r.user).arg(toHostName(r.name));
     if (sides() > 1) t = QString("side %1 ").arg(r.side) + t;
     const int blank = Cpm::neverWrittenIn(r.name, files[0].data, vol(qBound(0, r.side, 1)).format().seclen);
-    const QString note = blank < 0 ? QString()
-        : QString("Part of this file was never written: there is a blank sector (all E5) at byte %1. ").arg(blank) +
-              Cpm::neverWrittenWhy();
+    QString note;
+    if (blank >= 0) {
+        int end = blank;
+        while (end < files[0].data.size() && files[0].data[end] == char(0xE5)) ++end;
+        note = QString("Part of this file was never written: the %1 bytes from byte %2 on are blank (all E5). ")
+                   .arg(end - blank).arg(blank) + Cpm::neverWrittenWhy();
+    }
     auto *v = new ViewerDialog(t, files[0].data, this, m_natId, note);
     v->show();
 }

@@ -593,16 +593,10 @@ QStringList MainWindow::formatInfo() const {
 }
 
 void MainWindow::refreshSystemButton() {
-    QVector<Cpm::Format> formats;
-    for (int side = 0; side < sides(); ++side) formats << vol(side).format();
     const auto staged = image().snapshot();
-    bool same = m_system.path == image().path() && m_system.staged == staged &&
-        m_system.formats.size() == formats.size();
-    for (int i = 0; same && i < formats.size(); ++i)
-        same = m_system.formats[i].sameLayout(formats[i]) && m_system.formats[i].fixedHead == formats[i].fixedHead;
-    if (!same) {
-        m_system = {image().path(), staged, formats, {}};
-        for (const Cpm::Format &f : std::as_const(formats)) m_system.sides << Cpm::readSystem(image(), f);
+    if (m_system.reading != m_doc.readings() || m_system.staged != staged) {
+        m_system = {m_doc.readings(), staged, {}};
+        for (int side = 0; side < sides(); ++side) m_system.sides << Cpm::readSystem(image(), vol(side).format());
     }
     const Cpm::System s = m_system.sides.value(currentSide());
     m_systemBtn->setVisible(s.state != Cpm::System::NoTracks);

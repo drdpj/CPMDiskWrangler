@@ -94,7 +94,7 @@ QString sameArchivedSystem(const dw::device::Container &img, const Format &f, co
                            const QVector<ArchivedSystem> &archive, QStringList *alike = nullptr);
 bool archiveSystem(const dw::device::Container &img, const Format &f, const System &s, const QString &name,
                    const QString &note, QString *err);
-// Another name and note for one there.
+// Another name and note for one there: nothing else in its file changes.
 bool editArchivedSystem(const ArchivedSystem &a, const QString &name, const QString &note, QString *err);
 
 // Why it can't go on a disc whose system tracks have this shape, or empty.

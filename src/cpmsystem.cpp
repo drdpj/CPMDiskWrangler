@@ -265,9 +265,9 @@ QString archivedSystemPath(const QString &name, QString *err) {
 }
 
 const ArchivedSystem *findArchived(const QVector<ArchivedSystem> &archive, const QString &name) {
+    for (const ArchivedSystem &a : archive) if (a.name == name.trimmed()) return &a;
     const ArchivedSystem *found = nullptr;
     for (const ArchivedSystem &a : archive) {
-        if (a.name == name.trimmed()) return &a;
         if (a.name.compare(name.trimmed(), Qt::CaseInsensitive) != 0) continue;
         if (found) return nullptr;                                       // (which one?)
         found = &a;
@@ -455,10 +455,31 @@ bool editArchivedSystem(const ArchivedSystem &old, const QString &name, const QS
         *err = QString("there is a \"%1\" already").arg(QFileInfo(there).completeBaseName());
         return false;
     }
-    ArchivedSystem a = old;
-    a.note = note;
-    dw::device::Container c;
-    if (!c.open(old.path, err) || !saveTracks(c.onlyTracks(tracksOf(c), commentFor(a)), old.path, err)) return false;
+    // Only the note's line of the file changes: whatever else its header and comment say stays (it may be someone
+    // else's file).
+    QFile in(old.path);
+    if (!in.open(QIODevice::ReadOnly)) { *err = in.errorString(); return false; }
+    QByteArray bytes = in.readAll();
+    in.close();
+    const int end = bytes.indexOf(char(0x1A));
+    if (end < 0) { *err = "not an ImageDisk file"; return false; }
+    QByteArray head = bytes.left(end);
+    const bool closed = head.endsWith("\r\n");
+    if (closed) head.chop(2);
+    QList<QByteArray> lines = head.split('\n');
+    for (int i = lines.size() - 1; i > 0; --i) if (lines[i].startsWith("Note: ")) lines.removeAt(i);
+    for (int i = 0; i + 1 < lines.size(); ++i) if (!lines[i].endsWith('\r')) lines[i] += '\r';
+    QByteArray last = lines.takeLast();
+    if (last.endsWith('\r')) last.chop(1);
+    lines << last;
+    const QString text = QString(note).remove(QChar(0x1A)).simplified();
+    head = lines.join('\n');
+    if (!text.isEmpty()) head += "\r\nNote: " + text.toUtf8();
+    QSaveFile out(old.path);
+    if (!out.open(QIODevice::WriteOnly) || out.write(head + "\r\n" + bytes.mid(end)) < 0 || !out.commit()) {
+        *err = out.errorString();
+        return false;
+    }
     if (path == old.path || QFile::rename(old.path, path)) return true;
     *err = "cannot rename it";
     return false;

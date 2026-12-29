@@ -170,6 +170,8 @@ public:
     // 1: ...") when the format has a filesystem on each side.
     bool attach(const Detect::Candidate &c, QString *err);
     void detach();
+    // Goes up each time a reading is attached: what was worked out from the disc before is out of date.
+    int readings() const { return m_readings; }
     // The file's date and size now: a save refuses to write over the file if either has changed since (open() and a
     // save note them; the window notes them after opening or making a container itself).
     void noteFileState();
@@ -213,6 +215,7 @@ private:
     std::unique_ptr<Store> m_stores[2];               // the filesystem on each side (openStore); outlive the mounts
     QString m_roWhy;
     bool m_safe = true, m_checkOk = true;
+    int m_readings = 0;
     Cpm::Track0Raw m_track0 = Cpm::Track0Raw::Keep;
     Cpm::RawSides m_rawSides = Cpm::RawSides::Auto;
     QDateTime m_fileTime;

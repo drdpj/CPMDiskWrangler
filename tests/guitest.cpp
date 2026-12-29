@@ -406,6 +406,49 @@ int main(int argc, char **argv) {
         CHECK(Cpm::editArchivedSystem(two, "Three", "another", &err) && Cpm::archivedSystems().size() == 1 &&
               Cpm::archivedSystems()[0].name == "Three" && Cpm::archivedSystems()[0].note == "another" &&
               Cpm::archivedSystems()[0].checksum == two.checksum, "another name and note, the same tracks: " + err);
+        {   // someone else's ImageDisk file: only the note's line changes
+            const QString theirs = Cpm::systemArchive() + "/Theirs.imd";
+            QFile in(Cpm::archivedSystems()[0].path);
+            CHECK(in.open(QIODevice::ReadOnly), "read");
+            QByteArray b = in.readAll();
+            b = "IMD 1.17: 01/02/1998 10:11:12\r\nKaypro disc, \x82 from the master\r\nsecond line\r\n" +
+                b.mid(b.indexOf(char(0x1A)));
+            QFile o(theirs);
+            CHECK(o.open(QIODevice::WriteOnly) && o.write(b) == b.size(), "written");
+            o.close();
+            const auto there = [] {
+                const auto all = Cpm::archivedSystems();
+                for (const Cpm::ArchivedSystem &x : all) if (x.name.compare("theirs",
+                    Qt::CaseInsensitive) == 0) return x;
+                return Cpm::ArchivedSystem();
+            };
+            const QString sum = there().checksum;
+            CHECK(!sum.isEmpty() && Cpm::editArchivedSystem(there(), "theirs", "mine", &err) &&
+                  there().name == "theirs", "edited: " + err);
+            QFile n(there().path);
+            CHECK(n.open(QIODevice::ReadOnly) && n.readAll() == QByteArray(b).insert(b.indexOf(char(0x1A)),
+                  "Note: mine\r\n"),
+                  "its header and comment as they were, and the note");
+            n.close();
+            CHECK(Cpm::editArchivedSystem(there(), "theirs", "", &err) && n.open(QIODevice::ReadOnly) &&
+                  n.readAll() == b &&
+                  there().checksum == sum, "the note taken out: the very file it was");
+            n.close();
+            QVector<Cpm::ArchivedSystem> three(3);
+            three[0].name = "FIRST"; three[1].name = "First"; three[2].name = "first";
+            CHECK(Cpm::findArchived(three, "first") == &three[2] && !Cpm::findArchived(three, "fIRST"),
+                  "the exact name before any other");
+            CHECK(QFile::remove(there().path), "taken out");
+        }
+        {   // changed by something else and opened again: the label is worked out afresh
+            Cpm::OpenedDisc other;
+            CHECK(other.open(p, &err), err);
+            for (int c = 0; c < 2; ++c) for (int i = 0; i < 26; ++i) other.container().write(c, 0, i, QByteArray(128,
+                char(0xE5)), &err);
+            CHECK(other.save(&err), "changed outside the window: " + err);
+            CHECK(label->text() == "System: other" && R.openFile(p) && label->text() == "System: none",
+                  "opened again: " + label->text());
+        }
         const QString q = wd + "/system-dd.imd";
         MainWindow O;
         CHECK(O.newImage(q, dw::device::Kind::Imd, *Cpm::findFormat("rm-dd"), false, QString()),
@@ -499,7 +542,7 @@ int main(int argc, char **argv) {
             qDeleteAll(views);
             return text;
         };
-        CHECK(noteOf("GAP.TXT").contains("a blank sector (all E5) at byte 1024. "),
+        CHECK(noteOf("GAP.TXT").contains("the 1024 bytes from byte 1024 on are blank (all E5). "),
               "viewing it says where: " + noteOf("GAP.TXT"));
         CHECK(noteOf("S1F0.TXT").isEmpty(), "viewing a whole file says nothing: " + noteOf("S1F0.TXT"));
         CHECK(V(R, 1).deleteFile(0, "GAP.TXT", &err), "taken off again: " + err);

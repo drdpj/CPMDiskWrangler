@@ -428,6 +428,7 @@ void OpenedDisc::noteFileState() {
 }
 
 void OpenedDisc::detach() {
+    ++m_readings;
     m_disc.clearMounts();
     for (int side = 0; side < 2; ++side) m_stores[side].reset();
     m_checkOk = true;

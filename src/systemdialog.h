@@ -43,8 +43,10 @@ public:
     };
     explicit SystemDialog(const Disc &disc, QWidget *parent = nullptr);
 
-    // Shows the kept systems again: grouped by what each says it is, those the filter and the tick box let through.
-    void fill();
+    // Reads the archive again, and shows it.
+    void load();
+    // Shows the kept systems: grouped by what each says it is, those the filter and the tick box let through.
+    void fill(const QString &select = QString());
     // The one selected, or null.
     const Cpm::ArchivedSystem *selected() const;
     // Puts the selected one on the disc, asking first if something is there (tests: ask false).

@@ -106,8 +106,8 @@ SystemDialog::SystemDialog(const Disc &disc, QWidget *parent) : QDialog(parent),
     lay->addWidget(kept, 1);
     lay->addWidget(box);
 
-    connect(m_filter, &QLineEdit::textChanged, this, &SystemDialog::fill);
-    connect(m_fits, &QCheckBox::toggled, this, &SystemDialog::fill);
+    connect(m_filter, &QLineEdit::textChanged, this, [this] { fill(); });
+    connect(m_fits, &QCheckBox::toggled, this, [this] { fill(); });
     connect(m_tree, &QTreeWidget::itemSelectionChanged, this, &SystemDialog::selectionChanged);
     connect(m_extract, &QPushButton::clicked, this, [this] { extract(m_system,
         QFileInfo(m_disc.img->path()).fileName()); });
@@ -122,7 +122,7 @@ SystemDialog::SystemDialog(const Disc &disc, QWidget *parent) : QDialog(parent),
             err + ".");
     });
     look();
-    fill();
+    load();
     showDisc();
 }
 
@@ -145,9 +145,15 @@ void SystemDialog::showDisc() {
     selectionChanged();
 }
 
-void SystemDialog::fill() {
+void SystemDialog::load() {
     const QString was = selected() ? selected()->name : QString();
+    m_tree->clear();                                                    // (its rows are places in the old list)
     m_archive = Cpm::archivedSystems();
+    fill(was);
+}
+
+void SystemDialog::fill(const QString &select) {
+    const QString was = !select.isEmpty() ? select : selected() ? selected()->name : QString();
     m_tree->clear();
     QMap<QString, QTreeWidgetItem *> groups;
     for (int i = 0; i < m_archive.size(); ++i) {
@@ -258,7 +264,7 @@ void SystemDialog::keep() {
             continue;
         if (!Cpm::archiveSystem(*m_disc.img, m_disc.format, m_system, name, note, &err))
             QMessageBox::warning(this, title, "Not saved: " + err + ".");
-        fill();
+        load();
         showDisc();
         return;
     }
@@ -273,7 +279,7 @@ void SystemDialog::edit() {
             "Not changed: " + err + "."); continue; }
         break;
     }
-    fill();
+    load();
     showDisc();
 }
 
@@ -300,7 +306,7 @@ void SystemDialog::remove() {
         sure("Delete", QString("\"%1\" can't be moved to the wastebasket. Delete it for good?").arg(a.name),
              "You won't be able to get it back.", "Delete for good") && !QFile::remove(a.path))
         QMessageBox::warning(this, "Delete", "It can't be deleted.");
-    fill();
+    load();
     showDisc();
 }
 

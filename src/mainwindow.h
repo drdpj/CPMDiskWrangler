@@ -206,9 +206,8 @@ private:
     // only when the disc has changed.
     void refreshSystemButton();
     struct {
-        QString path;
+        int reading = -1;                                  // OpenedDisc::readings
         dw::device::Container::Snapshot staged;
-        QVector<Cpm::Format> formats;
         QVector<Cpm::System> sides;
     } m_system;
     void autoLower();                  // set it from what the disc holds, or from what was chosen for this disc before
