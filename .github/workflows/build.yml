@@ -5,7 +5,7 @@
 # AppImage, and a .deb that uses the system's Qt for Ubuntu 22.04+ / Debian 12+), each linked to Qt's shared libraries, with the licence of everything shipped compiled into the
 # program (Help > Licences) and copied beside it. Qt 6 by default; "Run workflow" (Actions tab) can build with
 # Qt 5.15 instead, whose packages are named ...-qt5 (on macOS that one is Apple Silicon only, from Homebrew). Every push and pull request builds and keeps the packages as workflow artifacts; pushing a tag
-# v* also publishes them as a GitHub release (which carries the matching source, as the GPL asks; its notes are release-notes/<tag>.md if the repo has that file, else GitHub generates them); a tag with a
+# v* also publishes them as a GitHub release, and so does "Run workflow" with a version, which makes the tag itself once everything has passed (which carries the matching source, as the GPL asks; its notes are release-notes/<tag>.md if the repo has that file, else GitHub generates them); a tag with a
 # suffix, such as v1.0.0-beta.1, makes it a pre-release.
 #
 # The version shown in Help > About is git describe's (version.pri), so a tagged build shows the tag.
@@ -27,15 +27,38 @@ on:
         type: choice
         options: ['6', '5']
         default: '6'
+      version:
+        description: Release this version (v1.2.3) if every check passes; empty just builds
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 env:
   QT: ${{ inputs.qt || '6' }}
+  RELEASE: ${{ inputs.version }}  # Run workflow with a version: a release, whose tag is made last
   QT_MAC_VERSION: 6.8.3          # Qt's official macOS build: 6.8 LTS supports macOS 12 and later
 
 jobs:
+  check:
+    # a release from Run workflow: can this version be released from here? (found out before the builds end)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        if: inputs.version != ''
+        with:
+          fetch-depth: 0
+      - name: Check the version to release
+        if: inputs.version != ''
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || fail "not a version like v1.2.3 or v1.2.3-beta.1: $RELEASE"
+          [ "$GITHUB_REF" = refs/heads/main ] || fail "a release is made from main, not $GITHUB_REF"
+          [ "$QT" = 6 ] || fail "a release is built with Qt 6"
+          ! git rev-parse -q --verify "refs/tags/$RELEASE" >/dev/null || fail "$RELEASE is there already"
+          case "$RELEASE" in *-*) ;; *) [ -f "release-notes/$RELEASE.md" ] || fail "no release-notes/$RELEASE.md" ;; esac
+
   windows:
     runs-on: windows-latest
     defaults:
@@ -61,6 +84,8 @@ jobs:
           # MSYS2's git may call a checkout made by another git "dubious" and refuse it; qmake's git describe
           # (the version shown in Help > About) needs it too
           git config --global --add safe.directory "$(pwd)"
+          # a release from Run workflow: its tag, in this checkout only, for git describe (the real one is made last)
+          [ -z "$RELEASE" ] || git -c user.name=build -c user.email=build@localhost tag -a "$RELEASE" -m "$RELEASE"
           app=$(basename "$(ls ./*.pro | grep -v 'dw\.pro$')" .pro)
           {
             echo "APP=$app"
@@ -196,6 +221,8 @@ jobs:
           echo "$(brew --prefix qt@5)/bin" >> "$GITHUB_PATH"
       - name: Identify
         run: |
+          # a release from Run workflow: its tag, in this checkout only, for git describe (the real one is made last)
+          [ -z "$RELEASE" ] || git -c user.name=build -c user.email=build@localhost tag -a "$RELEASE" -m "$RELEASE"
           app=$(basename "$(ls ./*.pro | grep -v 'dw\.pro$')" .pro)
           {
             echo "APP=$app"
@@ -279,6 +306,8 @@ jobs:
           echo "$HOME/tools" >> "$GITHUB_PATH"
       - name: Identify
         run: |
+          # a release from Run workflow: its tag, in this checkout only, for git describe (the real one is made last)
+          [ -z "$RELEASE" ] || git -c user.name=build -c user.email=build@localhost tag -a "$RELEASE" -m "$RELEASE"
           app=$(basename "$(ls ./*.pro | grep -v 'dw\.pro$')" .pro)
           {
             echo "APP=$app"
@@ -366,11 +395,13 @@ jobs:
         run: bash core/ci/lint.sh
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, macos, linux]
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
+    needs: [check, windows, macos, linux, lint]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      TAG: ${{ inputs.version || github.ref_name }}
     steps:
       - uses: actions/checkout@v5        # for release-notes/<tag>.md, and the source
         with:
@@ -381,16 +412,17 @@ jobs:
           merge-multiple: true
       - name: Make the complete source archive
         # GitHub's own "Source code" archives of a release leave out the core/ submodule
-        run: bash core/ci/source-archive.sh dist "${GITHUB_REPOSITORY##*/}-$GITHUB_REF_NAME-source"
+        run: bash core/ci/source-archive.sh dist "${GITHUB_REPOSITORY##*/}-$TAG-source"
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # a tag with a suffix (v1.0.0-beta.1, v1.0.0-rc.1) is published as a pre-release
           pre=()
-          case "$GITHUB_REF_NAME" in *-*) pre=(--prerelease) ;; esac
+          case "$TAG" in *-*) pre=(--prerelease) ;; esac
           # the notes: release-notes/<tag>.md when the repo has one for this tag, else GitHub's generated ones
           notes=(--generate-notes)
-          [ -f "release-notes/$GITHUB_REF_NAME.md" ] && notes=(--notes-file "release-notes/$GITHUB_REF_NAME.md")
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
+          [ -f "release-notes/$TAG.md" ] && notes=(--notes-file "release-notes/$TAG.md")
+          # (a tag that isn't there yet is made here, on the commit that was built)
+          gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" \
               "${notes[@]}" "${pre[@]}"
