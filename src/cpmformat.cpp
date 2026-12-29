@@ -351,12 +351,31 @@ QVector<Numbering> numberingsWithin(const dw::device::Container &img) {
         const bool holdsAll = f.sectrk == sh.sectrk && (f.secbase < 0 || f.secbase == all.firstOn(0));
         if (holdsAll && all.knownOnAllSides()) return {};
         if (f.sectrk >= sh.sectrk || f.sectrk * 2 <= sh.sectrk) continue;
-        if (f.cylinders > img.cylinders() + 1 || f.cylinders < img.cylinders() - 4) continue;
+        if (!cylindersFit(img, img.cylinders(), f)) continue;
         const Numbering n = numberingOn(img, f);
         const auto same = [&n](const Numbering &o) { return o.first == n.first && o.count == n.count; };
         if (n.knownOnAllSides() && std::none_of(found.cbegin(), found.cend(), same)) found << n;
     }
     return found;
+}
+
+// Whether nothing was ever written from this cylinder on: each sector is filled with one value. Tracks of another shape than
+// the disc's don't count, as no format of that shape could use them (where a drive ran past the last track, say).
+static bool nothingFrom(const dw::device::Container &img, int cyl) {
+    const dw::device::Shape sh = img.shape();
+    QByteArray s;
+    for (int c = cyl; c < img.cylinders(); ++c)
+        for (int h = 0; h < img.heads(); ++h) {
+            if (img.sectorCount(c, h) != sh.sectrk) continue;
+            for (int i = 0; i < sh.sectrk; ++i)
+                if (img.read(c, h, i, &s) && !s.isEmpty() && s.count(s.at(0)) != s.size()) return false;
+        }
+    return true;
+}
+
+bool cylindersFit(const dw::device::Container &img, int cyls, const Format &f) {
+    if (f.cylinders > cyls + 1) return false;
+    return f.cylinders >= cyls - 4 || (f.cylinders * 2 > cyls && nothingFrom(img, f.cylinders));
 }
 
 bool sidesApart(const dw::device::Container &img) {

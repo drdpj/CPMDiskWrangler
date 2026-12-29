@@ -20,6 +20,8 @@ relies on are in [disc-formats.md](disc-formats.md).
    single-sided `twosided yes` format whose tracks are all alike (`rm-sd`) is tried side after side too, as a disc on
    each side (issue #6, 24 Nov 2026); while side 1 is blank the same bytes also read as an 80-track one-sided disc, so
    that reading is "medium" and read-only until confirmed.
+   An ImageDisk, DSK or TeleDisk image may have a few more cylinders than the format, or any number (less than twice) when nothing was written on those past its
+   end (`Cpm::cylindersFit`): a 35-cylinder disc imaged in a 40-cylinder drive.
 2. Library candidates that fit physically are evaluated directly. What the disc itself says for or against one is counted (`Candidate::agrees`): its
    sector-ID base, a track 0 of its own shape, the DFS catalogue Acorn's CP/M writes, a raw image of the right length. The PCW spec and a remembered format too:
    a format the user chose, then the disc's own description, come before anything worked out.
@@ -135,9 +137,12 @@ A new definition mustn't make a known one doubtful, either: two that read a disc
 read-only. So the Magic and Zorba (Visual 1050's layout, `v1050`, but for the directory's size), the Dimension 68000 (the same, in a raw image) and the Bondwells
 (cpmtools' `bw12` and `bw14` say 64 entries, the discs keep room for 128) were left out.
 
-Left as guesses for want of proof: the CompuStar VPU-30 (two side orders read the same), the Epson TF-20 (its discs disagree), the Actrix, Teletek and Magnum
+Left as guesses for want of proof: the Epson TF-20 (its discs disagree), the Actrix, Teletek and Magnum
 (directory size), and one-off discs. `existing yes` keeps a format from being offered for new discs, where the real ones have system tracks
 a definition can't describe (now only `atr8000-ds`: two sizes of sector on one track).
+
+The files can't settle how many cylinders there are when the sides go one after the other and the disc isn't full: `superbrain-qd` said 40 a side until v1.14.1, and
+has 35. Every file was listed and those on side 1 were wrong. The signs were files in blank space at the end of side 0, and data at the start of side 1 that no file had.
 
 ## The figures in the README
 Measured on 27 Dec 2026 with the detection of v1.13.0. `cpmdw info` was run on 1,399 images; those with the same bytes, or the same bytes once made raw, count once: 1,105.
@@ -167,6 +172,10 @@ A raw copy of `PAINT.IMD` is medium: `atr8000-ss` fits it too, and nothing in it
 whether programs begin like programs and text is text, 39 of those are right here, 2 there (one a damaged disc, the other `osv-sc2`, which showed that a file of nothing but E5 was taken for one that looks right), and 13 can't be told.
 It also read three discs this program didn't, whose sides are formatted differently: they are read now (see "Sides formatted differently"), and two more
 that neither read: five discs more in the README's figures, four of them known.
+
+With 35 cylinders a side for the SuperBrain (v1.14.1), 11 discs of the 1,197 read differently, all SuperBrain or CompuStar: four guesses are known now. High confidence
+says a known format reads the disc, not that the format itself is right, so all 755 distinct discs read so were looked through for files with blank space in
+them, and no other format had them where one side ends.
 
 ## Real-disc results
 Found correctly on real discs: Osborne SD (osb1sssd, skew 2, including rotated tracks) and DD, Osborne 8"

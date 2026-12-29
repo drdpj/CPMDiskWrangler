@@ -1,0 +1,41 @@
+#!/bin/bash
+# a disc of 35 cylinders a side whose image has 42, as a drive with more of them makes: side 1 follows cylinder 34 of side 0, so a format of
+# 40 cylinders lists every file and reads those past it wrongly (SuperBrain). And the same with another disc's data in the rest
+mkdir h
+for i in 1 2 3 4 5 6; do yes "File $i, a line of it, and here is some more." | head -n 2000 | nl | head -c $((i * 12000)) > h/TEXT$i.TXT; done
+touch -d '2000-01-01 00:00:00' h/*
+# (new SuperBrain discs can't be made, as their bytes are stored inverted: this is one the right way round)
+cat > defs <<'D'
+diskdef upright
+  seclen 512
+  tracks 70
+  heads 2
+  sides outout
+  sectrk 10
+  blocksize 2048
+  maxdir 64
+  skew 2
+  boottrk 2
+  secbase 1
+  os 2.2
+end
+D
+$TOOL --diskdefs=defs new upright.imd --container=imd --format=upright --quiet
+$TOOL --diskdefs=defs put upright.imd h/TEXT*.TXT / --format=upright --quiet
+python3 -I - <<'PY'
+d = open("upright.imd", "rb").read()
+p = d.index(b"\x1a") + 1
+out = bytearray(b"IMD 1.18: 01/01/2000 00:00:00\r\n\x1a")
+while p < len(d):
+    n, size = d[p + 3], 128 << d[p + 4]
+    out += d[p:p + 5 + n]
+    p += 5 + n
+    for _ in range(n):
+        length = size if d[p] % 2 else 1
+        out += d[p:p + 1] + bytes(b ^ 255 for b in d[p + 1:p + 1 + length])
+        p += 1 + length
+def rest(sector):
+    return b"".join(bytes([5, cyl, head, 10, 2]) + bytes(range(1, 11)) + sector(cyl) * 10 for cyl in range(35, 42) for head in (0, 1))
+open("img-blank.imd", "wb").write(out + rest(lambda cyl: b"\x02\x1a"))
+open("img-more.imd", "wb").write(out + rest(lambda cyl: b"\x01" + (b"Cylinder %d of something else. " % cyl * 20)[:512]))
+PY

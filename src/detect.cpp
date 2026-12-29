@@ -85,7 +85,7 @@ bool physicallyFits(const Cpm::Format &f, const dw::device::Container &img, cons
     if (f.seclen != sh.seclen || f.sectrk != sh.sectrk) return false;
     if (f.physHeads != sh.heads) return false;
     if (f.offsetSectors) return false;
-    return f.cylinders <= sh.cyls + 1 && f.cylinders >= sh.cyls - 4;
+    return Cpm::cylindersFit(img, sh.cyls, f);        // (those that hold sectors: new files need them)
 }
 
 // ------------------------------------------------------------------------------------------- not CP/M at all
@@ -968,7 +968,7 @@ static QVector<int> sectorsMissingEverywhere(const dw::device::Container &img, c
     const int lowest = *std::min_element(ids.cbegin(), ids.cend());
     for (const Cpm::Format &l : Cpm::library()) {
         // (the sides aren't compared: a disc on each side of a one-sided format has two)
-        if (l.seclen != sh.seclen || l.cylinders > img.cylinders() + 1 || l.cylinders < img.cylinders() - 4) continue;
+        if (l.seclen != sh.seclen || !Cpm::cylindersFit(img, img.cylinders(), l)) continue;
         for (int first : {l.secbase < 0 ? 1 : l.secbase, l.secbase < 0 ? lowest : l.secbase}) {
             if (!ids.contains(first) || !ids.contains(first + l.sectrk - 1)) continue;
             QVector<int> missing;

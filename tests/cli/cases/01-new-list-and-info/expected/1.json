@@ -320,24 +320,24 @@
                 "summary": "26x256, 154 trk (2 sides alt), skew 3, boot 2, 2K, 256 dir"
             },
             {
-                "description": "Intertec SuperBrain, CompuStar, single-sided 40 track, data stored inverted",
+                "description": "Intertec SuperBrain, CompuStar, single-sided 35 track, data stored inverted",
                 "doubleSided": false,
                 "id": "superbrain",
-                "name": "superbrain - Intertec SuperBrain, CompuStar, single-sided 40 track, data stored inverted",
+                "name": "superbrain - Intertec SuperBrain, CompuStar, single-sided 35 track, data stored inverted",
                 "origin": "built-in",
                 "os": "2.2",
                 "separateSidesOk": false,
-                "summary": "10x512, 40 trk, skew 2, boot 2, 2K, 64 dir"
+                "summary": "10x512, 35 trk, skew 2, boot 2, 2K, 64 dir"
             },
             {
-                "description": "Intertec SuperBrain QD, double-sided 40 track, data stored inverted",
+                "description": "Intertec SuperBrain QD, CompuStar, double-sided 35 track, data stored inverted",
                 "doubleSided": true,
                 "id": "superbrain-qd",
-                "name": "superbrain-qd - Intertec SuperBrain QD, double-sided 40 track, data stored inverted",
+                "name": "superbrain-qd - Intertec SuperBrain QD, CompuStar, double-sided 35 track, data stored inverted",
                 "origin": "built-in",
                 "os": "2.2",
                 "separateSidesOk": false,
-                "summary": "10x512, 80 trk (2 sides outout), skew 2, boot 2, 2K, 64 dir"
+                "summary": "10x512, 70 trk (2 sides outout), skew 2, boot 2, 2K, 64 dir"
             },
             {
                 "description": "Epson QX-10, 400K (40 track double-sided)",

@@ -186,6 +186,9 @@ QVector<Numbering> numberingsWithin(const dw::device::Container &img);
 bool sidesApart(const dw::device::Container &img);
 // Whether the disc's tracks can be f's (one side's, where the sides are apart): as many sectors of that size, or more as numberingsWithin has it.
 bool tracksFit(const dw::device::Container &img, const Format &f);
+// Whether a disc image, of cyls cylinders, has about as many as the format. It may have more, when those past the format's end
+// hold nothing: a 35-cylinder disc imaged in a 40-cylinder drive. (Not twice as many: that is another kind of drive.)
+bool cylindersFit(const dw::device::Container &img, int cyls, const Format &f);
 
 // Finds a format's sectors on a disc, by their numbers where they are known: then a sector that isn't the format's is
 // passed over, and one that is lost, or there twice, doesn't move the others. Everything that reads, writes or maps a

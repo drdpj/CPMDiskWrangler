@@ -1,0 +1,99 @@
+{
+    "changes": [
+        {
+            "from": "TEXT1.TXT",
+            "note": null,
+            "op": "add",
+            "path": "user0/TEXT1.TXT",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT2.TXT",
+            "note": null,
+            "op": "add",
+            "path": "user0/TEXT2.TXT",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT3.TXT",
+            "note": null,
+            "op": "add",
+            "path": "user0/TEXT3.TXT",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT4.TXT",
+            "note": null,
+            "op": "add",
+            "path": "user0/TEXT4.TXT",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT5.TXT",
+            "note": null,
+            "op": "add",
+            "path": "user0/TEXT5.TXT",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TEXT6.TXT",
+            "note": null,
+            "op": "add",
+            "path": "user0/TEXT6.TXT",
+            "vol": "CP/M"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-blank.imd",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "TEXT1.TXT",
+                "host": "user0/TEXT1.TXT",
+                "sidecar": false,
+                "size": 12000
+            },
+            {
+                "from": "TEXT2.TXT",
+                "host": "user0/TEXT2.TXT",
+                "sidecar": false,
+                "size": 24000
+            },
+            {
+                "from": "TEXT3.TXT",
+                "host": "user0/TEXT3.TXT",
+                "sidecar": false,
+                "size": 36000
+            },
+            {
+                "from": "TEXT4.TXT",
+                "host": "user0/TEXT4.TXT",
+                "sidecar": false,
+                "size": 48000
+            },
+            {
+                "from": "TEXT5.TXT",
+                "host": "user0/TEXT5.TXT",
+                "sidecar": false,
+                "size": 60000
+            },
+            {
+                "from": "TEXT6.TXT",
+                "host": "user0/TEXT6.TXT",
+                "sidecar": false,
+                "size": 72000
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

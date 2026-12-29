@@ -605,10 +605,10 @@ diskdef nec-apc
 end
 
 diskdef superbrain
-  desc "Intertec SuperBrain, CompuStar, single-sided 40 track, data stored inverted"
-  source "Worked out from two discs in Don Maslin's archive (sbrain32, csr-comm): sector order, reserved tracks and directory size are what their files need to read on."
+  desc "Intertec SuperBrain, CompuStar, single-sided 35 track, data stored inverted"
+  source "Worked out from two discs in Don Maslin's archive (sbrain32, csr-comm): sector order, reserved tracks and directory size are what their files need to read on. 35 tracks: the BIOS source on qd-bios4 (40 was an option)."
   seclen 512
-  tracks 40
+  tracks 35
   heads 1
   sectrk 10
   blocksize 2048
@@ -622,10 +622,10 @@ diskdef superbrain
 end
 
 diskdef superbrain-qd
-  desc "Intertec SuperBrain QD, double-sided 40 track, data stored inverted"
-  source "Worked out from three discs in Don Maslin's archive (watstar, qd-utils, qdhdbios): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  desc "Intertec SuperBrain QD, CompuStar, double-sided 35 track, data stored inverted"
+  source "Worked out from three discs in Don Maslin's archive (watstar, qd-utils, qdhdbios): sector order, side order, reserved tracks and directory size are what their files need to read on. Side 1 follows 35 cylinders of side 0: those files, and the BIOS source on qd-bios4 (340K; 40 was an option)."
   seclen 512
-  tracks 80
+  tracks 70
   heads 2
   sides outout
   sectrk 10

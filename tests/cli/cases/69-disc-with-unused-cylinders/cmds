@@ -1,0 +1,4 @@
+$TOOL info img-blank.imd --json
+$TOOL get img-blank.imd / out --json
+$TOOL check img-blank.imd --json
+$TOOL info img-more.imd --json

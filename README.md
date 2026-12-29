@@ -84,9 +84,9 @@ It was tried on 1,103 different disc images, from over 40 makes of computer. It 
 
 | | ImageDisk | TeleDisk | Raw and DSK | All |
 |---|---|---|---|---|
-| A known format, with high confidence | 403 (96%) | 284 (84%) | 95 (78%) | 782 (89%) |
-| A known format, less sure | 10 | 10 | 9 | 29 |
-| A guess, marked as one | 8 | 45 | 18 | 71 |
+| A known format, with high confidence | 403 (96%) | 285 (84%) | 95 (78%) | 783 (89%) |
+| A known format, less sure | 10 | 13 | 9 | 32 |
+| A guess, marked as one | 8 | 41 | 18 | 67 |
 | **Read as CP/M** | **421** | **339** | **122** | **882** |
 
 The types aren't a fair race: most of the TeleDisk images are of rarer systems.
@@ -116,7 +116,7 @@ it has never met is more likely to be a guess, so check that its files look righ
 | Research Machines 380Z, 480Z | 344 | Ampro | 9 |
 | Standard 8-inch CP/M (many makers) | 166 | Eagle | 8 |
 | Kaypro | 60 | Acorn Z80 second processor | 7 |
-| Osborne | 41 | Intertec SuperBrain | 7 |
+| Osborne | 41 | Intertec SuperBrain, CompuStar | 11 |
 | CompuPro | 21 | Sanyo | 7 |
 | DEC | 21 | Heath with Magnolia CP/M | 6 |
 | Morrow | 17 | Torch CP/N | 5 |
