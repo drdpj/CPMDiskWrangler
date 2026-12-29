@@ -1,0 +1,67 @@
+#!/bin/bash
+# system tracks, where care is needed: a boot area that isn't whole tracks (its last track holds the directory), names that differ only in
+# capitals or start with a dot, notes in other alphabets, sectors lost or read with an error, and containers that don't
+# record a track's density (a DSK, a raw file, one that is longer than its format, a hard disc's)
+cat > defs <<'D'
+diskdef shared
+  seclen 128
+  tracks 77
+  sectrk 26
+  blocksize 1024
+  maxdir 64
+  skew 6
+  bootsec 10
+  os 2.2
+end
+diskdef hard
+  seclen 512
+  tracks 1024
+  sectrk 16
+  blocksize 4096
+  maxdir 512
+  skew 0
+  boottrk 2
+  os 2.2
+end
+D
+printf 'one\r\n' > ONE.TXT; printf 'two\r\n' > TWO.TXT; touch -d '2000-01-01 00:00:00' *.TXT
+for n in ONE TWO; do
+  $TOOL --diskdefs=defs new img-shared-$n.imd --container=imd --format=shared --quiet
+  $TOOL --diskdefs=defs put img-shared-$n.imd $n.TXT / --format=shared --quiet
+done
+$TOOL new blank.imd --container=imd --format=ibm-3740 --quiet
+$TOOL new dd.imd --container=imd --format=rm-dd --quiet
+$TOOL put dd.imd ONE.TXT TWO.TXT / --format=rm-dd --quiet
+cp dd.imd put-dd1.imd; cp dd.imd put-dd2.imd; cp blank.imd put-sd1.imd; cp blank.imd put-sd2.imd
+python3 -I - <<'PY'
+text = lambda tag, n: ((b"The %s system, made up. " % tag) * (n // 20))[:n]
+def imd(src, dst, change, lost=None):                       # each track's sectors through change(cyl, i, data)
+    d = open(src, "rb").read(); p = d.index(b"\x1a") + 1; out = bytearray(d[:p])
+    while p < len(d):
+        cyl, head, n, size = d[p + 1], d[p + 2] & 1, d[p + 3], 128 << d[p + 4]
+        maps = n * (1 + (d[p + 2] >> 7) + (d[p + 2] >> 6 & 1))
+        out += d[p:p + 5 + maps]; p += 5 + maps
+        for i in range(n):
+            t = d[p]; b = d[p + 1:p + 1 + size] if t % 2 else d[p + 1:p + 2] * size; p += 1 + (size if t % 2 else 1)
+            b = change(cyl, head, i, b)
+            out += b"\0" if (cyl, i) == lost else b"\1" + b
+    open(dst, "wb").write(out)
+system = lambda tag, tracks: lambda c, h, i, b: text(b"%s %d/%d" % (tag, c, i), len(b)) if c < tracks and h == 0 else b
+imd("blank.imd", "img-sd.imd", system(b"first", 2))
+imd("blank.imd", "img-other.imd", system(b"second", 2))
+imd("blank.imd", "img-lost.imd", system(b"first", 2), lost=(1, 3))
+imd("dd.imd", "img-dd.imd", system(b"double", 3))
+hard = bytearray(b"\xe5" * (1024 * 16 * 512)); hard[:16384] = text(b"hard", 16384)
+open("hard.img", "wb").write(hard); open("hard2.img", "wb").write(b"\xe5" * len(hard))
+PY
+$TOOL convert img-sd.imd img-sd.dsk --container=edsk --format=ibm-3740 --quiet
+$TOOL convert img-sd.imd img-sd.img --container=raw --format=ibm-3740 --quiet
+$TOOL convert img-dd.imd img-dd.dsk --container=edsk --format=rm-dd --quiet
+$TOOL convert img-dd.imd img-dd.img --container=raw --format=rm-dd --quiet
+cp img-sd.img img-long.img; head -c 512 /dev/zero >> img-long.img
+python3 -I - <<'PY'
+d = bytearray(open("img-dd.dsk", "rb").read())             # track 0's third sector was read with a data error (ST1, ST2 bit 5)
+i = d.index(b"Track-Info") + 0x18 + 2 * 8
+d[i + 4] |= 0x20; d[i + 5] |= 0x20
+open("img-crc.dsk", "wb").write(d)
+PY

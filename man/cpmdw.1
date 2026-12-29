@@ -593,6 +593,42 @@ nor the bytes after a file's end in its last block.
 .B \-\-keep\-deleted
 leaves the directory alone.
 Deleted files can't be recovered afterwards.
+.SS system
+.B cpmdw system
+.I image
+.RB [ \-\-extract=\fIfolder\fP ]
+.RB [ \-\-archive=\fIname\fP
+.RB [ \-\-note=\fItext\fP ]]
+.RB [ \-\-put=\fIname\fP ]
+.RB [ \-\-replace ]
+.br
+.B cpmdw system \-\-list
+.PP
+What the disc's system tracks hold: CP/M, something else, or nothing.
+Where CP/M 2.2's CCP, BDOS and BIOS can be told apart, their sizes and the addresses they run at, and with
+.B \-\-json
+a checksum of each.
+It says when the same system, or one with a part in common, is in the archive.
+.PP
+.B \-\-extract
+writes the whole tracks to a file in
+.IR folder ,
+and each of those parts to a file of its own.
+.B \-\-archive
+keeps an exact copy, as an ImageDisk file, in the archive the window's Tools > System uses
+.RI ( ~/.local/share/cpmdiskwrangler/systems
+on Linux), with
+.B \-\-note
+in its comment.
+.B \-\-list
+lists those kept.
+.PP
+.B \-\-put
+writes a kept system to the disc's system tracks.
+They must have exactly the shape it was kept with: the same tracks, density, sector sizes and sector numbers.
+That it fits doesn't mean it will start the disc: that depends on the machine it was made for.
+.B \-\-replace
+is needed where the disc has something there, and for a file or name already there.
 .SS script
 .B cpmdw script
 .I image

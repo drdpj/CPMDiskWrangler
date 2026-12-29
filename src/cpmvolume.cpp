@@ -438,6 +438,8 @@ bool OpenedDisc::attach(const Detect::Candidate &c, QString *err) {
     // (Torch CP/N, Acorn Z80, Kaypro from 0, CPC from 65 or 193; the disc map shows them, Save As writes them)
     dw::device::RawLayout raw = c.raw;
     if (raw.valid() && c.fmt.secbase >= 0) raw.firstId = c.fmt.secbase;
+    // nor their density: the format's, for Save As and a kept system
+    if (raw.valid() && raw.mode < 0) raw.mode = defaultImdMode(c.fmt);
     if (m_img.kind() == dw::device::Kind::Raw && raw.valid() && !m_img.setRawLayout(raw, err)) return false;
     detach();
     m_disc.setContainer(&m_img);

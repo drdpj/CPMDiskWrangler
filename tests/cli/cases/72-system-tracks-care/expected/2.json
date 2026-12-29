@@ -1,0 +1,27 @@
+{
+    "changes": [
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-shared-TWO.imd",
+    "ok": true,
+    "result": {
+        "archive": [
+        ],
+        "parts": {
+        },
+        "size": 0,
+        "state": "",
+        "tracks": 0,
+        "unread": 0,
+        "version": ""
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

@@ -32,7 +32,8 @@ int main(int argc, char **argv) {
     info.tool = "cpmdw";
     info.program = Cpm::appInfo(APP_VERSION);
     info.backend = &backend;
-    info.options = QStringList{"diskdefs", "charset", "user-folders", "trim", "stamps", "label", "separate-sides", "format-open", "track0", "sides", "to-sides",
+    info.options = QStringList{"system", "diskdefs", "charset", "user-folders", "trim", "stamps", "label",
+        "separate-sides", "format-open", "track0", "sides", "to-sides",
                                "user"};                   // undelete --user: a CP/M file's lost user number
     return dw::runCli(argc, argv, info);
 }

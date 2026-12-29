@@ -1,0 +1,40 @@
+{
+    "changes": [
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-run.img",
+    "ok": true,
+    "result": {
+        "archive": [
+        ],
+        "bdosAddress": 56320,
+        "parts": {
+            "bdos": {
+                "sha256": "0d9c929aed405edbb039a810ad5f2b41bb09e87374d8cb2986fe176dca53d9f3",
+                "size": 3584
+            },
+            "bios": {
+                "sha256": "7df3afe9344ce5380dd07026ec37f91b08c55c4a8005883d7a61d40df7143dd0",
+                "size": 896
+            },
+            "ccp": {
+                "sha256": "e913a2ab97e98003c83de1adfc6f491e3ff92e1017b649d74729ad9aa82f0d62",
+                "size": 2048
+            }
+        },
+        "size": 6656,
+        "state": "CP/M",
+        "tracks": 2,
+        "unread": 0,
+        "version": "61k CP/M vers 2.2"
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

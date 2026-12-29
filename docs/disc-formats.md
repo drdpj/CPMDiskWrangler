@@ -317,3 +317,10 @@ Seen on real discs:
   format numbers them (`secbase`: Torch CP/N, Acorn Z80, Kaypro and Einstein from 0, CPC from 65 or 193; others from
   1): the disc map shows them, and Save As to ImageDisk or DSK writes them (owner, 7 Dec 2026: "if we know we have
   acorn or torch and they use sector 0, then we should be numbering like as we know what the format is").
+
+## The system tracks (`cpmsystem.cpp`)
+The tracks are those the format reserves before block 0. A disc has CP/M on them if they hold the CCP's list of commands (`DIR ERA TYPESAVE...`) or the start of a BDOS: six bytes of serial
+number, a jump to byte 11H of its page, then the addresses of its four error routines in the same page. The BDOS says where it runs, so its neighbours can be checked: the CCP is the 800H bytes before it if
+those begin with two jumps into themselves, and the BIOS starts E00H after it if there is a table of 17 jumps there, none to an address below it. Only parts that fit so are given separately. The BIOS is all
+that follows, as nothing says where it ends. A boot loader reads the sectors in an order of its own, so every step along the track is tried, and the one in which most parts fit is used.
+Of 756 discs called high (29 Dec 2026), 568 have something there: 398 CP/M, 251 of them with parts to give (189 all three). Nothing here depends on the machine.

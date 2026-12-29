@@ -1,0 +1,28 @@
+{
+    "changes": [
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-sd.img",
+    "ok": true,
+    "result": {
+        "archive": [
+            "In the archive already, as \"First\"."
+        ],
+        "parts": {
+        },
+        "size": 6656,
+        "state": "other",
+        "tracks": 2,
+        "unread": 0,
+        "version": ""
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

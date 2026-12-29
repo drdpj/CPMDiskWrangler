@@ -1,0 +1,30 @@
+{
+    "changes": [
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": null,
+    "ok": true,
+    "result": {
+        "systems": [
+            {
+                "format": "ibm-3740",
+                "from": "img-run.img",
+                "name": "61K system",
+                "note": "for testing",
+                "saved": "1 Jan 2000",
+                "sha256": "42c1856c54615e134ad8df6adc686160d7603c8795704200bd7d5d26b8bad528",
+                "state": "CP/M",
+                "version": "61k CP/M vers 2.2"
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

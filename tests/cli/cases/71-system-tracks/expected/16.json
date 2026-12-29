@@ -1,0 +1,6 @@
+CP/M
+It says: 61k CP/M vers 2.2
+2 system tracks, 6656 bytes.
+BDOS: 3584 bytes, runs at DC00H
+BIOS: 896 bytes, runs at EA00H (all that follows: nothing says where it ends)
+"61K system" in the archive has the same BDOS and BIOS.

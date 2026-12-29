@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "Hard",
+            "op": "system",
+            "path": "",
+            "vol": "cpm"
+        }
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "hard2.img",
+    "ok": true,
+    "result": {
+        "from": "hard",
+        "put": "Hard"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

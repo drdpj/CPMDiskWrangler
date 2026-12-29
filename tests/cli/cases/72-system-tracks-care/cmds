@@ -1,0 +1,20 @@
+XDG_DATA_HOME=$W/data $TOOL --diskdefs=defs system img-shared-ONE.imd --format=shared --archive=shared --json
+XDG_DATA_HOME=$W/data $TOOL --diskdefs=defs system img-shared-TWO.imd --format=shared --json
+XDG_DATA_HOME=$W/data $TOOL system img-sd.imd --format=ibm-3740 --archive=First --note='żółw – test' --json
+XDG_DATA_HOME=$W/data $TOOL system img-other.imd --format=ibm-3740 --archive=first --json
+XDG_DATA_HOME=$W/data $TOOL system img-other.imd --format=ibm-3740 --archive=.hidden --json
+XDG_DATA_HOME=$W/data $TOOL system --list --json
+XDG_DATA_HOME=$W/data $TOOL system put-sd1.imd --format=ibm-3740 --put=FIRST --json
+XDG_DATA_HOME=$W/data $TOOL system img-sd.dsk --format=ibm-3740 --json
+XDG_DATA_HOME=$W/data $TOOL system img-sd.img --format=ibm-3740 --json
+XDG_DATA_HOME=$W/data $TOOL system img-lost.imd --format=ibm-3740
+XDG_DATA_HOME=$W/data $TOOL system img-lost.imd --format=ibm-3740 --extract=out --archive=Lost --json
+XDG_DATA_HOME=$W/data $TOOL system put-sd2.imd --format=ibm-3740 --put=Lost --json
+XDG_DATA_HOME=$W/data $TOOL system img-crc.dsk --format=rm-dd --archive=Crc --json
+XDG_DATA_HOME=$W/data $TOOL system put-dd1.imd --format=rm-dd --put=Crc --json
+XDG_DATA_HOME=$W/data $TOOL system img-long.img --format=ibm-3740 --json
+XDG_DATA_HOME=$W/data $TOOL system img-dd.img --format=rm-dd --archive=Raw --json
+XDG_DATA_HOME=$W/data $TOOL system put-dd1.imd --format=rm-dd --put=Raw --json
+XDG_DATA_HOME=$W/data $TOOL system img-dd.dsk --format=rm-dd --json
+XDG_DATA_HOME=$W/data $TOOL --diskdefs=defs system hard.img --format=hard --archive=Hard --json
+XDG_DATA_HOME=$W/data $TOOL --diskdefs=defs system hard2.img --format=hard --put=Hard --json

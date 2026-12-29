@@ -29,6 +29,7 @@ public:
     dw::fs::OtherApp self() const override;
     dw::cli::OpenOutcome open(const QString &path, const dw::cli::OpenOptions &o) override;
     QJsonArray formats() const override;
+    QJsonArray archivedSystems(QStringList *text) const override;
     bool loadDiskdefs(const QStringList &files, QStringList *warnings, QString *err, int *exit) override;
     bool create(const QString &file, const dw::cli::NewOptions &o, QString *err, int *exit) override;
     std::shared_ptr<dw::xfer::HostPolicy> hostPolicy(const dw::cli::GetOptions &o, QString *err, int *exit) override;

@@ -1,0 +1,9 @@
+#!/bin/bash
+# each part is what was put there, from the disc with its sectors in another order too; nothing was made by the dry run
+for p in ccp bdos bios; do cmp out/img-run-$p.bin $p.bin; cmp out/img-skewed-$p.bin $p.bin; done
+cmp out/img-run-system.bin whole.bin
+[ "$(ls out/data/cpmdiskwrangler/systems)" = "61K system.imd" ]
+# put on a blank disc, it is the disc it came from, and so is the disc that had something else
+cmp put-none.img img-run.img; cmp put-other.img img-run.img; cmp put-pcw.imd img-pcw.imd
+# a raw image doesn't say its density: the format does (ImageDisk mode 0: FM, 500 kbit/s)
+python3 -I -c 'd = open("put-density.imd", "rb").read(); assert d[d.index(b"\x1a") + 1] == 0'

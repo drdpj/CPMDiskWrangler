@@ -1,0 +1,14 @@
+#!/bin/bash
+# the system put on is the one that was kept, and nothing went where it was refused
+cmp hard.img hard2.img; cmp put-sd2.imd blank.imd; cmp put-dd2.imd dd.imd
+python3 -I - <<'PY'
+def tracks(p):
+    d = open(p, "rb").read(); i = d.index(b"\x1a") + 1; o = {}
+    while i < len(d):
+        m, c, h, n, s = d[i:i + 5]; i += 5 + n * (1 + (h >> 7) + (h >> 6 & 1)); b = b""
+        for _ in range(n): t = d[i]; b += d[i + 1:i + 1 + (128 << s)] if t % 2 else d[i + 1:i + 2] * (128 << s); i += 1 + ((128 << s) if t % 2 else 1)
+        o[c, h & 1] = m < 3, b
+    return o
+assert tracks("put-sd1.imd") == tracks("img-sd.imd") and tracks("put-dd1.imd") == tracks("img-dd.imd")
+assert len(open("out/img-lost-system.bin", "rb").read()) == 6656
+PY

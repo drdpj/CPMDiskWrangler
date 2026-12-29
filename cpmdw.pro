@@ -21,10 +21,10 @@ RESOURCES += src/resources.qrc                      # the built-in and cpmtools 
 SOURCES += src/cli/main.cpp src/cli/backend.cpp src/cpmformat.cpp src/cpmfs.cpp src/cpmfs_map.cpp src/cpmfs_new.cpp \
     src/torchfs.cpp \
     src/detect.cpp \
-    src/detect_score.cpp src/cpmvolume.cpp src/viewtext.cpp \
+    src/detect_score.cpp src/cpmvolume.cpp src/cpmsystem.cpp src/viewtext.cpp \
            src/natsets.cpp src/hostpolicy.cpp
 HEADERS += src/cli/backend.h src/cpmformat.h src/cpmstore.h src/cpmfs.h src/torchfs.h src/detect.h src/detect_p.h \
-    src/cpmvolume.h src/natsets.h src/hostpolicy.h src/viewtext.h
+    src/cpmvolume.h src/cpmsystem.h src/natsets.h src/hostpolicy.h src/viewtext.h
 !exists(core/diskwrangler/cli/cli.h): error("core/ is empty or too old: run 'git submodule update --init'")
 INCLUDEPATH += core
 include(core/diskwrangler-dfs.pri)                # the DFS module: Acorn Z80 CP/M's DFS catalogue

@@ -1,0 +1,30 @@
+{
+    "changes": [
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": null,
+    "ok": true,
+    "result": {
+        "systems": [
+            {
+                "format": "ibm-3740",
+                "from": "img-sd.imd",
+                "name": "First",
+                "note": "żółw – test",
+                "saved": "1 Jan 2000",
+                "sha256": "3f344672802eed4957764bf487148a16d234eba9b7d837cb31ad370cc4ca8ef7",
+                "state": "other",
+                "version": ""
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

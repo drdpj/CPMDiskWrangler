@@ -27,6 +27,7 @@
 
 #include "../cpmformat.h"
 #include "../cpmfs.h"
+#include "../cpmsystem.h"
 #include "../cpmvolume.h"
 #include "../detect.h"
 #include "../hostpolicy.h"
@@ -130,6 +131,89 @@ public:
         bool lower = !ms.isEmpty() && static_cast<Cpm::CpmVolume *>(ms[0].vol.get())->lowerNames();
         o["lowerCaseNames"] = lower;
         return o;
+    }
+
+    // system --put
+    bool putSystem(const Cpm::Format &f, const Cpm::System &s, const QVector<Cpm::ArchivedSystem> &archive,
+                   const SystemOptions &o, QJsonObject *result, QStringList *text, QString *err, int *exit) {
+        const Cpm::ArchivedSystem *a = Cpm::findArchived(archive, o.put);
+        *exit = ExitNotFound;
+        if (!a) {
+            *err = QString("no \"%1\" in the archive (system --list)").arg(o.put.trimmed());
+            return false;
+        }
+        *exit = ExitConflict;
+        if (s.state != Cpm::System::Blank && s.state != Cpm::System::NoTracks && !o.replace) {
+            *err = "this disc has something on its system tracks already: use --replace";
+            return false;
+        }
+        *exit = ExitUnsupported;
+        if (!Cpm::putSystem(&od.container(), f, *a, err)) return false;
+        *text = QStringList{QString("put \"%1\" on the system tracks").arg(a->name)};
+        if (a->format != f.name) *text << QString("it is from a %1 disc, so it may not start this one").arg(a->format);
+        *result = QJsonObject{{"put", a->name}, {"from", a->format}};
+        return true;
+    }
+
+    bool systemTracks(int mount, const SystemOptions &o, QJsonObject *result, QStringList *text, QString *err,
+                      int *exit) override {
+        const Cpm::Format f = od.store(mount)->format();
+        const Cpm::System s = Cpm::readSystem(od.container(), f);
+        const QString disc = QFileInfo(od.path()).fileName();
+        *text = Cpm::systemText(s);
+        QStringList alike;
+        const QVector<Cpm::ArchivedSystem> archive = Cpm::archivedSystems();
+        const QString same = Cpm::sameArchivedSystem(od.container(), f, s, archive, &alike);
+        if (!same.isEmpty()) alike << QString("In the archive already, as \"%1\".").arg(same);
+        *text += alike;
+        QJsonObject parts;
+        const QMap<QString, QByteArray> bytes{{"ccp", s.ccp}, {"bdos", s.bdos}, {"bios", s.bios}};
+        const auto sums = Cpm::partChecksums(s);
+        for (const auto &p : sums) parts[p.first] = QJsonObject{{"size", bytes[p.first].size()}, {"sha256", p.second}};
+        const auto files = Cpm::systemFiles(s, disc);
+        *result = QJsonObject{{"state", s.word()}, {"version", s.version}, {"tracks", s.tracks.size()},
+                              {"size", s.whole.size()}, {"unread", s.unread}, {"parts", parts},
+                              {"archive", QJsonArray::fromStringList(alike)}};
+        if (!s.bdos.isEmpty()) (*result)["bdosAddress"] = s.address;
+        if (!o.put.isEmpty()) return putSystem(f, s, archive, o, result, text, err, exit);
+        if (o.extractTo.isEmpty() && o.archiveAs.isEmpty()) return true;
+        *exit = ExitUnsupported;
+        if (s.state != Cpm::System::Cpm && s.state != Cpm::System::Other) {
+            *err = "this disc has no system to copy out";
+            return false;
+        }
+        *exit = ExitConflict;
+        const QStringList there = o.extractTo.isEmpty() ? QStringList() : Cpm::systemFilesThere(s, disc, o.extractTo);
+        if (!there.isEmpty() && !o.replace) {
+            *err = there.join(", ") + ": already there, use --replace";
+            return false;
+        }
+        if (!o.archiveAs.isEmpty()) {
+            const QString path = Cpm::archivedSystemPath(o.archiveAs, err);
+            if (path.isEmpty()) { *exit = ExitUsage; return false; }
+            if (!same.isEmpty()) {
+                *err = QString("this very system is in the archive already, as \"%1\"").arg(same);
+                return false;
+            }
+            if (QFileInfo::exists(path) && !o.replace) {
+                *err = o.archiveAs.trimmed() + " is in the archive already: use --replace";
+                return false;
+            }
+        }
+        *exit = ExitFailed;
+        if (!o.extractTo.isEmpty()) {
+            QJsonArray names;
+            for (const auto &p : files) names.append(p.first);
+            if (!o.dryRun && !Cpm::extractSystem(s, disc, o.extractTo, err)) return false;
+            (*result)["extracted"] = names;
+            for (const auto &p : files) *text << "extracted " + p.first;
+        }
+        if (!o.archiveAs.isEmpty()) {
+            if (!o.dryRun && !Cpm::archiveSystem(od.container(), f, s, o.archiveAs, o.note, err)) return false;
+            (*result)["archived"] = o.archiveAs.trimmed();
+            *text << QString("archived as \"%1\"").arg(o.archiveAs.trimmed());
+        }
+        return true;
     }
 
     // The character set for names and text, and lower-case names kept in the case given when the disc holds any
@@ -342,6 +426,22 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
             out.verdict.ranked[out.chosen].notes << (img->od.sides() > 1 ? m.label + ": " + note : note);
     }
     out.image = std::move(img);
+    return out;
+}
+
+QJsonArray Backend::archivedSystems(QStringList *text) const {
+    QJsonArray out;
+    const auto archive = Cpm::archivedSystems();
+    for (const Cpm::ArchivedSystem &a : archive) {
+        QJsonObject o{{"name", a.name}, {"state", a.system.word()}, {"version", a.system.version}, {"format", a.format},
+                      {"from", a.from}, {"saved", a.saved}, {"note", a.note}, {"sha256", a.checksum}};
+        out.append(o);
+        QStringList l{a.name, a.system.version.isEmpty() ? a.system.word() : a.system.version, a.format, "from " +
+            a.from};
+        if (!a.note.isEmpty()) l << a.note;
+        *text << l.join("  -  ");
+    }
+    if (out.isEmpty()) *text << "none kept yet (system IMAGE --archive=NAME)";
     return out;
 }
 

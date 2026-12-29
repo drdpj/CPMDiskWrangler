@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "Raw",
+            "op": "system",
+            "path": "",
+            "vol": "cpm"
+        }
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "put-dd1.imd",
+    "ok": true,
+    "result": {
+        "from": "rm-dd",
+        "put": "Raw"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

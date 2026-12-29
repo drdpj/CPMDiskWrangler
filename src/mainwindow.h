@@ -27,6 +27,7 @@
 
 #include <diskwrangler/ui/discwindow.h>
 
+#include "systemdialog.h"
 #include "cpmfs.h"
 #include "cpmvolume.h"
 #include "detect.h"
@@ -103,6 +104,7 @@ public:
     // Scores the readings again on the disc as it is now (done before Tools > Disc format shows them).
     void rescoreReadings();
     bool trimTextOnExtract() const;
+    SystemDialog::Disc systemOf(int side);             // what the System window works on
     using DiscWindow::writable;                        // writable(mount), readOnlyReason(mount): the kit's, per side
     using DiscWindow::readOnlyReason;
 
@@ -168,6 +170,7 @@ private:
 private slots:
     void setLabelDialog();
     void discInfo();
+    void systemDialog();
     void formatDialog();
     void addDiskdefsDialog();
     void onInternalDrop(const QByteArray &payload, QTreeWidgetItem *target);
@@ -199,6 +202,15 @@ private:
     bool lowerDisc() const { return m_lowerOk; }
     void showLower(bool on);
     void refreshNamesButton();
+    // "System: CP/M", "other" or "none", beside it: what the system tracks of the side selected hold. Worked out again
+    // only when the disc has changed.
+    void refreshSystemButton();
+    struct {
+        QString path;
+        dw::device::Container::Snapshot staged;
+        QVector<Cpm::Format> formats;
+        QVector<Cpm::System> sides;
+    } m_system;
     void autoLower();                  // set it from what the disc holds, or from what was chosen for this disc before
     QVector<const Cpm::Store *> volumePtrs() const;
     QString nameRules() const { return Nat::extraNameChars(nat()) + (lowerDisc() ? Nat::lowerLetters() : QString()); }
@@ -224,9 +236,11 @@ private:
     Detect::Result m_det;
     int m_detIndex = 0;                // which ranked reading is in use (-1: one set by hand)
     StatusLabel *m_status = nullptr;
+    QToolButton *m_systemBtn = nullptr;
     QToolButton *m_natBtn = nullptr;   // right of the status line: "Names: <character set>, <case>"; its menu has the lower-case option and the character set dialog
     QAction *m_actSave = nullptr, *m_actSaveAs = nullptr, *m_actRevert = nullptr, *m_actAdd = nullptr, *m_actDelete = nullptr,
         *m_actProps = nullptr, *m_actRename = nullptr, *m_actLabel = nullptr, *m_actExtract = nullptr, *m_actView = nullptr,
-        *m_actCheck = nullptr, *m_actInfo = nullptr, *m_actFormat = nullptr, *m_actCopy = nullptr, *m_actPaste = nullptr;
+        *m_actCheck = nullptr, *m_actInfo = nullptr, *m_actSystem = nullptr, *m_actFormat = nullptr,
+            *m_actCopy = nullptr, *m_actPaste = nullptr;
     QAction *m_optTrim = nullptr, *m_optFolders = nullptr, *m_optBackup = nullptr, *m_actNat = nullptr, *m_actLower = nullptr;
 };

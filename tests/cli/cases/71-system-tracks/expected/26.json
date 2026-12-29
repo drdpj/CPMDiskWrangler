@@ -1,0 +1,32 @@
+{
+    "changes": [
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": {
+        "code": 6,
+        "kind": "unsupported",
+        "message": "its tracks aren't the same shape as this disc's system tracks",
+        "path": null
+    },
+    "exit": 6,
+    "image": "put-dd.imd",
+    "ok": false,
+    "result": {
+        "archive": [
+        ],
+        "parts": {
+        },
+        "size": 11264,
+        "state": "none",
+        "tracks": 3,
+        "unread": 0,
+        "version": ""
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

@@ -211,6 +211,12 @@ void MainWindow::makeStatusBar() {
     m_actLower->setToolTip("CP/M upper-cases names; some discs (COMAL's) hold lower-case ones. Ticked for a disc that has any: names added "
                            "keep their case, so they go back exactly as they came out. Unticked, names are made upper case.");
     connect(m_actLower, &QAction::toggled, this, [this](bool on) { setLowerNames(on, true); });
+    m_systemBtn = new QToolButton;
+    m_systemBtn->setObjectName("system");
+    m_systemBtn->setAutoRaise(true);
+    m_systemBtn->setVisible(false);
+    connect(m_systemBtn, &QToolButton::clicked, this, &MainWindow::systemDialog);
+    statusBar()->addPermanentWidget(m_systemBtn);
     m_natBtn = new QToolButton;
     m_natBtn->setAutoRaise(true);
     m_natBtn->setVisible(false);
@@ -253,6 +259,8 @@ void MainWindow::makeToolsMenu() {
     m_actFormat->setIconText("Format");
     m_actInfo = tools->addAction("Disc &information", this, &MainWindow::discInfo);
     m_actInfo->setShortcut(QKeySequence("Ctrl+I"));
+    m_actSystem = tools->addAction("&System...", this, &MainWindow::systemDialog);
+    m_actSystem->setToolTip("What this disc's system tracks hold, and the systems you have kept");
     m_actNat = tools->addAction("&Character set for names and text...", this, &MainWindow::natDialog);
     auto *button = new QMenu(m_natBtn);              // the same two items on the status bar's button
     button->addAction(m_actLower);
@@ -417,6 +425,7 @@ void MainWindow::updateActions() {
     m_actNat->setEnabled(have);
     m_actLower->setEnabled(have);
     m_actFormat->setEnabled(image().isOpen());
+    refreshSystemButton();
     refreshNamesButton();
 }
 
@@ -582,6 +591,44 @@ QStringList MainWindow::formatInfo() const {
              f.toDiskdef().toHtmlEscaped() + "</pre>";
     return l;
 }
+
+void MainWindow::refreshSystemButton() {
+    QVector<Cpm::Format> formats;
+    for (int side = 0; side < sides(); ++side) formats << vol(side).format();
+    const auto staged = image().snapshot();
+    bool same = m_system.path == image().path() && m_system.staged == staged &&
+        m_system.formats.size() == formats.size();
+    for (int i = 0; same && i < formats.size(); ++i)
+        same = m_system.formats[i].sameLayout(formats[i]) && m_system.formats[i].fixedHead == formats[i].fixedHead;
+    if (!same) {
+        m_system = {image().path(), staged, formats, {}};
+        for (const Cpm::Format &f : std::as_const(formats)) m_system.sides << Cpm::readSystem(image(), f);
+    }
+    const Cpm::System s = m_system.sides.value(currentSide());
+    m_systemBtn->setVisible(s.state != Cpm::System::NoTracks);
+    m_systemBtn->setText("System: " + s.word());
+    m_systemBtn->setToolTip(Cpm::systemText(s).join("\n") + "\nClick to extract or keep it.");
+}
+
+SystemDialog::Disc MainWindow::systemOf(int side) {
+    SystemDialog::Disc d;
+    if (side >= sides()) return d;
+    d.img = &image();
+    d.format = vol(side).format();
+    d.where = sides() > 1 ? QString("side %1").arg(side) : QString();
+    d.readOnly = readOnlyReason(side);
+    d.put = [this, side](const Cpm::ArchivedSystem &a, QString *err) {
+        if (!writable(side)) { *err = readOnlyReason(side); return false; }
+        const bool ok = m_doc.disc().transact([&](QString *e) {
+            return Cpm::putSystem(&m_doc.container(), vol(side).format(), a, e);
+        }, err);
+        refreshChanged({side});
+        return ok;
+    };
+    return d;
+}
+
+void MainWindow::systemDialog() { SystemDialog(systemOf(currentSide()), this).exec(); }
 
 void MainWindow::discInfo() {
     QStringList l = imageInfo(image(), sides() ? m_doc.store(0)->format() : Cpm::Format());

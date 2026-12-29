@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "61K system",
+            "op": "system",
+            "path": "",
+            "vol": "cpm"
+        }
+    ],
+    "command": "system",
+    "dryRun": true,
+    "error": null,
+    "exit": 0,
+    "image": "put-none.img",
+    "ok": true,
+    "result": {
+        "from": "ibm-3740",
+        "put": "61K system"
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

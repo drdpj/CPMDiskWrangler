@@ -1,0 +1,27 @@
+{
+    "changes": [
+        {
+            "from": null,
+            "note": "FIRST",
+            "op": "system",
+            "path": "",
+            "vol": "cpm"
+        }
+    ],
+    "command": "system",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "put-sd1.imd",
+    "ok": true,
+    "result": {
+        "from": "ibm-3740",
+        "put": "First"
+    },
+    "saved": true,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

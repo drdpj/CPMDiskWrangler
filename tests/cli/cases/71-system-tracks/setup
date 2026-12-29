@@ -1,0 +1,36 @@
+#!/bin/bash
+# what a disc's system tracks hold: CP/M in one run; the same with every second sector, as a boot loader may read it; without the CCP
+# (kept elsewhere) ; something else; nothing; and a format with no system tracks. The code is made up: only its layout is CP/M's
+python3 -I - <<'PY'
+import struct
+def jp(a): return b"\xc3" + struct.pack("<H", a)
+def fill(b, n): return (b + bytes((i * 7 + 3) & 0xBF for i in range(n)))[:n]
+base = 0xD400
+ccp = fill(jp(base + 0x35C) + jp(base + 0x358) + b"\x7f\0" + b"DIR ERA TYPESAVEREN USER", 0x800)
+b = base + 0x800
+bdos = fill(b"\1\2\3\4\5\6" + jp(b + 0x11) + struct.pack("<4H", b + 0x99, b + 0xA5, b + 0xAB, b + 0xB1), 0xE00)
+bios = fill(b"".join(jp(b + 0xE00 + 0x40 + 3 * i) for i in range(17)) + b"\r\n61k CP/M vers 2.2\r\n", 26 * 256 - 0x80 - 0x1600)
+boot = fill(b"\x31\0\1", 0x80)
+def disc(name, system):
+    d = bytearray(b"\xe5" * (77 * 26 * 128))
+    d[:len(system)] = system
+    open(name, "wb").write(d)
+whole = boot + ccp + bdos + bios
+disc("img-run.img", whole)
+out = b""
+for t in range(2):
+    s = [whole[(t * 26 + i) * 128:][:128] for i in range(26)]
+    place, used, i = [None] * 26, set(), 0
+    for x in s:
+        while i in used: i = (i + 1) % 26
+        used.add(i); place[i] = x; i = (i + 2) % 26
+    out += b"".join(place)
+disc("img-skewed.img", out)
+disc("img-noccp.img", boot + b"\xe5" * 0x800 + bdos + bios)
+disc("img-other.img", b"Not a system disc")
+disc("img-none.img", b"")
+open("whole.bin", "wb").write(whole); open("ccp.bin", "wb").write(ccp); open("bdos.bin", "wb").write(bdos); open("bios.bin", "wb").write(bios)
+PY
+$TOOL new img-pcw.imd --container=imd --format=cpcdata --quiet
+cp img-none.img put-none.img; cp img-other.img put-other.img; cp img-pcw.imd put-pcw.imd
+$TOOL new put-dd.imd --container=imd --format=rm-dd --quiet

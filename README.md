@@ -153,6 +153,12 @@ SIG/M libraries: thank you to everyone who collected and kept them. How it was m
 * **Tools > Check disc** checks the directory; **Tools > Disc information** shows the geometry and format. Both name
   the files with parts that were never written, and viewing such a file says so too: the disc or its image may be
   incomplete, or the format may be wrong. (A program can also have a blank area of its own.)
+* **The system tracks**: the label at the right of the status bar says whether the disc has CP/M on them, something
+  else, or nothing. Click it (or **Tools > System...**) to extract the whole tracks, and the CCP, BDOS and BIOS as
+  separate files where they can be told apart, or to keep an exact copy in an archive on your computer. The archive
+  lists what you have kept by system; you can search it, show only those that fit the open disc, and put one on that
+  disc. It must fit the disc's system tracks exactly. Whether the disc then starts depends on the machine the system
+  was made for. Nothing is written until you save. No systems come with the program.
 * **Disc map** (Tools menu): what every sector of the disc holds - the boot tracks, the directory, each file's
   blocks, free space (blank, or still holding old data), and the blocks a deleted file's directory entries still
   name where nothing has used them since (CP/M only loses a deleted file's user number). On a Torch CP/N disc, also

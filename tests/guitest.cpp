@@ -54,6 +54,7 @@
 #include <cstdio>
 #include "../src/formatdialog.h"
 #include "../src/newdisc.h"
+#include "../src/systemdialog.h"
 #include "../src/viewer.h"
 #include <QCheckBox>
 #include <diskwrangler/app/fileopen.h>
@@ -333,6 +334,119 @@ int main(int argc, char **argv) {
             CHECK(R2.openFile(p), "reopen it");
             CHECK(R2.document()->sides() == 2 && V(R2, 0).files().isEmpty() && V(R2, 1).files().size() == 1, "reopened: a disc on each side, the file on side 1");
         }
+    }
+
+    printf("== the system tracks: the label, the System window, Extract and the archive\n");
+    {
+        qputenv("XDG_DATA_HOME", (wd + "/data").toLocal8Bit());
+        QDir(wd + "/data").removeRecursively();
+        const QString p = wd + "/system.imd";
+        MainWindow R;
+        R.show();
+        CHECK(R.newImage(p, dw::device::Kind::Imd, *Cpm::findFormat("ibm-3740"), false, QString()), "a new disc");
+        auto *label = R.findChild<QToolButton *>("system");
+        const auto item = [&R] {
+            for (QAction *x : R.findChildren<QAction *>()) if (x->text() == "&System...") return x;
+            return static_cast<QAction *>(nullptr);
+        };
+        CHECK(label && label->isVisible() && label->text() == "System: none" && item() && item()->isEnabled(),
+              "a new disc: System: none");
+        CHECK(R.document()->container().write(0, 0, 3, "Not a system disc", &err), err);
+        R.refresh();
+        CHECK(label->text() == "System: other", "something on the system tracks: " + label->text());
+        const Cpm::Format f = V(R).format();
+        const Cpm::System s = Cpm::readSystem(R.document()->container(), f);
+        CHECK(s.state == Cpm::System::Other && s.bdos.isEmpty() && Cpm::systemFiles(s, "a.b.imd").size() == 1 &&
+              Cpm::systemFiles(s, "a.b.imd")[0].first == "a.b-system.bin", "only the whole tracks to extract");
+        CHECK(Cpm::archiveSystem(R.document()->container(), f, s, "One", "a note", &err), "kept: " + err);
+        CHECK(Cpm::sameArchivedSystem(R.document()->container(), f, s, Cpm::archivedSystems()) == "One",
+              "known to be there, with the change not saved yet");
+        CHECK(QFile::rename(Cpm::systemArchive() + "/One.imd", Cpm::systemArchive() + "/Two.imd") &&
+              Cpm::sameArchivedSystem(R.document()->container(), f, s, Cpm::archivedSystems()) == "Two",
+                  "and when its file is renamed by hand");
+        dw::device::Container c;
+        CHECK(c.open(Cpm::systemArchive() + "/Two.imd", &err) && c.cylinders() == 2 &&
+              c.comment().contains("Note: a note"), "its two tracks, and the note");
+        CHECK(Cpm::archivedSystemPath("a/b", &err).isEmpty() && Cpm::archivedSystemPath(" ", &err).isEmpty(),
+              "names that can't be files");
+        SystemDialog d(R.systemOf(0));
+        auto *text = d.findChild<QLabel *>("system");
+        auto *tree = d.findChild<QTreeWidget *>("archive");
+        CHECK(text && text->text().contains("not recognised as CP/M") && text->text().contains("as &quot;Two&quot;"),
+              "the window says what it is");
+        CHECK(tree->topLevelItemCount() == 1 && tree->topLevelItem(0)->childCount() == 1 && !d.selected(),
+              "one kept, under its system");
+        QMetaObject::invokeMethod(&R, "revert", Qt::DirectConnection);
+        CHECK(label->text() == "System: none", "reverted: none again");
+        SystemDialog e(R.systemOf(0));
+        tree = e.findChild<QTreeWidget *>("archive");
+        tree->topLevelItem(0)->child(0)->setSelected(true);
+        const auto greyed = [](QTreeWidget *t) {
+            const QTreeWidgetItem *it = t->topLevelItem(0)->child(0);
+            return it->foreground(0).color() == t->palette().color(QPalette::Disabled, QPalette::Text);
+        };
+        e.findChild<QCheckBox *>("fits")->setChecked(true);
+        CHECK(tree->topLevelItemCount() == 1 && !greyed(tree),
+              "it fits, so it is shown as usual, with only those that fit too");
+        tree->topLevelItem(0)->child(0)->setSelected(true);
+        CHECK(e.selected() && e.selected()->note == "a note" && e.selected()->format == "ibm-3740",
+              "its note and format");
+        CHECK(e.putSelected(false, &err) && label->text() == "System: other" && R.document()->dirty(),
+              "put on the disc, not saved yet: " + err);
+        CHECK(Cpm::sameArchivedSystem(R.document()->container(), f, Cpm::readSystem(R.document()->container(), f),
+              Cpm::archivedSystems()) == "Two",
+              "exactly as it was kept");
+        CHECK(R.save() && R.openFile(p) && label->text() == "System: other", "saved, and there when opened again");
+        auto *filter = e.findChild<QLineEdit *>("filter");
+        filter->setText("nothing like it");
+        CHECK(tree->topLevelItemCount() == 0, "filtered out");
+        filter->setText("A NOTE");
+        CHECK(tree->topLevelItemCount() == 1, "found by its note");
+        const Cpm::ArchivedSystem two = Cpm::archivedSystems().value(0);
+        CHECK(Cpm::editArchivedSystem(two, "Three", "another", &err) && Cpm::archivedSystems().size() == 1 &&
+              Cpm::archivedSystems()[0].name == "Three" && Cpm::archivedSystems()[0].note == "another" &&
+              Cpm::archivedSystems()[0].checksum == two.checksum, "another name and note, the same tracks: " + err);
+        const QString q = wd + "/system-dd.imd";
+        MainWindow O;
+        CHECK(O.newImage(q, dw::device::Kind::Imd, *Cpm::findFormat("rm-dd"), false, QString()),
+              "a disc of another shape");
+        SystemDialog o(O.systemOf(0));
+        tree = o.findChild<QTreeWidget *>("archive");
+        tree->topLevelItem(0)->child(0)->setSelected(true);
+        CHECK(greyed(tree), "one that doesn't fit is grey");
+        CHECK(!o.putSelected(false, &err) && o.findChild<QLabel *>("why")->text().contains("aren't the same shape"),
+              "it won't go on one of another shape");
+        CHECK(!Cpm::putSystem(&O.document()->container(), V(O).format(), *o.selected(), &err) &&
+              !O.document()->container().hasPending(), "nor by the back door: " + err);
+        o.findChild<QCheckBox *>("fits")->setChecked(true);
+        CHECK(tree->topLevelItemCount() == 0, "only those that fit: none");
+        SystemDialog alone{SystemDialog::Disc()};
+        CHECK(alone.findChild<QTreeWidget *>("archive")->topLevelItemCount() == 1, "with no disc open, the archive");
+        tree = alone.findChild<QTreeWidget *>("archive");
+        tree->topLevelItem(0)->child(0)->setSelected(true);
+        const auto pressDelete = [&alone](bool enter) {               // answers each question: Enter, or its own button
+            QString first, byDefault;
+            QTimer t;
+            t.setInterval(20);
+            QObject::connect(&t, &QTimer::timeout, [&] {
+                auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+                if (!m) return;
+                if (first.isEmpty()) { first = m->text(); byDefault = m->defaultButton() ? m->defaultButton()->text()
+                    : QString(); }
+                if (enter) { m->defaultButton()->click(); return; }
+                for (QAbstractButton *b
+                    : m->buttons()) if (m->buttonRole(b) == QMessageBox::DestructiveRole) { b->click(); return; }
+            });
+            t.start();
+            for (QPushButton *b : alone.findChildren<QPushButton *>()) if (b->text() == "Delete...") b->click();
+            return QStringList{first, byDefault};
+        };
+        const QStringList asked = pressDelete(true);
+        CHECK(asked[0].contains("Are you sure") && asked[0].contains("Three") &&
+              QString(asked[1]).remove(QChar(0x26)) == "Cancel" &&
+              Cpm::archivedSystems().size() == 1, "Delete asks, and Enter doesn't delete: " + asked.join(" / "));
+        pressDelete(false);
+        CHECK(Cpm::archivedSystems().isEmpty() && tree->topLevelItemCount() == 0, "its own button does");
     }
 
     printf("== a disc whose sides are formatted differently: two CP/M discs, each in its own format\n");

@@ -1,0 +1,29 @@
+XDG_DATA_HOME=$W/none $TOOL system img-run.img --format=ibm-3740
+XDG_DATA_HOME=$W/none $TOOL system img-run.img --format=ibm-3740 --json
+XDG_DATA_HOME=$W/none $TOOL system img-skewed.img --format=ibm-3740 --json
+XDG_DATA_HOME=$W/none $TOOL system img-noccp.img --format=ibm-3740 --json
+XDG_DATA_HOME=$W/none $TOOL system img-other.img --format=ibm-3740
+XDG_DATA_HOME=$W/none $TOOL system img-none.img --format=ibm-3740
+XDG_DATA_HOME=$W/none $TOOL system img-pcw.imd --format=cpcdata
+XDG_DATA_HOME=$W/none $TOOL system img-none.img --format=ibm-3740 --extract=out --json
+XDG_DATA_HOME=$W/out/data $TOOL --dry-run system img-run.img --format=ibm-3740 --extract=out --archive=Dry --json
+XDG_DATA_HOME=$W/out/data $TOOL system img-run.img --format=ibm-3740 --extract=out --archive='61K system' --note='for testing' --json
+XDG_DATA_HOME=$W/none $TOOL system img-run.img --format=ibm-3740 --extract=out --json
+XDG_DATA_HOME=$W/none $TOOL system img-run.img --format=ibm-3740 --extract=out --replace --json
+XDG_DATA_HOME=$W/out/data $TOOL system img-run.img --format=ibm-3740 --archive=Again --json
+XDG_DATA_HOME=$W/out/data $TOOL system img-other.img --format=ibm-3740 --archive='61K system' --json
+XDG_DATA_HOME=$W/out/data $TOOL system img-other.img --format=ibm-3740 --archive=a/b --json
+XDG_DATA_HOME=$W/out/data $TOOL system img-noccp.img --format=ibm-3740
+XDG_DATA_HOME=$W/out/data $TOOL system img-run.img --format=ibm-3740
+XDG_DATA_HOME=$W/none $TOOL system img-skewed.img --format=ibm-3740 --extract=out --json
+XDG_DATA_HOME=$W/out/data $TOOL system --list
+XDG_DATA_HOME=$W/out/data $TOOL system --list --json
+XDG_DATA_HOME=$W/none $TOOL system --list
+XDG_DATA_HOME=$W/out/data $TOOL --dry-run system put-none.img --format=ibm-3740 --put='61K system' --json
+XDG_DATA_HOME=$W/out/data $TOOL system put-none.img --format=ibm-3740 --put='61k SYSTEM' --json
+XDG_DATA_HOME=$W/out/data $TOOL system put-other.img --format=ibm-3740 --put='61K system' --json
+XDG_DATA_HOME=$W/out/data $TOOL system put-other.img --format=ibm-3740 --put='61K system' --replace
+XDG_DATA_HOME=$W/out/data $TOOL system put-dd.imd --format=rm-dd --put='61K system' --json
+XDG_DATA_HOME=$W/out/data $TOOL system put-pcw.imd --format=cpcdata --put='61K system' --json
+XDG_DATA_HOME=$W/out/data $TOOL system put-none.img --format=ibm-3740 --put=nope --json
+$TOOL convert img-run.img put-density.imd --container=imd --format=ibm-3740 --json

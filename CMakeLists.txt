@@ -36,9 +36,9 @@ add_executable(cpmdiskwrangler MACOSX_BUNDLE ${CPMDW_RC} ${CPMDW_ICNS} src/resou
     src/natsets.cpp src/viewer.cpp src/viewtext.cpp src/icon.cpp src/dragout.cpp src/hostpolicy.cpp
     src/cpmformat.cpp src/cpmfs.cpp src/cpmfs_map.cpp src/cpmfs_new.cpp src/torchfs.cpp src/detect.cpp
     src/detect_score.cpp
-    src/cpmvolume.cpp
+    src/cpmvolume.cpp src/cpmsystem.cpp src/systemdialog.cpp
     src/mainwindow.h src/mainwindow_p.h src/formatdialog.h src/newdisc.h src/natchars.h src/natsets.h src/viewer.h src/viewtext.h src/icon.h src/dragout.h src/hostpolicy.h
-    src/cpmformat.h src/cpmstore.h src/cpmfs.h src/torchfs.h src/detect.h src/detect_p.h src/cpmvolume.h)
+    src/cpmformat.h src/cpmstore.h src/cpmfs.h src/torchfs.h src/detect.h src/detect_p.h src/cpmvolume.h src/cpmsystem.h src/systemdialog.h)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/licences-bundled.qrc)   # a release build's library licences (ci/)
     target_sources(cpmdiskwrangler PRIVATE licences-bundled.qrc)
 endif()
@@ -57,9 +57,9 @@ install(TARGETS cpmdiskwrangler RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} BUND
 add_executable(cpmdw src/resources.qrc src/cli/main.cpp src/cli/backend.cpp src/cpmformat.cpp src/cpmfs.cpp
     src/cpmfs_map.cpp src/cpmfs_new.cpp
     src/torchfs.cpp src/detect.cpp src/detect_score.cpp
-    src/cpmvolume.cpp src/natsets.cpp src/hostpolicy.cpp src/viewtext.cpp
+    src/cpmvolume.cpp src/cpmsystem.cpp src/natsets.cpp src/hostpolicy.cpp src/viewtext.cpp
     src/cli/backend.h src/cpmformat.h src/cpmstore.h src/cpmfs.h src/torchfs.h src/detect.h src/detect_p.h
-    src/cpmvolume.h src/natsets.h src/hostpolicy.h src/viewtext.h)
+    src/cpmvolume.h src/cpmsystem.h src/natsets.h src/hostpolicy.h src/viewtext.h)
 target_compile_definitions(cpmdw PRIVATE APP_VERSION="${APP_VERSION}")
 target_link_libraries(cpmdw DiskWrangler::Cli DiskWrangler::Dfs Qt${QT_VERSION_MAJOR}::Core)
 if(WIN32)
