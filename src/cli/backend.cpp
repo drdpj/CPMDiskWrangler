@@ -335,6 +335,12 @@ OpenOutcome Backend::open(const QString &path, const OpenOptions &o) {
     if (!r.safeToWrite) img->od.setReadOnly(o.format.isEmpty() ? unconfirmedReason(r) : unreadableAs(o.format));
     if (!img->od.open(path, r.ranked.first(), &err)) { stop(&out, OpenOutcome::Failed, err); return out; }
     img->setCharset(o.charset.isEmpty() ? QString("ascii") : o.charset);
+    // (info shows the reading's notes)
+    for (const dw::fs::Disc::Mount &m : std::as_const(img->od.disc().mounts())) {
+        const QString note = static_cast<Cpm::CpmVolume *>(m.vol.get())->neverWrittenNote();
+        if (!note.isEmpty())
+            out.verdict.ranked[out.chosen].notes << (img->od.sides() > 1 ? m.label + ": " + note : note);
+    }
     out.image = std::move(img);
     return out;
 }

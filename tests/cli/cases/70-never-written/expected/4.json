@@ -1,0 +1,25 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-ibm-3740.imd",
+    "ok": true,
+    "result": {
+        "errors": [
+        ],
+        "info": [
+            "3 files have parts that were never written: 0:ALL.COM, 0:BUFFER.COM, 3:GAP.TXT. The disc or its image may be incomplete, or the format may be wrong. A program can also have a blank area of its own."
+        ],
+        "warnings": [
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

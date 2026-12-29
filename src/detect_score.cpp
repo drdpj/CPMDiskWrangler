@@ -251,15 +251,9 @@ QByteArray startOfFile(const dw::device::Container &img, const Cpm::Format &f, c
 }
 
 // Whether some of a file was never written (all E5), or it is nothing but zeros: its blocks came from the wrong place,
-// as a
-// wrong side order or number of reserved tracks gives. (Real files have the odd one: Osborne's diagnostic discs.)
+// as a wrong side order or number of reserved tracks gives. (Real files have the odd one: Osborne's diagnostic discs.)
 bool holdsNothing(const QByteArray &data, int seclen) {
-    const auto all = [&](int from, int n, char c) {
-        return from + n <= data.size() && data.mid(from, n).count(c) == n;
-    };
-    if (all(0, 128, char(0xE5))) return true;
-    for (int o = 0; o + seclen <= data.size(); o += seclen) if (all(o, seclen, char(0xE5))) return true;
-    return data.size() >= seclen && data.count(char(0)) == data.size();
+    return Cpm::neverWrittenAt(data, seclen) >= 0 || (data.size() >= seclen && data.count(char(0)) == data.size());
 }
 
 // A text file should be text record after record until its end-of-file mark.

@@ -108,7 +108,11 @@ void MainWindow::viewSelected() {
     const FileRef r = refOf(items[0]);
     QString t = QString("%1:%2").arg(r.user).arg(toHostName(r.name));
     if (sides() > 1) t = QString("side %1 ").arg(r.side) + t;
-    auto *v = new ViewerDialog(t, files[0].data, this, m_natId);
+    const int blank = Cpm::neverWrittenIn(r.name, files[0].data, vol(qBound(0, r.side, 1)).format().seclen);
+    const QString note = blank < 0 ? QString()
+        : QString("Part of this file was never written: there is a blank sector (all E5) at byte %1. ").arg(blank) +
+              Cpm::neverWrittenWhy();
+    auto *v = new ViewerDialog(t, files[0].data, this, m_natId, note);
     v->show();
 }
 

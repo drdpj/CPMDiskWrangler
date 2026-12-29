@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 #include "cpmvolume.h"
+#include "viewtext.h"
 
 #include <QFileInfo>
 
@@ -329,7 +330,36 @@ dw::fs::Report CpmVolume::check() const {
     dw::fs::Report o;
     o.errors = r.errors;
     o.warnings = r.warnings;
+    const QString note = neverWrittenNote();
+    if (!note.isEmpty()) o.info << note;
     return o;
+}
+
+int neverWrittenIn(const QString &name, const QByteArray &data, int seclen) {
+    // (a program can start with a message that ends in ^Z, for TYPE)
+    const bool text = !name.endsWith(".COM", Qt::CaseInsensitive) && ViewText::looksLikeText(data);
+    const int eof = text ? data.indexOf(char(0x1A)) : -1;
+    return neverWrittenAt(eof < 0 ? data : data.left(eof), seclen);
+}
+
+QString neverWrittenWhy() {
+    return "The disc or its image may be incomplete, or the format may be wrong. "
+           "A program can also have a blank area of its own.";
+}
+
+QString CpmVolume::neverWrittenNote() const {
+    QStringList names;
+    for (const File &f : m_v->files()) {
+        QByteArray data;
+        QString err;
+        if (m_v->readFile(f, &data, &err) && neverWrittenIn(f.name, data, m_v->format().seclen) >= 0)
+            names << displayPath(Path({userName(f.user), f.name}));
+    }
+    if (names.isEmpty()) return QString();
+    const int most = 10, more = names.size() - most;
+    return QString(names.size() == 1 ? "%1 file has" : "%1 files have").arg(names.size()) +
+           " parts that were never written: " + names.mid(0, most).join(", ") +
+           (more > 0 ? QString(" and %1 more. ").arg(more) : QString(". ")) + neverWrittenWhy();
 }
 
 QMap<QString, QJsonObject> CpmVolume::toRetro(const dw::fs::Entry &e) const {

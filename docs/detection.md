@@ -41,7 +41,8 @@ relies on are in [disc-formats.md](disc-formats.md).
    as `bbcto380Z.img`, then loses to a layout that lists three.) A file doesn't look right (`looksWrong`, `DirScore::faulty`) when
    - its entries don't add up: blocks out of range, shared, or not as many as its records need; an extent listed twice; or its first extent missing (a file of over
      16K read with blocks half the size has only its second);
-   - it has a never-written (all E5) sector in its first 8K, or is all zeros. Real files have a few, so it only tells readings apart;
+   - it has a never-written (all E5) sector in its first 8K, or is all zeros. Real files have a few, so it only tells readings apart (and the
+     user is told of them: `CpmVolume::neverWrittenNote`, the whole of every file, on any disc; it changes nothing here);
    - it starts as text and doesn't stay text to its ^Z. (Not a `.COM`: many start with a jump and a message ending in ^Z, for `TYPE`. Tried and dropped: a list of likely
      first bytes, which marked down 10% of right readings, and "a `.COM` that is text is wrong", as a text file may be named `.COM`.)
    Otherwise there is nothing against it: "can't tell" counts as nothing wrong. Counting what looks *right* favours the wrong layout: a wrong side order of NEC `tdos-src` puts
@@ -176,6 +177,9 @@ that neither read: five discs more in the README's figures, four of them known.
 With 35 cylinders a side for the SuperBrain (v1.14.1), 11 discs of the 1,197 read differently, all SuperBrain or CompuStar: four guesses are known now. High confidence
 says a known format reads the disc, not that the format itself is right, so all 755 distinct discs read so were looked through for files with blank space in
 them, and no other format had them where one side ends.
+
+Since then such files are named, without a change to the reading or its confidence: in `cpmdw info` and `check`, Check disc and Disc information, and under the file when it is viewed
+(`Cpm::neverWrittenIn`: a whole sector, or the first record, all E5; not past a text's ^Z). Of 756 distinct discs called high, 68 have some (29 Dec 2026): 54 one file, 10 two, 4 more. Most are `.COM` files.
 
 ## Real-disc results
 Found correctly on real discs: Osborne SD (osb1sssd, skew 2, including rotated tracks) and DD, Osborne 8"

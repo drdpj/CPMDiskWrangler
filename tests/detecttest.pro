@@ -7,7 +7,7 @@ TARGET = detecttest
 SOURCES += detecttest.cpp ../src/cpmformat.cpp ../src/cpmfs.cpp ../src/cpmfs_map.cpp ../src/cpmfs_new.cpp \
     ../src/torchfs.cpp \
     ../src/detect.cpp \
-    ../src/detect_score.cpp ../src/cpmvolume.cpp ../src/natsets.cpp
+    ../src/detect_score.cpp ../src/cpmvolume.cpp ../src/natsets.cpp ../src/viewtext.cpp
 HEADERS += ../src/cpmformat.h ../src/cpmfs.h ../src/torchfs.h ../src/detect.h ../src/detect_p.h ../src/cpmvolume.h \
     ../src/natsets.h
 RESOURCES += ../src/resources.qrc

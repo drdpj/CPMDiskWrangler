@@ -1,0 +1,25 @@
+{
+    "changes": [
+    ],
+    "command": "check",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-many.imd",
+    "ok": true,
+    "result": {
+        "errors": [
+        ],
+        "info": [
+            "12 files have parts that were never written: 0:M01.DAT, 0:M02.DAT, 0:M03.DAT, 0:M04.DAT, 0:M05.DAT, 0:M06.DAT, 0:M07.DAT, 0:M08.DAT, 0:M09.DAT, 0:M10.DAT and 2 more. The disc or its image may be incomplete, or the format may be wrong. A program can also have a blank area of its own."
+        ],
+        "warnings": [
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

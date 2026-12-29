@@ -120,6 +120,13 @@ QString Volume::nameFrom11(const QByteArray &n11) {
 
 // ------------------------------------------------------------------------------------------- raw access
 
+int neverWrittenAt(const QByteArray &data, int seclen) {
+    const auto blank = [&](int from, int n) { return data.mid(from, n).count(char(0xE5)) == n; };
+    if (blank(0, 128)) return 0;
+    for (int o = 0; o + seclen <= data.size(); o += seclen) if (blank(o, seclen)) return o;
+    return -1;
+}
+
 bool readLogical(dw::device::Container *img, const Format &fmt, qint64 off, int len, QByteArray *out, QString *err) {
     out->clear();
     const int sl = fmt.seclen;

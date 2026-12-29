@@ -1,0 +1,86 @@
+{
+    "changes": [
+        {
+            "from": "ALL.COM",
+            "note": null,
+            "op": "add",
+            "path": "user0/ALL.COM",
+            "vol": "CP/M"
+        },
+        {
+            "from": "BUFFER.COM",
+            "note": null,
+            "op": "add",
+            "path": "user0/BUFFER.COM",
+            "vol": "CP/M"
+        },
+        {
+            "from": "GOOD.TXT",
+            "note": null,
+            "op": "add",
+            "path": "user0/GOOD.TXT",
+            "vol": "CP/M"
+        },
+        {
+            "from": "TAIL.ASM",
+            "note": null,
+            "op": "add",
+            "path": "user0/TAIL.ASM",
+            "vol": "CP/M"
+        },
+        {
+            "from": "GAP.TXT",
+            "note": null,
+            "op": "add",
+            "path": "user3/GAP.TXT",
+            "vol": "CP/M"
+        }
+    ],
+    "command": "get",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-osborne1.imd",
+    "ok": true,
+    "result": {
+        "manifest": null,
+        "written": [
+            {
+                "from": "ALL.COM",
+                "host": "user0/ALL.COM",
+                "sidecar": false,
+                "size": 2048
+            },
+            {
+                "from": "BUFFER.COM",
+                "host": "user0/BUFFER.COM",
+                "sidecar": false,
+                "size": 2048
+            },
+            {
+                "from": "GOOD.TXT",
+                "host": "user0/GOOD.TXT",
+                "sidecar": false,
+                "size": 5001
+            },
+            {
+                "from": "TAIL.ASM",
+                "host": "user0/TAIL.ASM",
+                "sidecar": false,
+                "size": 5073
+            },
+            {
+                "from": "GAP.TXT",
+                "host": "user3/GAP.TXT",
+                "sidecar": false,
+                "size": 5120
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": "CP/M",
+    "warnings": [
+    ]
+}

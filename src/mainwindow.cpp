@@ -485,6 +485,7 @@ QString MainWindow::checkText(const dw::fs::Report &, const QVector<dw::fs::Repo
         if (r.ok() && r.warnings.isEmpty()) s += "No problems found.\n";
         if (!r.errors.isEmpty()) s += "Errors:\n" + r.errors.join("\n") + "\n";
         if (!r.warnings.isEmpty()) s += "Warnings:\n" + r.warnings.join("\n") + "\n";
+        if (!r.info.isEmpty()) s += r.info.join("\n") + "\n";
         if (v->fsId() == "torch")
             s += QString("%1 files; %2 of %3 directory entries free; %4 of %5 sectors free (Torch CP/N).\n\n")
                      .arg(st->files().size()).arg(st->freeEntries()).arg(Torch::Entries)
@@ -494,7 +495,7 @@ QString MainWindow::checkText(const dw::fs::Report &, const QVector<dw::fs::Repo
                      .arg(st->files().size()).arg(st->usedEntries()).arg(st->freeEntries()).arg(st->format().maxdir)
                      .arg(st->freeBlocks()).arg(st->format().dsm + 1);
     }
-    return s.trimmed();
+    return (s + m_doc.disc().sameSidesWarning()).trimmed();
 }
 
 // Disc information, line by line: the image file and the disc's tracks.
@@ -584,7 +585,8 @@ QStringList MainWindow::formatInfo() const {
 
 void MainWindow::discInfo() {
     QStringList l = imageInfo(image(), sides() ? m_doc.store(0)->format() : Cpm::Format());
-    if (const QString sides = m_doc.disc().sameSidesWarning(); !sides.isEmpty()) l << "<b>Note:</b> " + sides;
+    const QStringList notes = m_doc.disc().validateAll().info;                 // (as Check disc shows them)
+    for (const QString &n : notes) l << "<b>Note:</b> " + n.toHtmlEscaped();
     if (this->sides()) l << formatInfo();
     if (autoAnswer) { m_status->setText("info shown"); return; }
     QDialog d(this);

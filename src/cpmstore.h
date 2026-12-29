@@ -131,4 +131,8 @@ inline QString userLevel(int user) { return QString("user %1").arg(user); }
 bool readLogical(dw::device::Container *img, const Format &f, qint64 off, int len, QByteArray *out, QString *err);
 bool writeLogical(dw::device::Container *img, const Format &f, qint64 off, const QByteArray &data, QString *err);
 
+// Where in a file (its bytes, from its start or a sector's) the first part never written is: a whole sector, or the
+// first record, still all E5 as formatting left it. -1: none.
+int neverWrittenAt(const QByteArray &data, int seclen);
+
 } // namespace Cpm

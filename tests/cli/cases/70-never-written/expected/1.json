@@ -1,0 +1,9 @@
+container: imd, 16222 bytes
+detection: open: CP/M disc (osborne1) (certain)
+  the format was named on the command line
+  2 files have parts that were never written: 0:ALL.COM, 3:GAP.TXT. The disc or its image may be incomplete, or the format may be wrong. A program can also have a blank area of its own.
+format: osborne1 (cpmtools)
+  5 x 1024 bytes/track, 40 tracks (1 side), no skew, 3 boot tracks, 1K blocks, 64 directory entries, CP/M 2.2, 185K
+reading: high, safe to write
+volume cpm: CP/M (cpm)
+  21504 used, 167936 free, 189440 bytes

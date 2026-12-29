@@ -1,0 +1,8 @@
+$TOOL info img-osborne1.imd --format=osborne1
+$TOOL info img-osborne1.imd --format=osborne1 --json
+$TOOL check img-osborne1.imd --format=osborne1 --strict --json
+$TOOL check img-ibm-3740.imd --format=ibm-3740 --json
+$TOOL check img-many.imd --format=ibm-3740 --json
+$TOOL info img-good.imd --format=osborne1
+$TOOL check img-good.imd --format=osborne1 --json
+$TOOL get img-osborne1.imd / out --format=osborne1 --json

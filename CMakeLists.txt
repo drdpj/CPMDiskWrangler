@@ -57,9 +57,9 @@ install(TARGETS cpmdiskwrangler RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR} BUND
 add_executable(cpmdw src/resources.qrc src/cli/main.cpp src/cli/backend.cpp src/cpmformat.cpp src/cpmfs.cpp
     src/cpmfs_map.cpp src/cpmfs_new.cpp
     src/torchfs.cpp src/detect.cpp src/detect_score.cpp
-    src/cpmvolume.cpp src/natsets.cpp src/hostpolicy.cpp
+    src/cpmvolume.cpp src/natsets.cpp src/hostpolicy.cpp src/viewtext.cpp
     src/cli/backend.h src/cpmformat.h src/cpmstore.h src/cpmfs.h src/torchfs.h src/detect.h src/detect_p.h
-    src/cpmvolume.h src/natsets.h src/hostpolicy.h)
+    src/cpmvolume.h src/natsets.h src/hostpolicy.h src/viewtext.h)
 target_compile_definitions(cpmdw PRIVATE APP_VERSION="${APP_VERSION}")
 target_link_libraries(cpmdw DiskWrangler::Cli DiskWrangler::Dfs Qt${QT_VERSION_MAJOR}::Core)
 if(WIN32)

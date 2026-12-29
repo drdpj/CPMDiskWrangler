@@ -27,6 +27,7 @@
 #include <QMenuBar>
 #include <QTest>
 #include <QToolBar>
+#include <QTreeWidgetItemIterator>
 #include <QDir>
 #include <QComboBox>
 #include <QDragEnterEvent>
@@ -53,6 +54,7 @@
 #include <cstdio>
 #include "../src/formatdialog.h"
 #include "../src/newdisc.h"
+#include "../src/viewer.h"
 #include <QCheckBox>
 #include <diskwrangler/app/fileopen.h>
 #include <diskwrangler/ui/discmap.h>
@@ -104,6 +106,22 @@ static DropTree *Tree(MainWindow &w) { return static_cast<DropTree *>(w.pane());
 // A file of a disc as the kit names it.
 static dw::ui::DiscWindow::Item ItemOf(int side, int user, const QString &name) {
     return dw::ui::DiscWindow::Item(side, dw::fs::Path({Cpm::CpmVolume::userName(user), name}));
+}
+
+// What Tools > Check disc shows.
+static QString checkSays(MainWindow &w) {
+    QString text;
+    QTimer t;
+    t.setInterval(20);
+    QObject::connect(&t, &QTimer::timeout, [&text] {
+        if (auto *m = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) { text = m->text(); m->accept(); }
+    });
+    const bool was = MainWindow::autoAnswer;
+    MainWindow::autoAnswer = false;
+    t.start();
+    QMetaObject::invokeMethod(&w, "checkDisc", Qt::DirectConnection);
+    MainWindow::autoAnswer = was;
+    return text;
 }
 
 static QByteArray fileData(Cpm::Store &v, int user, const QString &name) {
@@ -343,6 +361,36 @@ int main(int argc, char **argv) {
         CHECK(V(R, 0).files().size() == 3 && V(R, 1).files().size() == 3 && R.writable(1), "both sides' files, writable");
         const QString info = R.formatInfo().join("\n");
         CHECK(info.contains("Format of side 0") && info.contains("Format of side 1") && info.contains("10 x 512"), "Disc information has both formats");
+        // files with parts never written: said by Check disc and Disc information, and when one is viewed
+        CHECK(R.document()->disc().validateAll().info.isEmpty(), "nothing to say of files that are whole");
+        const QByteArray gap = QByteArray(1024, 'x') + QByteArray(1024, char(0xE5)) + QByteArray(1024, 'x');
+        CHECK(V(R, 1).addFile(0, "GAP.TXT", gap, 0, QDateTime(), false, &err), err);
+        const QStringList said = R.document()->disc().validateAll().info;
+        CHECK(said.size() == 1 && said[0].startsWith("side 1: 1 file has parts that were never written: 0:GAP.TXT. "),
+              "the file with a gap is named: " + said.join("; "));
+        const QString box = checkSays(R);
+        CHECK(box.contains("Side 1:\nNo problems found.\n1 file has parts that were never written: 0:GAP.TXT. "),
+              "Check disc: " + box);
+        const auto noteOf = [&R](const QString &name) {
+            R.refresh();
+            pump();
+            Tree(R)->clearSelection();
+            for (QTreeWidgetItemIterator it(Tree(R)); *it; ++it)
+                if ((*it)->data(0, RoleKind).toInt() == RowFile && (*it)->data(0, RoleName).toString() == name)
+                    (*it)->setSelected(true);
+            QMetaObject::invokeMethod(&R, "viewSelected", Qt::DirectConnection);
+            const QList<ViewerDialog *> views = R.findChildren<ViewerDialog *>();
+            const QLabel *l = views.isEmpty() ? nullptr : views.last()->findChild<QLabel *>("note");
+            const QString text = views.size() != 1 ? QString("no view") : l ? l->text() : QString();
+            qDeleteAll(views);
+            return text;
+        };
+        CHECK(noteOf("GAP.TXT").contains("a blank sector (all E5) at byte 1024. "),
+              "viewing it says where: " + noteOf("GAP.TXT"));
+        CHECK(noteOf("S1F0.TXT").isEmpty(), "viewing a whole file says nothing: " + noteOf("S1F0.TXT"));
+        CHECK(V(R, 1).deleteFile(0, "GAP.TXT", &err), "taken off again: " + err);
+        CHECK(!checkSays(R).contains("never written") && !checkSays(R).contains("both sides"),
+              "Check disc: nothing more to say");
         CHECK(V(R, 1).addFile(0, "NEW.TXT", "on side 1\r\n", 0, QDateTime(), false, &err) && R.save(), "a file added to side 1, saved: " + err);
         MainWindow R2;
         CHECK(R2.openFile(p) && R2.document()->sides() == 2 && V(R2, 0).files().size() == 3 && V(R2, 1).files().size() == 4, "reopened with the new file");

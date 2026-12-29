@@ -1,0 +1,29 @@
+#!/bin/bash
+# files with parts that were never written (all E5): said by info and check, and nothing else changes for it. IBM 3740 has 128-byte
+# sectors, osborne1 1K ones, where less than a sector of E5 is not said, nor is what follows a text's ^Z; and 12 such files, of which ten are named
+mkdir h m
+python3 -I - <<'PY'
+text = b"A line of an ordinary text file.\r\n" * 200
+blank = b"\xe5" * 1024
+files = {
+    "GOOD.TXT": text[:5000] + b"\x1a",
+    "GAP.TXT": text[:2048] + blank + text[:2048],                           # one sector in the middle
+    "ALL.COM": blank * 2,
+    "TAIL.ASM": text[:2000] + b"\x1a" + blank * 3,                          # blank only past the end of the text: not said
+    "BUFFER.COM": b"\xc3\x00\x02" + text[:1021] + blank[:896] + text[:128],      # a blank area shorter than a sector of 1K
+}
+for name, data in files.items():
+    open("h/" + name, "wb").write(data)
+for i in range(1, 13):
+    open("m/M%02d.DAT" % i, "wb").write(blank)
+PY
+touch -d '2000-01-01 00:00:00' h/* m/*
+for f in osborne1 ibm-3740; do
+  $TOOL new img-$f.imd --container=imd --format=$f --quiet
+  $TOOL put img-$f.imd h/GOOD.TXT h/ALL.COM h/BUFFER.COM h/TAIL.ASM / --format=$f --quiet
+  $TOOL put img-$f.imd h/GAP.TXT 3: --format=$f --quiet
+done
+$TOOL new img-many.imd --container=imd --format=ibm-3740 --quiet
+$TOOL put img-many.imd m/M*.DAT / --format=ibm-3740 --quiet
+$TOOL new img-good.imd --container=imd --format=osborne1 --quiet
+$TOOL put img-good.imd h/GOOD.TXT h/BUFFER.COM h/TAIL.ASM / --format=osborne1 --quiet

@@ -19,6 +19,9 @@
 #include "natchars.h"
 #include "viewtext.h"
 
+#include <QLabel>
+#include <QLayout>
+
 #include <diskwrangler/text/viewers.h>
 
 // CP/M text: up to the first ^Z (the rest of the last record is padding), optionally with bit 7 ignored (WordStar), shown
@@ -53,5 +56,12 @@ static const dw::ViewerRegistry &cpmViewers() {
     return reg;
 }
 
-ViewerDialog::ViewerDialog(const QString &title, const QByteArray &data, QWidget *parent, const QString &natId)
-    : dw::ViewerDialog(cpmViewers(), title, data, parent, QVariantMap{{"nat", natId}}) {}
+ViewerDialog::ViewerDialog(const QString &title, const QByteArray &data, QWidget *parent, const QString &natId,
+                           const QString &note)
+    : dw::ViewerDialog(cpmViewers(), title, data, parent, QVariantMap{{"nat", natId}}) {
+    if (note.isEmpty()) return;
+    auto *l = new QLabel(note);
+    l->setObjectName("note");
+    l->setWordWrap(true);
+    layout()->addWidget(l);
+}

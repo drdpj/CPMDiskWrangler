@@ -37,6 +37,12 @@
 
 namespace Cpm {
 
+// Where a file (its name and bytes) was never written (neverWrittenAt), or -1. What follows a text's ^Z doesn't
+// count: it is padding.
+int neverWrittenIn(const QString &name, const QByteArray &data, int seclen);
+// Why a file can have such parts, for the user.
+QString neverWrittenWhy();
+
 class CpmNameRules : public dw::fs::NameRules {
 public:
     explicit CpmNameRules(const QString *extra) : m_extra(extra) {}
@@ -89,7 +95,10 @@ public:
     bool rename(const dw::fs::Path &from, const dw::fs::Path &to, QString *err) override;  // also to another user
     bool setAttrs(const dw::fs::Path &node, const dw::fs::AttrValues &a, QString *err) override;
     bool setVolumeAttrs(const dw::fs::AttrValues &a, QString *err) override;
-    dw::fs::Report check() const override;
+    dw::fs::Report check() const override;       // (its info: neverWrittenNote)
+    // What to tell the user of the files with parts that were never written (neverWrittenIn), or empty. The disc or its
+    // image may be incomplete or the format wrong, but a program can have a blank area of its own: it is no error.
+    QString neverWrittenNote() const;
     bool reload(QString *err) override { return m_v->reload(err); }
     // The disc map (core v1.7.0): the Store's report; clearing erases its deleted entries (Store::eraseDeleted).
     bool hasUsage() const override { return true; }

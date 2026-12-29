@@ -150,7 +150,9 @@ SIG/M libraries: thank you to everyone who collected and kept them. How it was m
   hex.
 * **Rename** (F2). **Properties** (Alt+Enter) sets attributes (R/O, SYS, ARC, F1'-F4') and the user number, for one
   file or many. **Edit > Disc label** for CP/M 3 discs.
-* **Tools > Check disc** checks the directory; **Tools > Disc information** shows the geometry and format.
+* **Tools > Check disc** checks the directory; **Tools > Disc information** shows the geometry and format. Both name
+  the files with parts that were never written, and viewing such a file says so too: the disc or its image may be
+  incomplete, or the format may be wrong. (A program can also have a blank area of its own.)
 * **Disc map** (Tools menu): what every sector of the disc holds - the boot tracks, the directory, each file's
   blocks, free space (blank, or still holding old data), and the blocks a deleted file's directory entries still
   name where nothing has used them since (CP/M only loses a deleted file's user number). On a Torch CP/N disc, also

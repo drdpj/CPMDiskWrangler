@@ -41,7 +41,8 @@
                 "fsId": "cpm",
                 "name": "CP/M",
                 "notes": [
-                    "Not a known format: this layout was worked out from the disc's contents, so check that the files look right before relying on it. No other layout comes close."
+                    "Not a known format: this layout was worked out from the disc's contents, so check that the files look right before relying on it. No other layout comes close.",
+                    "1 file has parts that were never written: 0:TEXT6.TXT. The disc or its image may be incomplete, or the format may be wrong. A program can also have a blank area of its own."
                 ],
                 "probe": "cpm",
                 "safeToWrite": false,
@@ -62,7 +63,8 @@
             "fsId": "cpm",
             "name": "CP/M",
             "notes": [
-                "Not a known format: this layout was worked out from the disc's contents, so check that the files look right before relying on it. No other layout comes close."
+                "Not a known format: this layout was worked out from the disc's contents, so check that the files look right before relying on it. No other layout comes close.",
+                "1 file has parts that were never written: 0:TEXT6.TXT. The disc or its image may be incomplete, or the format may be wrong. A program can also have a blank area of its own."
             ],
             "probe": "cpm",
             "safeToWrite": false,

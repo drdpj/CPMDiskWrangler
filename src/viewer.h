@@ -27,7 +27,8 @@ class ViewerDialog : public dw::ViewerDialog {
     Q_OBJECT
 public:
     enum Mode { Text = 0, Hex = 1 };
-    // natId: the national character set (natchars.h) the text is shown in
-    ViewerDialog(const QString &title, const QByteArray &data, QWidget *parent = nullptr, const QString &natId = QString());
+    // natId: the national character set (natchars.h) the text is shown in. note: a line under every view
+    ViewerDialog(const QString &title, const QByteArray &data, QWidget *parent = nullptr,
+                 const QString &natId = QString(), const QString &note = QString());
     Mode mode() const { return Mode(viewIndex()); }
 };
