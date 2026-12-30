@@ -1,0 +1,15 @@
+#!/bin/bash
+# (v1.16.0 took this disc for one with another skew.) SCREEN begins as text and has a machine's line-drawing characters (1 to 31) after: it is still text. FONT begins with FFs, which
+# are no letters (delete, with bit 7 off), so nothing says it should be text. PROG begins as text and turns into code: that doesn't
+# look right, as when a layout is wrong.
+python3 -I - <<'P'
+import os
+t = b'SALES FOR THE YEAR, BY MONTH.   ' * 4
+f = {'SCREEN': t + bytes([0x16, 0x17, 0x02, 0x14, 0x04, 0x7C, 0x20, 0x12]) * 48,
+     'FONT.FNT': b'\xff' * 256 + bytes([0x00, 0x1F, 0xFF, 0x81]) * 64,
+     'PROG.OVR': t + bytes([0x00, 0xCD, 0x05, 0x00, 0xC9, 0x21, 0x80, 0x01]) * 48}
+for n, b in f.items():
+    open(n, 'wb').write(b); os.utime(n, (946684800, 946684800))
+P
+$TOOL new img.imd --format=ibm-3740 --quiet
+$TOOL put img.imd SCREEN FONT.FNT PROG.OVR / --format=ibm-3740 --quiet

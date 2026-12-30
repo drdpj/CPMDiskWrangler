@@ -43,7 +43,8 @@ relies on are in [disc-formats.md](disc-formats.md).
      16K read with blocks half the size has only its second);
    - it has a never-written (all E5) sector in its first 8K, or is all zeros. Real files have a few, so it only tells readings apart (and the
      user is told of them: `CpmVolume::neverWrittenNote`, the whole of every file, on any disc; it changes nothing here);
-   - it starts as text and doesn't stay text to its ^Z. (Not a `.COM`: many start with a jump and a message ending in ^Z, for `TYPE`. Tried and dropped: a list of likely
+   - it starts as text and doesn't stay text to its ^Z. Bytes that are all 1 to 127 still count as text, whatever they are: a screen kept as it was displayed has the machine's line-drawing characters
+     among its words, where a program nearly always has zeros and bytes of 128 or more (`VIXEN3.IMD`; golden case 75). An FF is no letter, though bit 7 is let off for WordStar: fonts begin with runs of them. (Not a `.COM`: many start with a jump and a message ending in ^Z, for `TYPE`. Tried and dropped: a list of likely
      first bytes, which marked down 10% of right readings, and "a `.COM` that is text is wrong", as a text file may be named `.COM`.)
    Otherwise there is nothing against it: "can't tell" counts as nothing wrong. Counting what looks *right* favours the wrong layout: a wrong side order of NEC `tdos-src` puts
    text where object files should be, so 22 files start like text there and 17 in the right one.

@@ -208,6 +208,7 @@ namespace {
 
 bool isTextByte(unsigned char c) {
     c &= 0x7F;                          // WordStar sets bit 7 on some characters
+    if (c == 0x7F) return false;        // (delete: an FF, as in a font or an empty ROM, is not a letter)
     return c >= 0x20 || c == '\r' || c == '\n' || c == '\t' || c == 0x0C || c == 0x1A || c == 0x08;
 }
 
@@ -258,6 +259,12 @@ bool holdsNothing(const QByteArray &data, int seclen) {
     return Cpm::neverWrittenAt(data, seclen) >= 0 || (data.size() >= seclen && data.count(char(0)) == data.size());
 }
 
+// Whether every byte is 1 to 127, as in text with control codes or screen characters among it. A program nearly always
+// has zeros, and bytes of 128 or more.
+bool allSevenBit(const QByteArray &r) {
+    return std::all_of(r.begin(), r.end(), [](char c) { return c != 0 && quint8(c) < 0x80; });
+}
+
 // A text file should be text record after record until its end-of-file mark.
 bool staysText(const QByteArray &data) {
     const int eof = data.indexOf(char(0x1A)), records = (data.size() + 127) / 128;
@@ -265,7 +272,7 @@ bool staysText(const QByteArray &data) {
         if (eof >= 0 && r * 128 > eof) break;
         QByteArray rec = data.mid(r * 128, 128);
         if (eof >= 0 && eof < r * 128 + 128) rec = rec.left(eof - r * 128);
-        if (rec.size() >= 16 && printable(rec) < 0.85) return false;
+        if (rec.size() >= 16 && printable(rec) < 0.85 && !allSevenBit(rec)) return false;
     }
     return true;
 }
