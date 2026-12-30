@@ -19,7 +19,8 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   are written only when the label's mode byte enables them (P2DOS/ZSDOS: always). Checked with `cpmls -F`.
 - **Skew** (cpmtools' algorithm, `Format::derive`): logical sector i -> physical index `xlat[i]` within the track;
   applied to every track. IBM 3740 skew 6, Osborne single density skew 2, Osborne 8" double density skew 3,
-  Heathkit H8D skew 4 (found by detection on two real images; not in cpmtools).
+  Heathkit H8D skew 4 (`22disk-hea4`). Some machines keep pairs of sectors together (Acorn Z80, Christian Rovsing's CR7), which
+  only a table can say (`skewtab`).
 - **Side order**: `alt` (cylinder by cylinder), `outback` (side 1 runs back from the last cylinder: Acorn Z80),
   `outout`. Raw images are cut into tracks cylinder by cylinder; a raw image in cpmtools' logical order is read
   with `alt`.
@@ -54,7 +55,7 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
     the same catalogue is also on side 1's cylinder 0 (DFS drive 2) - but that is CP/M's last data track, which a
     full disc overwrites (`cpm1.dsd`) and `cave.dsd` has blank, so it is formatter leftover, not reserved, and new
     discs don't get it. Tracks 0-2 are otherwise E5 unless the CP/M system is on them. Format key
-    `acorndfs yes`: new discs get it (track 0 byte-identical to the real one), detection gives +6 for it and does
+    `acorndfs yes`: new discs get it (track 0 byte-identical to the real one), detection counts it for the format (`Candidate::agrees`) and does
     not take it as a foreign filesystem.
   - **directory entry 0 that is not a file**: user 0, name bytes `fe bd ee 29 00 30 db 29 3f 1f 1d`, S2 0x39, RC 0,
     no blocks - only on `cave.dsd` (entry 0 is an ordinary file on the installation discs), so it is not part of
@@ -115,9 +116,9 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   length with track 0 at its own size (`rawLayoutFor`); before, it read it with every track alike and saving padded the
   end of the file. Detection reads all of these back: its raw layouts include track 0 at the format's own size and
   padded (one side, or two sides side after side or cylinder by cylinder; side after side with every track alike fits
-  a disc on each side only for a format with its own track 0, or one with `twosided yes` and none: `rm-sd`). Detection: +3 when the disc's track 0 matches a
-  format's `track0`, -3 when it doesn't, 0 when a raw file's track 0 is a full track (padded, or not this format: the
-  bytes can't say). `sameLayout` ignores it (it doesn't affect the filesystem). After ranking, every reading of a disc
+  a disc on each side only for a format with its own track 0, or one with `twosided yes` and none: `rm-sd`). Detection counts it for the format when the disc's track 0 matches its `track0`
+  (`Candidate::agrees`), against it when it doesn't, and neither way when a raw file's track 0 is a full track (padded, or not this
+  format: the bytes can't say). `sameLayout` ignores it (it doesn't affect the filesystem). After ranking, every reading of a disc
   whose track 0 has a shape of its own records it in its format (`detect()`): a raw layout's short track 0 (as FM),
   or an ImageDisk / DSK file's track 0 when its sectors are one size, a library format's reading included (`amp1`'s
   layout on a disc with a single-density track 0); only inside the boot tracks. So Save As keeps it whatever the
@@ -125,7 +126,7 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   system tracks are listed below it and kept until that row is changed.
   - Microbee: `microbee-ds80` data tracks (after the reserved ones) are numbered from 21 (`datasect 21`), the reserved ones from 1. `makeBlank` reshapes the data tracks to `dataId` (DSK/IMD only; a raw file has no IDs) - without it a new DS80 disc was "Bad Sector" in ubee512. `microbee-ss80` is `microbee40`'s layout on 80 cylinders, one side (IDs 1-10 everywhere); `microbee-ds40` is `microbee40`'s layout on 40 cylinders x 2 sides (`heads 2`; cpmtools' `microbee40` has no sides key, so on its own it is read as one side of 80 cylinders, which is what a DS40 made from it used to be. No Microbee disc is 40 track on one side of 80 cylinders, so `microbee40` is withdrawn from the library by a `withdraw` line in the built-in diskdefs) and, as a raw file, the same bytes as SS80, so a raw file is detected as either. Checked on `dtoolkit_disk_3_ds40.dsk` (35 files, detected as `microbee-ds40` with high confidence).
   - DSK containers: `Kind::Edsk` ("EXTENDED CPC DSK File", per-track size table) and `Kind::Dsk` (the original "MV - CPCEMU Disk-File", one track size, which the Microbee repository's discs use and some older emulators read (ubee512's own DSK code doesn't check the header at all: it reads both the same, as long as every track is the same size)). New discs and Save As offer both; `writeStandardDsk` refuses a disc whose tracks differ in size (a boot track of its own shape, mixed sector sizes) and says to use an extended DSK. Opening and saving a file keeps its kind (the data is patched in place).
-  - Sharp (only *some* Sharp formats are inverted; the MZ-800 P-CP/M disc below is ordinary): `sharp-sds400` (40 cylinders x 2 x 10 x 512, 2K blocks, 128 entries): the sectors are stored inverted (`complement yes`, libdsk's "complement"; empty space reads 1A, not E5) and a cylinder is read side 1 first (`sides altrev`; IDs 1-10 on side 1, 11-20 on side 0), cylinder 0 (both sides, one track 16 x 256) reserved. The inversion is applied in `readLogical` (detect.cpp) and `Volume::readBytes/writeBytes`; detection tries inverted readings when the image is mostly 1A with hardly any E5 (`looksInverted`). New discs of it can't be made yet (per-side sector IDs). A raw file of one (408576 bytes: the odd 16 x 256 track makes it not a uniform layout) isn't read. The MZ-800 P-CP/M disc (`PCPM.SYS`, 40 cylinders x 2 x 8 x 512, boot track 16 x 256 on cylinder 0 side 1) is outback: `oddTrackPenalty` marks down readings that put a track of another shape in the middle of the data (outout), so outback ranks first. S2 bit 7 (BDOS's "written to" flag) is tolerated in directory entries.
+  - Sharp (only *some* Sharp formats are inverted; the MZ-800 P-CP/M disc below is ordinary): `sharp-sds400` (40 cylinders x 2 x 10 x 512, 2K blocks, 128 entries): the sectors are stored inverted (`complement yes`, libdsk's "complement"; empty space reads 1A, not E5) and a cylinder is read side 1 first (`sides altrev`; IDs 1-10 on side 1, 11-20 on side 0), cylinder 0 (both sides, one track 16 x 256) reserved. The inversion is applied in `readLogical` (detect.cpp) and `Volume::readBytes/writeBytes`; detection tries inverted readings when the image is mostly 1A with hardly any E5 (`looksInverted`). New discs of it can't be made yet (per-side sector IDs). A raw file of one is 408576 bytes, as the odd track is shorter. The MZ-80B's discs (`22disk-sha1`, Microtechnology's CP/M 2.2, 27 real discs with a list of their files) are the same with 35 cylinders, except that only the first sector of cylinder 0 side 1 is 256 bytes, the rest 512: a definition can't say that, so none are made new and a raw file of one (358144 bytes) isn't read. The MZ-800 P-CP/M disc (`PCPM.SYS`, 40 cylinders x 2 x 8 x 512, boot track 16 x 256 on cylinder 0 side 1) is outback: `oddTrackPenalty` marks down readings that put a track of another shape in the middle of the data (outout), so outback ranks first. S2 bit 7 (BDOS's "written to" flag) is tolerated in directory entries.
   - `vector-26x256`: Vector Graphic CP/M 2.2 56K (`CPM22-56K-DSDD.DSK`, 376064 bytes): track 0 FM 26 x 128, then 56 tracks of
     26 x 256, skew 5 (sectors 5 apart: the directory is logical sectors 0-5 of the third track), 4K blocks, 48 directory
     entries (the rest of the first block holds unrelated system data, which is why 128 would read junk), 2 boot tracks.
@@ -137,7 +138,7 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
     the same discs). New discs made here have the same track structure as the real ones (checked with
     `tests/decode_container.py` and the IMD dumper).
   - `rm-dd`, `rm-qd`: cpmtools' layouts plus track 0 FM 16 x 128 from Adam Sampson's RM archiving notes
-    (offog.org); **not checked against a real RM disc**.
+    (offog.org), and checked since on many real RM discs (below, and `tests/rm_ids.py`).
   - On double-sided discs `makeBlank` gives only cylinder 0 head 0 the track 0 shape. Raw layouts
     (`RawLayout::t0sectrk/t0seclen`) give cylinder 0 of **each** side the track 0 shape, as on the RM discs;
     `RawLayout::own` gives any other track its own.
@@ -189,12 +190,16 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
     full one, and the disc is saved as it is (`onlyPadding`; before, converting to ImageDisk cut such a track 0 short).
   - Sharp SDS400 (`sharp-sds400`): cylinder 0 side 1 is 16 x 256. Its raw image (`sds400.RAW`) wasn't read before; it is now, and
     `cpmdw convert` of the ImageDisk copy to raw gives the same bytes as that file, which another program made.
-  - Only cylinder 0 side 0 counts for or against the format (`Candidate::agrees`), as for `track0`.
+  - Cylinder 0 counts for or against the format (`Candidate::agrees`), both sides of it where the format gives both a shape: Research
+    Machines' discs and the RC702's have the same one on side 0, and only side 1 tells a blank one of each apart.
 - **For existing discs only** (`existing yes`; `Format::existingOnly`; this program's own key): the real discs have tracks a
   definition can't describe: side 0 of the ATR8000's cylinders 0 and 1 has one 128-byte and nine 512-byte sectors. They are read
   and changed as any other format, as each track of an ImageDisk or DSK file has its own shape. The format isn't listed for new
   discs, and `cpmdw new --format=NAME` refuses it (exit 6), as the machine couldn't start from what would be made. Console case
   `64-format-for-existing-discs-only`. `atr8000-ss` is offered: two of its three real discs are plain data discs.
+- **Suggestions** (`untried yes`; `Format::untried`; this program's own key): a definition from somebody's list that nobody here has tried on
+  a real disc. A disc read with it opens read-only until the user confirms it, it is never taken for an empty directory (only listed, to choose), and no new discs are
+  made of it (exit 6). [detection.md](detection.md), "Definitions from the 22DISK list"; console case `73-listed-formats`.
 - **A separate disc on each side** (`separatesides yes`; `Format::fixedHead` picks the side; cpmtools ignores the
   key): `tracks` etc. describe one side. Detection tries every single-sided library format this way on a
   two-sided disc (scoring side 0, plus side 1 if it reads sensibly, plus each side's track 0 shape); the window
@@ -221,8 +226,8 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
   up its tracks, and an `rm-sd` ImageDisk file became a raw one with the sides in turn. Console case `66-sides-of-a-raw-image`.
   `rm-sd` (issue #6, 24 Nov 2026): a double-sided single-density disc is two single-sided `rm-sd` discs, as the owner's
   hand-built ImageDisk of one showed (detected `rm-sd`, certain, a disc on each side; read and written on both sides by
-  a Research Machines 480Z). As raw, side 0 then side 1 (163,840 bytes), detected back as a disc on each side; while
-  side 1 is still empty that file is also an 80-track one-sided disc, so it opens read-only until confirmed.
+  a Research Machines 480Z). As raw, side 0 then side 1 (163,840 bytes), detected back as a disc on each side; so
+  too while side 1 is still empty (since 30 Dec 2026: the one-sided reading has no place for half of the file).
 - **Research Machines 480Z** (checked on three of the owner's real discs: `BASIC-disk1.img`, `BASIC-disk2.img`,
   `basiczasm.img`, raw, 732,160 bytes): side 0 then side 1 in the file; each side = FM track 0 of 16 x 128 (RM
   boot code, "Quad density disc"), then 79 tracks of 9 x 512; each side is an `rm-qd` disc (skew 5, 3 boot
@@ -264,8 +269,8 @@ checked on. Read this before changing `core/diskwrangler/device/` (the container
     set; words 160-255 FC00 (three discs) or FFFF (two; new discs get FC00); tracks 0 and 1 all marked. On every disc it marks exactly the sectors the files
     reach. Track 1 sectors 8-9 are the same bytes on every disc (a D6 D7 ... ramp, then zeros) but sector 9's byte 254
     (85 on three discs, 80 and 47 on the others; detection ignores it, new discs get 85):
-    written by the formatter, so new discs get them and detection takes them as evidence (+6; the map's fixed bits
-    are required at all, +10). Free sectors are E5.
+    written by the formatter, so new discs get them and detection takes them as evidence (`Candidate::agrees`; the map's
+    fixed bits are required at all). Free sectors are E5.
   - sizes are whole records (no byte count): a file added comes back padded with ^Z to its last record, as on CP/M
     2.2 (`fstest` expects that for Torch). User numbers 0-31 (`WordStar.dsd` uses 0, 10 and 20). No labels, no time stamps.
   - writing: index sectors first, then data, lowest free sector first (a sector is free when no file reaches it and

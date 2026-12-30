@@ -729,6 +729,9 @@ static Dropped dropEmptyButUsed(dw::device::Container &img, QVector<Candidate> *
 
 // What tells apart readings that the directory and files score alike.
 static void adjustScore(const dw::device::Container &img, Candidate *c) {
+    // (a raw image has no shape of its own, and is left with that of the last reading tried)
+    const int cyls = img.kind() == dw::device::Kind::Raw ? c->raw.cyls : Cpm::shapeFor(img, c->fmt).cyls;
+    c->cylindersOver = qMax(0, cyls - c->fmt.cylinders);
     if (img.kind() == dw::device::Kind::Raw) {
         c->oddness = -plausibleGeometry(c->raw);      // only breaks ties between readings that are the same bytes
         if (c->raw.bytes() > img.rawFileSize()) {
@@ -748,6 +751,11 @@ static void adjustScore(const dw::device::Container &img, Candidate *c) {
     }
 }
 
+// Whether a gives way to b where they read a disc equally well: both known formats, and b's better vouched for.
+static bool yields(const Candidate &a, const Candidate &b) {
+    return a.fromLibrary && b.fromLibrary && a.fmt.standing() > b.fmt.standing();
+}
+
 static bool ranksBefore(const Candidate &a, const Candidate &b) {
     // what the user, then the disc itself, says it is; what its files look like; and for equals, what the disc agrees
     // with,
@@ -756,8 +764,11 @@ static bool ranksBefore(const Candidate &a, const Candidate &b) {
     if (a.described != b.described) return a.described;
     if (a.score() != b.score()) return a.score() > b.score();
     if (a.filesFollow != b.filesFollow) return a.filesFollow;
-    if (a.agrees != b.agrees) return a.agrees > b.agrees;
+    if (qMin(a.agrees, 0) != qMin(b.agrees, 0)) return a.agrees > b.agrees;      // the disc speaks against one
     if (a.fromLibrary != b.fromLibrary) return a.fromLibrary;
+    if (yields(a, b) || yields(b, a)) return yields(b, a);
+    if (a.cylindersOver != b.cylindersOver) return a.cylindersOver < b.cylindersOver;     // which has a place for the whole disc
+    if (a.agrees != b.agrees) return a.agrees > b.agrees;
     if (unusualSides(a) != unusualSides(b)) return unusualSides(b);
     if (a.directory != b.directory) return a.directory > b.directory;
     if (a.oddness != b.oddness) return a.oddness < b.oddness;
@@ -799,6 +810,20 @@ static QVector<Candidate> rankReadings(QVector<Candidate> all, bool raw, int kee
     for (auto it = alsoReads.constBegin(); it != alsoReads.constEnd(); ++it)
         ranked[sigRow[it.key()]].evidence << "the same bytes also read as: " + it.value().join("; ") + " - a raw file can't say which";
     return ranked;
+}
+
+// An empty directory reads the same with any layout, so it says nothing for a definition that nobody has tried: such a reading
+// comes last, for the user to choose, and is never the one taken. The names of those, if no other reads the disc, which is then
+// left without a reading.
+static QStringList suggestionsLast(QVector<Candidate> *ranked) {
+    const auto saysSomething = [](const Candidate &c) { return c.files > 0 || !c.fmt.untried || !c.guessed(); };
+    if (ranked->isEmpty() || ranked->first().files > 0) return {};
+    std::stable_partition(ranked->begin(), ranked->end(), saysSomething);
+    if (saysSomething(ranked->first())) return {};
+    QStringList names;
+    for (const Candidate &c : std::as_const(*ranked)) names << c.fmt.name;
+    ranked->clear();
+    return names;
 }
 
 // Every reading any stage finds, unranked. A raw image is left with the last layout tried.
@@ -873,8 +898,9 @@ static Rivals findRivals(const QVector<Candidate> &ranked) {
         const Candidate &o = ranked[i];
         if (o.score() != best.score() || o.filesFollow != best.filesFollow || (best.files && !o.files)) continue;
         if (o.agrees < qMin(0, best.agrees)) continue;                   // the disc speaks against it
+        if (best.files > 0 && o.cylindersOver > best.cylindersOver) continue;      // (a blank disc's own size may be the drive's)
         if (o.evidence.first() != best.evidence.first()) { if (!r.other) r.other = &o; }
-        else if (!r.sameFiles && o.fromLibrary && (unusualSides(best) || !unusualSides(o))) r.sameFiles = &o;
+        else if (!r.sameFiles && o.fromLibrary && !yields(o, best) && (unusualSides(best) || !unusualSides(o))) r.sameFiles = &o;
     }
     return r;
 }
@@ -892,10 +918,14 @@ static bool isClean(const Candidate &c) {
 // The best reading has no files: a known format's or the user's choice (report() has refused the others).
 static void reportEmptyDisc(const Rivals &rivals, bool badSectors, Result *res) {
     const Candidate &best = res->ranked.first();
+    QStringList others;
+    for (const Candidate &c : std::as_const(res->ranked))
+        if (c.fromLibrary && c.fmt.name != best.fmt.name && !others.contains(c.fmt.name)) others << c.fmt.name;
     res->confidence = "low";
     res->why = "The directory is empty, so the contents can't tell formats apart: " +
                QString(best.fromLibrary ? "the known format " + best.fmt.name + " was chosen from the disc's shape."
                                         : "no known format has this shape.");
+    if (!others.isEmpty()) res->why += " It could as well be " + others.join(", ") + ".";
     res->safeToWrite = best.remembered || (best.fromLibrary && !rivals.other && !rivals.sameFiles && !badSectors);
     if (!res->safeToWrite) res->next << Next::ConfirmFormat;
 }
@@ -933,13 +963,14 @@ static void reportFiles(const Rivals &rivals, bool badSectors, const QString &fo
     // that lists the same files but would place new files differently (another directory size, say) is a risk too,
     // unless it is only a search result and the known format is the sensible reading.
     res->safeToWrite = clean && !badSectors && !rivals.other &&
-                       (best.remembered || (best.fromLibrary && !rivals.sameFiles));
+                       (best.remembered || (best.fromLibrary && !best.guessed() && !rivals.sameFiles));
     // Anything but a known format, the user's or the disc's own word is a guess, however well it reads. (A known format
     // isn't doubted for files that don't read on: some files' sectors have nothing to do with each other.)
     if (best.guessed()) {
         if (res->confidence == "high") res->confidence = "medium";
-        res->why = "Not a known format: this layout was worked out from the disc's contents, so check that the files look "
-                   "right before relying on it. " + res->why;
+        res->why = (best.fmt.untried ? "The layout is that of " + best.fmt.name + ", a definition that hasn't been tried on a real disc"
+                                     : QString("Not a known format: this layout was worked out from the disc's contents")) +
+                   ", so check that the files look right before relying on it. " + res->why;
         if (best.scrambled()) {
             res->confidence = "low";
             res->why += " Its files don't read on from one sector to the next, so they may be scrambled.";
@@ -1051,6 +1082,7 @@ static Result detectWhole(dw::device::Container &img, const QString &remembered,
     for (Candidate &c : all) adjustScore(img, &c);
     scoreSeams(img, &all);
     res.ranked = rankReadings(all, raw, keep);
+    const QStringList suggested = suggestionsLast(&res.ranked);
 
     if (raw && (!res.ranked.isEmpty() || dropped.layout.valid())) {
         const RawLayout l = res.ranked.isEmpty() ? dropped.layout : res.ranked.first().raw;
@@ -1058,6 +1090,8 @@ static Result detectWhole(dw::device::Container &img, const QString &remembered,
     }
     res.physical = physicalInWords(img, res.ranked.isEmpty() ? nullptr : &res.ranked.first());
     report(img, dropped.count > 0, &res);
+    if (res.ranked.isEmpty() && !suggested.isEmpty())
+        res.why += " If it is a blank CP/M disc, it has the shape of these, which nobody has tried on a real disc: " + suggested.join(", ") + ".";
     return res;
 }
 

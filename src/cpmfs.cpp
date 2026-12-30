@@ -321,6 +321,9 @@ File Volume::fileOf(const QByteArray &key, const QVector<QPair<int, int>> &exten
     for (const auto &p : extents) {
         f.entries.append(p.second);
         if (p.first == prev) f.problem = QString("two directory entries for extent %1").arg(p.first);
+        else if (prev >= 0 && (p.first & ~m_fmt.exm) == (prev & ~m_fmt.exm))
+            f.problem = QString("two directory entries (extents %1 and %2) for one %3K of the file: this may not be the disc's format")
+                            .arg(prev).arg(p.first).arg((m_fmt.exm + 1) * 16);
         prev = p.first;
         const QByteArray &e = m_dir[p.second];
         recs = qMax(recs, qint64(p.first & ~m_fmt.exm) * 128 + recordsIn(e));
@@ -624,8 +627,10 @@ QByteArray Volume::newEntry(const NewFile &f, int k) const {
     e[14] = char(lext >> 5);
     e[15] = char(recs > 0 ? int(recs - qint64(within) * 128) : 0);
 
-    for (int p = 0; p < m_fmt.ptrsPerEntry; ++p) {
-        const int b = f.blocks.value(k * m_fmt.ptrsPerEntry + p, 0);
+    // the blocks of the part of the file it has: fewer than there is room for, where a system puts less in an entry (logicalextents)
+    const int perEntryBlocks = (m_fmt.exm + 1) * 16384 / m_fmt.blocksize;
+    for (int p = 0; p < perEntryBlocks; ++p) {
+        const int b = f.blocks.value(k * perEntryBlocks + p, 0);
         if (m_fmt.ptr16) {
             e[16 + 2 * p] = char(b & 0xFF);
             e[17 + 2 * p] = char(b >> 8);

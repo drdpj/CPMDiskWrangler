@@ -530,6 +530,126 @@
                 "summary": "18x256, 40 trk, skew 5, boot 3, 2K, 64 dir"
             },
             {
+                "description": "Regnecentralen RC702 Piccolo, 306K (36 cylinders, double-sided)",
+                "doubleSided": true,
+                "id": "rc702",
+                "name": "rc702 - Regnecentralen RC702 Piccolo, 306K (36 cylinders, double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "9x512, 72 trk (2 sides alt), skew 2, boot 4, 2K, 128 dir"
+            },
+            {
+                "description": "Regnecentralen RC703 Piccolo, 780K (80 track double-sided)",
+                "doubleSided": true,
+                "id": "rc703",
+                "name": "rc703 - Regnecentralen RC703 Piccolo, 780K (80 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 160 trk (2 sides alt), skew 2, boot 4, 2K, 256 dir"
+            },
+            {
+                "description": "ICL Comet, 788K (80 track double-sided)",
+                "doubleSided": true,
+                "id": "icl-comet-80",
+                "name": "icl-comet-80 - ICL Comet, 788K (80 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 160 trk (2 sides alt), skew 3, boot 2, 4K, 128 dir"
+            },
+            {
+                "description": "Christian Rovsing CR7 and CR8, 616K (78 cylinders, double-sided)",
+                "doubleSided": true,
+                "id": "rovsing-cr7",
+                "name": "rovsing-cr7 - Christian Rovsing CR7 and CR8, 616K (78 cylinders, double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 156 trk (2 sides alt), skew table, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Nabu Personal Computer CP/M 3, 195K (40 track single-sided)",
+                "doubleSided": false,
+                "id": "nabu-pc",
+                "name": "nabu-pc - Nabu Personal Computer CP/M 3, 195K (40 track single-sided)",
+                "origin": "built-in",
+                "os": "3",
+                "separateSidesOk": false,
+                "summary": "5x1024, 40 trk, skew 2, boot 1, 1K, 96 dir"
+            },
+            {
+                "description": "Nabu 1100, 8-inch double-sided double density, 988K",
+                "doubleSided": true,
+                "id": "nabu-1100",
+                "name": "nabu-1100 - Nabu 1100, 8-inch double-sided double density, 988K",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "26x256, 154 trk (2 sides alt), skew 7, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Lobo Max-80 CP/M 3, 8-inch single-sided double density, 636K",
+                "doubleSided": false,
+                "id": "lobo-max80-cpm3",
+                "name": "lobo-max80-cpm3 - Lobo Max-80 CP/M 3, 8-inch single-sided double density, 636K",
+                "origin": "built-in",
+                "os": "3",
+                "separateSidesOk": false,
+                "summary": "17x512, 77 trk, no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Megatel Quark, 154K (35 track single-sided)",
+                "doubleSided": false,
+                "id": "megatel-quark",
+                "name": "megatel-quark - Megatel Quark, 154K (35 track single-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 35 trk, skew 2, boot 4, 2K, 64 dir"
+            },
+            {
+                "description": "Megatel Quark-100, 588K (80 track double-sided)",
+                "doubleSided": true,
+                "id": "megatel-quark-96",
+                "name": "megatel-quark-96 - Megatel Quark-100, 588K (80 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "30x128, 160 trk (2 sides alt), skew 3, boot 3, 2K, 128 dir"
+            },
+            {
+                "description": "Intercontinental Micro TurboDOS, 8-inch single-sided double density, 616K",
+                "doubleSided": false,
+                "id": "icm-turbodos",
+                "name": "icm-turbodos - Intercontinental Micro TurboDOS, 8-inch single-sided double density, 616K",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x1024, 77 trk, no skew, boot 0, 2K, 128 dir"
+            },
+            {
+                "description": "Xerox 820-II, 326K (40 track double-sided)",
+                "doubleSided": true,
+                "id": "xerox-820ii-ds",
+                "name": "xerox-820ii-ds - Xerox 820-II, 326K (40 track double-sided)",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "17x256, 80 trk (2 sides outout), no skew, boot 3, 2K, 128 dir"
+            },
+            {
+                "description": "Pertec PCC-2000, 8-inch single-sided double density, 480K",
+                "doubleSided": false,
+                "id": "pertec-pcc2000",
+                "name": "pertec-pcc2000 - Pertec PCC-2000, 8-inch single-sided double density, 480K",
+                "origin": "built-in",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "26x256, 77 trk, skew table, boot 3, 2K, 256 dir"
+            },
+            {
                 "description": "4MB hard disc (z80pack / simh style)",
                 "doubleSided": true,
                 "id": "4mb-hd",
@@ -1598,6 +1718,396 @@
                 "os": "2.2",
                 "separateSidesOk": false,
                 "summary": "16x256, 66 trk, no skew, boot 3, 1K, 128 dir"
+            },
+            {
+                "description": "Actrix (Access Matrix) - SSDD 48 tpi 5.25-inch",
+                "doubleSided": false,
+                "id": "22disk-act1",
+                "name": "22disk-act1 - Actrix (Access Matrix) - SSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "9x512, 40 trk, skew table, boot 2, 1K, 64 dir"
+            },
+            {
+                "description": "Magic - DSDD 48 tpi 5.25-inch (also Amigo); NewBrain 400K",
+                "doubleSided": true,
+                "id": "22disk-mag1",
+                "name": "22disk-mag1 - Magic - DSDD 48 tpi 5.25-inch (also Amigo); NewBrain 400K",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 80 trk (2 sides alt), no skew, boot 2, 2K, 64 dir"
+            },
+            {
+                "description": "Systel 3 - DSDD 48 tpi 5.25-inch (also Amstrad CPC 6128, Olympia EX-100)",
+                "doubleSided": true,
+                "id": "22disk-sys3",
+                "name": "22disk-sys3 - Systel 3 - DSDD 48 tpi 5.25-inch (also Amstrad CPC 6128, Olympia EX-100)",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "9x512, 80 trk (2 sides alt), no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Big Board 1024 bytes/sector - SSDD 8-inch (also Wave Mate Bullet, Big Board SWP 1024 bytes/sector)",
+                "doubleSided": false,
+                "id": "22disk-big3",
+                "name": "22disk-big3 - Big Board 1024 bytes/sector - SSDD 8-inch (also Wave Mate Bullet, Big Board SWP 1024 bytes/sector)",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "9x1024, 77 trk, no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Bondwell 12 - SSDD 48 tpi 5.25-inch",
+                "doubleSided": false,
+                "id": "22disk-bon1",
+                "name": "22disk-bon1 - Bondwell 12 - SSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "18x256, 40 trk, no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Bondwell 14 - DSDD 48 tpi 5.25-inch",
+                "doubleSided": true,
+                "id": "22disk-bon2",
+                "name": "22disk-bon2 - Bondwell 14 - DSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "18x256, 80 trk (2 sides outout), no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Bondwell 2 - SSDD 3.5-inch",
+                "doubleSided": false,
+                "id": "22disk-bon3",
+                "name": "22disk-bon3 - Bondwell 2 - SSDD 3.5-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "18x256, 80 trk, no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "CCS 2442 - SSDD 8-inch",
+                "doubleSided": false,
+                "id": "22disk-ccs5",
+                "name": "22disk-ccs5 - CCS 2442 - SSDD 8-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "15x512, 77 trk, skew table, boot 2, 4K, 128 dir"
+            },
+            {
+                "description": "Coleco ADAM, 40 track - SSDD 48 tpi 5.25-inch",
+                "doubleSided": false,
+                "id": "22disk-col1",
+                "name": "22disk-col1 - Coleco ADAM, 40 track - SSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x512, 40 trk, skew table, 26 boot sec, 1K, 64 dir"
+            },
+            {
+                "description": "Compupro (Viasyn) - SSDD 8-inch (also TRS-80 Lifeboat CP/M (256 bytes/sector))",
+                "doubleSided": false,
+                "id": "22disk-comb",
+                "name": "22disk-comb - Compupro (Viasyn) - SSDD 8-inch (also TRS-80 Lifeboat CP/M (256 bytes/sector))",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "26x256, 77 trk, skew table, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Cromemco CDOS - DSDD 48 tpi 5.25-inch",
+                "doubleSided": true,
+                "id": "22disk-cro4",
+                "name": "22disk-cro4 - Cromemco CDOS - DSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 80 trk (2 sides alt), skew table, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Cromemco CDOS - DSDD 8-inch",
+                "doubleSided": true,
+                "id": "22disk-cro5",
+                "name": "22disk-cro5 - Cromemco CDOS - DSDD 8-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x512, 154 trk (2 sides alt), skew table, boot 2, 2K, 256 dir"
+            },
+            {
+                "description": "Dimension 68000 - DSDD 48 tpi 5.25-inch (also Zorba)",
+                "doubleSided": true,
+                "id": "22disk-dim1",
+                "name": "22disk-dim1 - Dimension 68000 - DSDD 48 tpi 5.25-inch (also Zorba)",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 80 trk (2 sides alt), no skew, boot 2, 2K, 64 dir"
+            },
+            {
+                "description": "MAI Basic Four - DSDD 96 tpi 5.25-inch (also Direct 1025)",
+                "doubleSided": true,
+                "id": "22disk-mai1",
+                "name": "22disk-mai1 - MAI Basic Four - DSDD 96 tpi 5.25-inch (also Direct 1025)",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 160 trk (2 sides alt), no skew, boot 3, 2K, 128 dir"
+            },
+            {
+                "description": "Epson QX-10 - DSDD 48 tpi 5.25-inch",
+                "doubleSided": true,
+                "id": "22disk-eps2",
+                "name": "22disk-eps2 - Epson QX-10 - DSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 80 trk (2 sides alt), no skew, boot 8, 2K, 64 dir"
+            },
+            {
+                "description": "Exidy Sorcerer - SSDD 48 tpi 5.25-inch",
+                "doubleSided": false,
+                "id": "22disk-exi1",
+                "name": "22disk-exi1 - Exidy Sorcerer - SSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 40 trk, skew table, 33 boot sec, 2K, 64 dir"
+            },
+            {
+                "description": "EXO - SSDD 8-inch",
+                "doubleSided": false,
+                "id": "22disk-exo1",
+                "name": "22disk-exo1 - EXO - SSDD 8-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x512, 77 trk, no skew, boot 2, 4K, 128 dir"
+            },
+            {
+                "description": "Heath H89, Magnolia CP/M - SSDD 48 tpi 5.25-inch",
+                "doubleSided": false,
+                "id": "22disk-hea1",
+                "name": "22disk-hea1 - Heath H89, Magnolia CP/M - SSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "9x512, 40 trk, no skew, boot 3, 2K, 96 dir"
+            },
+            {
+                "description": "Heath H89, Magnolia CP/M SSSD 48 tpi 5.25-inch",
+                "doubleSided": false,
+                "id": "22disk-hea4",
+                "name": "22disk-hea4 - Heath H89, Magnolia CP/M SSSD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x256, 40 trk, skew table, boot 3, 1K, 64 dir"
+            },
+            {
+                "description": "IMS 5000 TurboDOS - SSDD 8-inch",
+                "doubleSided": false,
+                "id": "22disk-ims3",
+                "name": "22disk-ims3 - IMS 5000 TurboDOS - SSDD 8-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x1024, 77 trk, no skew, boot 0, 2K, 192 dir"
+            },
+            {
+                "description": "Sel ITT 3030 - 70 Tracks 560 kB",
+                "doubleSided": true,
+                "id": "22disk-itt3",
+                "name": "22disk-itt3 - Sel ITT 3030 - 70 Tracks 560 kB",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 140 trk (2 sides outout), no skew, boot 4, 2K, 128 dir"
+            },
+            {
+                "description": "Jade - SSDD 8-inch",
+                "doubleSided": false,
+                "id": "22disk-jad1",
+                "name": "22disk-jad1 - Jade - SSDD 8-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "48x128, 77 trk, no skew, boot 2, 2K, 64 dir"
+            },
+            {
+                "description": "Xerox 820 - SSSD 48 tpi 5.25-inch (also Kaypro II)",
+                "doubleSided": false,
+                "id": "22disk-xer2",
+                "name": "22disk-xer2 - Xerox 820 - SSSD 48 tpi 5.25-inch (also Kaypro II)",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "18x128, 40 trk, skew table, boot 3, 1K, 32 dir"
+            },
+            {
+                "description": "Lobo CP/M 2.2 - SSHD 8-inch",
+                "doubleSided": false,
+                "id": "22disk-lob5",
+                "name": "22disk-lob5 - Lobo CP/M 2.2 - SSHD 8-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "30x256, 77 trk, no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Memotech FDX/MTX 03 Format - DSDD 48 tpi 5.25-inch",
+                "doubleSided": true,
+                "id": "22disk-mem2",
+                "name": "22disk-mem2 - Memotech FDX/MTX 03 Format - DSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 80 trk (2 sides alt), no skew, 26 boot sec, 2K, 64 dir"
+            },
+            {
+                "description": "Memotech MTX 512 - DSDD 3.5-inch",
+                "doubleSided": true,
+                "id": "22disk-mem4",
+                "name": "22disk-mem4 - Memotech MTX 512 - DSDD 3.5-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 160 trk (2 sides alt), no skew, 26 boot sec, 2K, 128 dir"
+            },
+            {
+                "description": "NCR Decision Mate V - DSDD 48 tpi 5.25-inch",
+                "doubleSided": true,
+                "id": "22disk-ncr1",
+                "name": "22disk-ncr1 - NCR Decision Mate V - DSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x512, 80 trk (2 sides outout), no skew, boot 3, 2K, 128 dir"
+            },
+            {
+                "description": "Pericom 7800 ABA - DSDD 96 tpi 5.25-inch (also Videcom Apollo II)",
+                "doubleSided": true,
+                "id": "22disk-per2",
+                "name": "22disk-per2 - Pericom 7800 ABA - DSDD 96 tpi 5.25-inch (also Videcom Apollo II)",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 160 trk (2 sides alt), skew table, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Philips PC-2012 - DSDD 96 tpi 5.25-inch",
+                "doubleSided": true,
+                "id": "22disk-phi2",
+                "name": "22disk-phi2 - Philips PC-2012 - DSDD 96 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 160 trk (2 sides alt), skew table, boot 2, 4K, 128 dir"
+            },
+            {
+                "description": "Sony SMC-70 - SSDD 3.5-inch",
+                "doubleSided": false,
+                "id": "22disk-son1",
+                "name": "22disk-son1 - Sony SMC-70 - SSDD 3.5-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 70 trk, skew table, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Sorbus TurboDOS - 5.25-inch DSHD (or 8-inch DSDD)",
+                "doubleSided": true,
+                "id": "22disk-sor4",
+                "name": "22disk-sor4 - Sorbus TurboDOS - 5.25-inch DSHD (or 8-inch DSDD)",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "8x1024, 154 trk (2 sides alt), no skew, boot 0, 4K, 256 dir"
+            },
+            {
+                "description": "Teletek - SSDD 8-inch",
+                "doubleSided": false,
+                "id": "22disk-tel1",
+                "name": "22disk-tel1 - Teletek - SSDD 8-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "26x256, 77 trk, skew table, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "TeleVideo 8nn-TPC-1 CP/M - DSDD 48 tpi 5.25-inch",
+                "doubleSided": true,
+                "id": "22disk-tel4",
+                "name": "22disk-tel4 - TeleVideo 8nn-TPC-1 CP/M - DSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "18x256, 80 trk (2 sides alt), no skew, boot 4, 2K, 64 dir"
+            },
+            {
+                "description": "TeleVideo 806 TurboDOS - DSDD 48 tpi 5.25-inch",
+                "doubleSided": true,
+                "id": "22disk-tel6",
+                "name": "22disk-tel6 - TeleVideo 806 TurboDOS - DSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "5x1024, 80 trk (2 sides alt), no skew, boot 0, 2K, 128 dir"
+            },
+            {
+                "description": "Toshiba T100, T200 - DSDD 48 tpi 5.25-inch (also Toshiba T100, T200 (old format))",
+                "doubleSided": true,
+                "id": "22disk-tos1",
+                "name": "22disk-tos1 - Toshiba T100, T200 - DSDD 48 tpi 5.25-inch (also Toshiba T100, T200 (old format))",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "16x256, 70 trk (2 sides alt), skew table, boot 6, 1K, 64 dir"
+            },
+            {
+                "description": "U-Micro 1000 - DSDD 96 tpi 5.25-inch; NewBrain 800K",
+                "doubleSided": true,
+                "id": "22disk-umi1",
+                "name": "22disk-umi1 - U-Micro 1000 - DSDD 96 tpi 5.25-inch; NewBrain 800K",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "10x512, 160 trk (2 sides alt), no skew, boot 2, 2K, 128 dir"
+            },
+            {
+                "description": "Xerox 820 II - SSDD 48 tpi 5.25-inch (also Xerox 16/8, 820 II)",
+                "doubleSided": false,
+                "id": "22disk-xer3",
+                "name": "22disk-xer3 - Xerox 820 II - SSDD 48 tpi 5.25-inch (also Xerox 16/8, 820 II)",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "17x256, 40 trk, no skew, boot 3, 1K, 64 dir"
+            },
+            {
+                "description": "Xerox 820-II, 16/8 - DSDD 48 tpi 5.25-inch (also Xerox 16/8, 820-II); Spectravideo SVI-328, SVI-728",
+                "doubleSided": true,
+                "id": "22disk-xer4",
+                "name": "22disk-xer4 - Xerox 820-II, 16/8 - DSDD 48 tpi 5.25-inch (also Xerox 16/8, 820-II); Spectravideo SVI-328, SVI-728",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "17x256, 80 trk (2 sides outout), no skew, boot 3, 2K, 64 dir"
+            },
+            {
+                "description": "Zenith Z-37 - SSDD 48 tpi 5.25-inch",
+                "doubleSided": false,
+                "id": "22disk-zenf",
+                "name": "22disk-zenf - Zenith Z-37 - SSDD 48 tpi 5.25-inch",
+                "origin": "22DISK list",
+                "os": "2.2",
+                "separateSidesOk": false,
+                "summary": "5x1024, 40 trk, no skew, boot 2, 1K, 128 dir"
             }
         ]
     },

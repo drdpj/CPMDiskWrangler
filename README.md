@@ -4,7 +4,7 @@
 
 View and edit CP/M disc images. It reads raw sector dumps, ImageDisk, DSK (standard and extended) and TeleDisk
 images, **works out each disc's format from its contents**, and lets you add, extract, view, rename and delete files,
-change user numbers and attributes, set CP/M 3 labels, convert between image types, and make new discs in about 150
+change user numbers and attributes, set CP/M 3 labels, convert between image types, and make new discs in over 200
 formats. Files drag between discs, to and from your desktop, and to and from
 [Acorn Disk Wrangler](https://github.com/drdpj/AcornDiskWrangler) and other tools that speak
 [retro-files](https://github.com/drdpj/DiskWranglerCore/blob/main/docs/retro-files-format.md).
@@ -64,9 +64,16 @@ CP/M directory; they have no labels or time stamps, and sizes are kept in whole 
 ## How it finds the format
 A CP/M disc doesn't record its own layout, so the program tries the possibilities - block size, directory size,
 reserved tracks, skew, side order - and keeps the reading in which the most files look right. Between equals, a known
-format goes first: about 160 are built in, including cpmtools' library, the Amstrad CPC, PCW and +3, Kaypro,
-Osborne, Research Machines 480Z, Vector Graphic, Sharp, Acorn's Z80 second processor and Torch CP/N. A layout that
-isn't one of them is a guess, and the program says so.
+format goes first: over 200 are built in, including cpmtools' library, the Amstrad CPC, PCW and +3, Kaypro,
+Osborne, Research Machines 480Z, Vector Graphic, Sharp, Acorn's Z80 second processor and Torch CP/N. Of these, 43
+(their names start `22disk-`) are from Larry Kraemer's list of 22DISK definitions, tried on real discs of their machines.
+
+Another 199 from that list, and 16 from ALIEN.COM's tables, haven't been tried on a real disc, so they are only
+**suggestions**. A disc read with one is a guess, as is one whose layout isn't a known format, and the program says so. If
+you have a disc that one of them reads properly, please say.
+
+A **blank disc** can't show which format it is. The program picks one of the right shape and names the others that fit:
+choose the right one before you add files.
 
 If the two sides are formatted differently - CP/M on one and a PC's or a BBC Micro's format on the other, or two kinds of
 CP/M - each is looked at by itself. A side that is CP/M is opened, and one that isn't is left exactly as it is.
@@ -80,18 +87,16 @@ with no close rival, one you've confirmed, or a disc made by this program. Other
 status bar says why.
 
 ### How well does it work?
-It was tried on 1,103 different disc images, from over 40 makes of computer. It read 882 of them as CP/M:
+It was tried on 1,823 different disc images, from over 60 makes of computer. It read 1,212 of them as CP/M:
 
 | | ImageDisk | TeleDisk | Raw and DSK | All |
 |---|---|---|---|---|
-| A known format, with high confidence | 403 (96%) | 285 (84%) | 95 (78%) | 783 (89%) |
-| A known format, less sure | 10 | 13 | 9 | 32 |
-| A guess, marked as one | 8 | 41 | 18 | 67 |
-| **Read as CP/M** | **421** | **339** | **122** | **882** |
+| A known format, with high confidence | 644 (94%) | 314 (91%) | 151 (84%) | 1,109 (92%) |
+| A known format, less sure | 17 | 18 | 10 | 45 |
+| A guess or a suggestion, marked as one | 27 | 12 | 19 | 58 |
+| **Read as CP/M** | **688** | **344** | **180** | **1,212** |
 
-The types aren't a fair race: most of the TeleDisk images are of rarer systems.
-
-The other 221 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
+The other 611 weren't read as CP/M. Many are discs of other systems, such as MS-DOS, FLEX
 and UniFLEX, but they haven't all been checked, so some may be CP/M discs it missed.
 
 **Raw images are harder**, as nothing in them says how the disc was laid out. To test that, discs whose layout is
@@ -100,35 +105,36 @@ again, counting images with the same bytes once:
 
 | Raw image | Every file right | Wrong, and said it wasn't sure | Not read | Wrong, but sure |
 |---|---|---|---|---|
-| Sides in turn, or one side (477) | 477 | 0 | 0 | 0 |
-| All of side 0, then all of side 1 (139) | 139 | 0 | 0 | 0 |
+| Sides in turn, or one side (487) | 487 | 0 | 0 | 0 |
+| All of side 0, then all of side 1 (143) | 143 | 0 | 0 | 0 |
 
 Both kinds work for known formats. A disc of an unknown format is only worked out with the sides in turn, so if you can,
 make raw images that way, or better, use ImageDisk.
 
-These figures flatter it a little: 28 of the formats were worked out from 85 of these same discs. A disc of a system
-it has never met is more likely to be a guess, so check that its files look right.
+These figures flatter it: 40 of the formats were worked out from some of these same discs, and 43 more were taken from
+Larry Kraemer's list because they read them. A disc of a system it has never met is more likely to be a guess, so check
+that its files look right.
 
 **Discs opened with a known format, by system:**
 
 | System | Discs | System | Discs |
 |---|---|---|---|
-| Research Machines 380Z, 480Z | 344 | Ampro | 9 |
-| Standard 8-inch CP/M (many makers) | 166 | Eagle | 8 |
-| Kaypro | 60 | Acorn Z80 second processor | 7 |
-| Osborne | 41 | Intertec SuperBrain, CompuStar | 11 |
-| CompuPro | 21 | Sanyo | 7 |
-| DEC | 21 | Heath with Magnolia CP/M | 6 |
-| Morrow | 17 | Torch CP/N | 5 |
-| Amstrad | 13 | Alspa | 4 |
-| NEC | 11 | Sage | 4 |
-| Altos | 10 | SWP ATR8000 | 4 |
-| Epson QX-10 | 10 | Others, 1 to 4 each | 37 |
+| Research Machines 380Z, 480Z | 319 | Epson | 17 |
+| Standard 8-inch CP/M (many makers) | 191 | Intertec SuperBrain, CompuStar | 17 |
+| Kaypro | 63 | NEC | 16 |
+| Osborne | 43 | Amstrad | 13 |
+| Morrow | 42 | Micromint | 13 |
+| TeleVideo | 37 | Altos | 12 |
+| Sharp | 30 | Ampro | 9 |
+| CompuPro | 29 | Bondwell | 9 |
+| DEC | 28 | Dimension 68000 | 9 |
+| Heath and Zenith | 22 | JET-80 | 9 |
+| Regnecentralen, ITT 3290 | 18 | Others, 1 to 8 each | 208 |
 
-The others include Casio, Sharp, Otrona, Monroe, CDC, Beehive, IBM PC CP/M-86, Intel, ITT, Kontron, Molecular, LNW and
-Robotron. Many of the discs come from Don Maslin's archive of CP/M system discs and from the CP/M Users Group and
-SIG/M libraries: thank you to everyone who collected and kept them. How it was measured is in
-[docs/detection.md](docs/detection.md).
+The others include Acorn Z80 and Torch second processors, Christian Rovsing, Eagle, Sage, Sanyo, NCR, Philips, Lobo,
+Memotech, NewBrain, Nabu, Coleco Adam, ITT 3030 and Cromemco. Many of the discs come from Don Maslin's and Dave Dunfield's
+archives, Bitsavers, Datamuseum.dk, and the CP/M Users Group and SIG/M libraries: thank you to everyone who collected and
+kept them. How it was measured is in [docs/detection.md](docs/detection.md).
 
 ## Using it
 * **One disc per window.** File > Open uses a new window if this one already has a disc. Disc images dropped on an
@@ -266,7 +272,8 @@ sectors of one kind and file); `cpmdw wipe games.img` clears unused space (`--fi
 `--keep-deleted` to leave the directory alone). `cpmdw ls games.img --deleted` lists the deleted files and whether
 each can be undeleted; `cpmdw undelete games.img ?:GAME.COM --user=3` restores one (`--as=NAME` for another name).
 
-`cpmdw new --list` lists the formats, and `--format` (or `-f`) takes the name of one of them.
+`cpmdw new --list` lists the formats new discs can be made in, and `--format` (or `-f`) takes the name of one of them. To read a
+disc it takes a suggestion's name too.
 
 **Formats.** When cpmdw can't confirm which layout a disc uses, it opens the disc read-only. That is so for an empty
 disc, one found by search, and one just made with `new`. Every command that changes such a disc needs `--format=NAME`
@@ -296,7 +303,7 @@ the envelope for detail. The full schema is in
 | 3 | not-found | The image, a path on it, or a host file isn't there |
 | 4 | check | The disc fails its check, so nothing was written |
 | 5 | conflict | A name exists and neither `--replace` nor `--skip` was given |
-| 6 | unsupported | The filesystem or container can't do that (a TeleDisk image can't be written; a disc with an unconfirmed format is read-only) |
+| 6 | unsupported | The filesystem or container can't do that (a TeleDisk image can't be written; a disc with an unconfirmed format is read-only; a suggestion can't be made new) |
 | 7 | foreign | The disc belongs to the other Wrangler (`info` names it; the program never launches it) |
 | 8 | ambiguous | Two readings are equally likely: say `--fs=ID` |
 | 9 | unrecognised | Nothing recognised the disc (`--fs=ID` tries a reading anyway) |
@@ -314,6 +321,8 @@ page (`man cpmdw`, from the `.deb`; [man/cpmdw.1](man/cpmdw.1) here) and
   empty too); `--format=rm-qd` or Tools > Disc format confirms it. Kept at its own size, it has no such twin.
 * A track with sectors of two sizes, as on the boot discs of the SWP ATR8000, is read from ImageDisk and TeleDisk files,
   but a raw image can't hold it and new discs like it can't be made (`atr8000-ss` makes a data disc).
+* Sharp MZ-80B discs (`22disk-sha1`) are the same: their very first sector is shorter than the rest, so they are read from
+  ImageDisk, DSK and TeleDisk files but not from raw ones.
 * Copy-protected tracks (duplicate sector numbers) are read but never written.
 * DateStamper's `!!!TIME&.DAT` time stamps are kept but not shown; CP/M 3 passwords are kept but not checked.
 * A deleted Torch CP/N file can be put back only while its old index sector can still be found and told from others of the
@@ -342,5 +351,7 @@ The formats are described in [docs/disc-formats.md](docs/disc-formats.md) and fo
 ## Licence
 Copyright (C) 2026 Daniel Jameson. Licensed under the GNU General Public License v3.0 or later - see
 [LICENSE](LICENSE). Includes the disc definitions from cpmtools 2.23 (Michael Haardt and contributors, GPL v3 or
-later); the TeleDisk decoder follows LZHUF by Haruyasu Yoshizaki and Haruhiko Okumura. Uses Qt under the LGPL v3.
+later), and definitions made from Larry Kraemer's 22DISK list and the tables of ALIEN.COM (Volker Dose, Egbert H.
+Schroeer and Jens Guenther, GPL v3). The TeleDisk decoder follows LZHUF by Haruyasu Yoshizaki and Haruhiko Okumura. Uses
+Qt under the LGPL v3.
 Everything third-party, and its terms, is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

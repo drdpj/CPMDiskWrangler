@@ -24,6 +24,8 @@
 #                  (track0 is side 0's cylinder 0, or each side's with a disc on each side)
 #   existing yes   for existing discs only, not offered for new ones: the real discs have tracks that neither track0 nor
 #                  systrack can describe (sectors of two sizes on one track)
+#   untried yes    from somebody's list, and tried on no real disc: a suggestion. A disc read with it opens read-only until the user
+#                  confirms it, and no new ones are made
 #   torchcpn yes   the disc holds Torch CP/N's own filesystem, not a CP/M directory (see torch-cpn below)
 # and a top-level line
 #   describe NAME "text"   gives a description to a definition loaded later (e.g. from cpmtools' file).
@@ -979,4 +981,504 @@ diskdef lnw80
   secbase 1
   imdmode 5
   os 2.2
+end
+
+# From discs in Dave Dunfield's archive (classiccmp.org/dunfield), Bitsavers and Datamuseum.dk, by the same rules; none from raw images
+
+diskdef rc702
+  desc "Regnecentralen RC702 Piccolo, 306K (36 cylinders, double-sided)"
+  source "Worked out from 7 discs at Datamuseum.dk (SW1711-I5 releases 1.4 and 2.1, COMAL 80, Mikro-Logo): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 72
+  heads 2
+  sides alt
+  sectrk 9
+  blocksize 2048
+  maxdir 128
+  skew 2
+  boottrk 4
+  systrack 0 0 16 128 fm 1
+  systrack 0 1 16 256 mfm 1
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef rc703
+  desc "Regnecentralen RC703 Piccolo, 780K (80 track double-sided)"
+  source "Worked out from 2 ImageDisk images (SW1311-I5 and BDS C, Datamuseum.dk), and reads 2 raw ones: sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  blocksize 2048
+  maxdir 256
+  skew 2
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef icl-comet-80
+  desc "ICL Comet, 788K (80 track double-sided)"
+  source "Worked out from 3 discs at Datamuseum.dk (ICL's autumn 1986 and Christmas 1985 packs, COMUS): sector order, side order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  blocksize 4096
+  maxdir 128
+  skew 3
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef rovsing-cr7
+  desc "Christian Rovsing CR7 and CR8, 616K (78 cylinders, double-sided)"
+  source "Worked out from 8 discs at Datamuseum.dk (CP/M 2.2, CP/M 3, CP/M-86, BDS C and others): sector order, side order, reserved tracks and directory size are what their files need to read on. The sector order is from the text on them."
+  seclen 256
+  tracks 156
+  heads 2
+  sides alt
+  sectrk 16
+  blocksize 2048
+  maxdir 128
+  skewtab 0,1,4,5,8,9,12,13,2,3,6,7,10,11,14,15
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef nabu-pc
+  desc "Nabu Personal Computer CP/M 3, 195K (40 track single-sided)"
+  source "Worked out from 3 discs in Dave Dunfield's archive (nabupc): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 1024
+  tracks 40
+  heads 1
+  sectrk 5
+  blocksize 1024
+  maxdir 96
+  skew 2
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 3
+end
+
+diskdef nabu-1100
+  desc "Nabu 1100, 8-inch double-sided double density, 988K"
+  source "Worked out from one disc in Dave Dunfield's archive (n1100cpm): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only."
+  seclen 256
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  blocksize 2048
+  maxdir 128
+  skew 7
+  boottrk 2
+  systrack 0 both 26 128 fm 1
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef lobo-max80-cpm3
+  desc "Lobo Max-80 CP/M 3, 8-inch single-sided double density, 636K"
+  source "Worked out from 7 discs in Dave Dunfield's archive (lobom80): sector order, reserved tracks and directory size are what their files need to read on. cpmtools' lobo3 is the same but for 64 directory entries, where these have 128."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 17
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 2
+  secbase 0
+  imdmode 3
+  os 3
+end
+
+diskdef megatel-quark
+  desc "Megatel Quark, 154K (35 track single-sided)"
+  source "Worked out from 2 discs at Bitsavers (SYS and UTIL): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 512
+  tracks 35
+  heads 1
+  sectrk 10
+  blocksize 2048
+  maxdir 64
+  skew 2
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef megatel-quark-96
+  desc "Megatel Quark-100, 588K (80 track double-sided)"
+  source "Worked out from one disc in Dave Dunfield's archive (mq100): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only."
+  seclen 128
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 30
+  blocksize 2048
+  maxdir 128
+  skew 3
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef icm-turbodos
+  desc "Intercontinental Micro TurboDOS, 8-inch single-sided double density, 616K"
+  source "Worked out from 3 discs in Don Maslin's archive (td122-2, td143-1, td143-2): sector order, reserved tracks and directory size are what their files need to read on."
+  seclen 1024
+  tracks 77
+  heads 1
+  sectrk 8
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 0
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef xerox-820ii-ds
+  desc "Xerox 820-II, 326K (40 track double-sided)"
+  source "Worked out from one disc at Bitsavers (820-II UTIL): sector order, side order, reserved tracks and directory size are what their files need to read on. One disc only."
+  seclen 256
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 17
+  blocksize 2048
+  maxdir 128
+  skew 0
+  boottrk 3
+  track0 18 128 fm 1
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+# From the tables of ALIEN.COM 3.2, a program for the Genie IIIs that reads other machines' discs (Volker Dose, Egbert H. Schroeer and Jens
+# Guenther, GPL v3: THIRD-PARTY-NOTICES.md): those no other file here has. All but the Pertec's are suggestions, not tried on a real disc
+
+diskdef pertec-pcc2000
+  desc "Pertec PCC-2000, 8-inch single-sided double density, 480K"
+  source "The PERTEC table of ALIEN.COM; it reads the PCC-2000 system disc in Don Maslin's archive (prtc2000), which has 26 x 128 FM on track 0. One disc only."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skewtab 0,5,10,15,20,25,4,9,14,19,24,3,8,13,18,23,2,7,12,17,22,1,6,11,16,21
+  blocksize 2048
+  maxdir 256
+  boottrk 3
+  secbase 1
+  imdmode 3
+  os 2.2
+  track0 26 128 fm 1
+end
+
+diskdef genie-kaempf-sys
+  desc "Genie, Klaus Kaempf CP/M system disc, 768K (80 track double-sided)"
+  source "The S80-DD table of ALIEN.COM. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 4096
+  maxdir 256
+  boottrk 6
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef genie-kaempf-data
+  desc "Genie, Klaus Kaempf CP/M data disc, 800K (80 track double-sided)"
+  source "The D80-DD table of ALIEN.COM. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 4096
+  maxdir 256
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef genie-2s-holte
+  desc "Genie IIs / Speedmaster, Thomas Holte CP/M 2.2a, 390K (80 track single-sided)"
+  source "The HOLTEG2S table of ALIEN.COM. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef genie-2s-schroeder
+  desc "Genie IIs, Gerald Schroeder CP/M 2.2, 768K (80 track double-sided)"
+  source "The SCHROEDER table of ALIEN.COM. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 4096
+  maxdir 256
+  dsm 191
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef genie-1-schmidtke
+  desc "Genie I, Schmidtke CP/M 2.2, 768K (80 track double-sided)"
+  source "The SCHMIDTKE table of ALIEN.COM. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,4,3,2,1
+  blocksize 4096
+  maxdir 256
+  dsm 191
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef lowe-22a-ss
+  desc "Lowe Electronics CP/M 2.2a, 346K (80 track single-sided)"
+  source "The LOWE-A1 table of ALIEN.COM. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 128
+  dsm 172
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef lowe-22a-ds
+  desc "Lowe Electronics CP/M 2.2a, 696K (80 track double-sided)"
+  source "The LOWE-A2 table of ALIEN.COM. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 18
+  skew 0
+  blocksize 4096
+  maxdir 128
+  dsm 173
+  logicalextents 1
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef lowe-22b-ss
+  desc "Lowe Electronics CP/M 2.2b, 348K (80 track single-sided)"
+  source "The LOWE-B1 table of ALIEN.COM. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 18
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef lowe-22b-ds
+  desc "Lowe Electronics CP/M 2.2b, 696K (80 track double-sided)"
+  source "The LOWE-B2 table of ALIEN.COM. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 18
+  skew 0
+  blocksize 4096
+  maxdir 128
+  dsm 173
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef cpc-vortex
+  desc "Amstrad CPC Vortex, 708K (80 track double-sided)"
+  source "The VORTEX table of ALIEN.COM. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef lnw-512
+  desc "LNW Research, 512-byte sectors, 180K (40 track single-sided)"
+  source "The LNW-512 table of ALIEN.COM. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 1024
+  maxdir 32
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef exidy-77
+  desc "Exidy Sorcerer, 302K (77 track single-sided)"
+  source "The EXIDY table of ALIEN.COM. Not tried on a real disc."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 16
+  skewtab 0,5,10,15,4,9,14,3,8,13,2,7,12,1,6,11
+  blocksize 2048
+  maxdir 64
+  dirblks 2
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef lobo-max80-512
+  desc "Lobo Max-80, 512-byte sectors, 185K (40 track single-sided)"
+  source "The LOBO512 table of ALIEN.COM. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef oettle-reichler-512
+  desc "Oettle & Reichler, 512-byte sectors, 702K (80 track double-sided)"
+  source "The OR512 table of ALIEN.COM. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,3,6,1,4,7,2,5,8
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef oettle-reichler-1024
+  desc "Oettle & Reichler, 1024-byte sectors, 780K (80 track double-sided)"
+  source "The OR1024 table of ALIEN.COM. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef sisyphus
+  desc "Sisyphus, 450K (77 track single-sided, 48 x 128)"
+  source "The SISPHUS table of ALIEN.COM. Not tried on a real disc."
+  seclen 128
+  tracks 77
+  heads 1
+  sectrk 48
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
 end

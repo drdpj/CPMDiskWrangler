@@ -26,10 +26,26 @@ directory size, reserved tracks, skew, and the data-track sector numbering) from
 (first sector ID on the data tracks) is that patch's key of the same name, implemented here independently in
 `Format::dataId` and `makeBlank`; no code was taken from the patch. Both definitions were checked against real discs.
 
-The definitions in the last part of that file ("systems worked out from discs of theirs") were worked out by this
+The definitions headed "systems worked out from discs of theirs" in that file were worked out by this
 program from disc images in **Don Maslin's archive** of CP/M system discs, as kept at
 <http://www.retroarchive.org>. Each one's
-`source` line names the discs. None of the images, nor anything on them, is included here.
+`source` line names the discs. None of the images, nor anything on them, is included here. The last eleven are from discs in **Dave
+Dunfield's archive** (<http://www.classiccmp.org/dunfield/>), **Bitsavers** (<http://bitsavers.org/bits/>) and **Datamuseum.dk**, and from Don
+Maslin's, on the same terms.
+
+### 22DISK definitions - `src/resources/22disk-diskdefs`
+The parameters of these definitions (sector sizes and order, tracks, the disc parameter block, and the machines' names) are from
+**Larry Kraemer's** list of CP/M disc definitions (`LKREGCPM2017145-exp-comp.txt`, 13 December 2026). It corrects
+and extends the definition file of **22DISK 1.45** by **Sydex, Inc.** (its heading: "Copyright Sydex, Inc. 1990-2017. All
+rights reserved"). The list itself isn't included, nor any text of it but the names: a definition here is written in the syntax of
+`builtin-diskdefs`, and only for a layout that isn't in the other two files. How they were chosen is in `docs/detection.md`.
+
+### ALIEN.COM's formats - at the end of `src/resources/builtin-diskdefs`
+Seventeen definitions have the parameters of tables in **ALIEN.COM 3.2**, a program for the Genie IIIs, rewritten in this program's syntax.
+
+* Copyright (c) 1992 Volker Dose and Egbert H. Schroeer (original FREMD.COM); (c) 2023-2026 Egbert H. Schroeer (ALIEN.COM); additional disk format
+  definitions contributed by Jens Guenther.
+* Licence: GNU General Public License, version 3. Upstream: <https://github.com/Egbert-Azure/Z80-CP-M-format-reader>.
 
 ### LZHUF - `core/diskwrangler/device/lzhuf.cpp`
 The TeleDisk "advanced compression" decoder implements the LZHUF algorithm and follows the structure of
@@ -63,6 +79,8 @@ These were read for facts about formats. No code or text was copied from them.
 | Myrcurial/o1next research notes (GitHub) | confirming that IMD tracks must be placed by sector ID | facts only |
 | Damien Guard, "Extracting files from Tatung Einstein disk images" (damieng.com, 2023) | the Einstein disc geometry and its DPB (DSM 257, two-byte block pointers on a 40-track disc); checked against two real discs | facts only |
 | AutoArchaeologist, `autoarchaeologist/os/cpm/fs_auto.py` and `fs_abc.py` (Datamuseum-DK, Copyright (c) 2020-2023, BSD-2-Clause; <https://codeberg.org/Datamuseum-dk/AutoArchaeologist>) | the idea of ranking candidate CP/M readings by what their files contain (never-written sectors inside files, files of only zeros); its pointer-width and fill-order heuristics were read for comparison. Reimplemented here from the idea; no code copied; credited in Help > About | BSD-2-Clause |
+| FluxEngine's format files (David Given, `icl30.pxf`) | the ICL Model 30's 35 cylinders, which put one definition of the 22DISK list right | facts only |
+| Maurice Hawes, "CP/M on the MZ-80B", Sharp Users Club magazine, July 2003 (sharpmz.net) | the Sharp MZ-80B's 35 tracks, likewise | facts only |
 | uBee's patched cpmtools 2.10j diskdefs (snakebyte69/CPMTools-Microbee-Patch) | the Microbee ds80 and ds84 geometry and the `datasect` idea (see the cpmtools section above for the credit) | GPL (facts only; nothing copied) |
 
 ## Used only for testing (not included, not distributed)

@@ -56,7 +56,7 @@ static QString unconfirmedReason(const Detect::Result &r) {
     const Detect::Candidate &c = r.ranked.first();
     if (!c.fromLibrary) return "the format is not in the library; see the definition under info";
     const QString &origin = c.fmt.origin;
-    if (origin == "built-in" || origin == "cpmtools" || origin.isEmpty())
+    if (origin == "built-in" || origin == "cpmtools" || origin.isEmpty() || c.fmt.standing() > 0)
         return QString("the format is not confirmed; use --format=%1").arg(c.fmt.name);
     return QString("the format is not confirmed; use --diskdefs=%1 --format=%2").arg(origin, c.fmt.name);
 }
@@ -470,6 +470,11 @@ bool Backend::create(const QString &file, const NewOptions &n, QString *err, int
         const QString skipped = lib ? QString() : Cpm::whySkipped(n.format);
         *err = skipped.isEmpty() ? QString("unknown format '%1' (cpmdw new --list)").arg(n.format) : QString("unknown format '%1': %2").arg(n.format, skipped);
         *exit = ExitUsage;
+        return false;
+    }
+    if (lib->untried) {
+        *err = QString("%1 hasn't been tried on a real disc, so new ones aren't made").arg(lib->name);
+        *exit = ExitUnsupported;
         return false;
     }
     if (lib->existingOnly) {

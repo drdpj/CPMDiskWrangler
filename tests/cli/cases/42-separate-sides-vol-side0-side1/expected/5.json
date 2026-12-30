@@ -25,7 +25,7 @@
             "physical": "ImageDisk (.IMD): 80 cylinders, 2 sides, 9 x 512-byte sectors per track, sector IDs from 1, 2 tracks of another shape",
             "safeToWrite": false,
             "separateSides": true,
-            "why": "The directory is empty, so the contents can't tell formats apart: the known format rm-qd was chosen from the disc's shape."
+            "why": "The directory is empty, so the contents can't tell formats apart: the known format rm-qd was chosen from the disc's shape. It could as well be altdsdd, cpm86-720, cpc-vortex, oettle-reichler-512, 22disk-dic1, 22disk-eri3, 22disk-icl2, 22disk-tel5, 22disk-cpt1, 22disk-due1, 22disk-sie1, 22disk-dic2, 22disk-spe3, 22disk-vec1, 22disk-sin2, 22disk-ams3, 22disk-jon1."
         },
         "candidates": [
             {
@@ -40,7 +40,7 @@
                 "fsId": "cpm",
                 "name": "CP/M",
                 "notes": [
-                    "The directory is empty, so the contents can't tell formats apart: the known format rm-qd was chosen from the disc's shape."
+                    "The directory is empty, so the contents can't tell formats apart: the known format rm-qd was chosen from the disc's shape. It could as well be altdsdd, cpm86-720, cpc-vortex, oettle-reichler-512, 22disk-dic1, 22disk-eri3, 22disk-icl2, 22disk-tel5, 22disk-cpt1, 22disk-due1, 22disk-sie1, 22disk-dic2, 22disk-spe3, 22disk-vec1, 22disk-sin2, 22disk-ams3, 22disk-jon1."
                 ],
                 "probe": "cpm",
                 "safeToWrite": false,
@@ -60,7 +60,7 @@
             "fsId": "cpm",
             "name": "CP/M",
             "notes": [
-                "The directory is empty, so the contents can't tell formats apart: the known format rm-qd was chosen from the disc's shape."
+                "The directory is empty, so the contents can't tell formats apart: the known format rm-qd was chosen from the disc's shape. It could as well be altdsdd, cpm86-720, cpc-vortex, oettle-reichler-512, 22disk-dic1, 22disk-eri3, 22disk-icl2, 22disk-tel5, 22disk-cpt1, 22disk-due1, 22disk-sie1, 22disk-dic2, 22disk-spe3, 22disk-vec1, 22disk-sin2, 22disk-ams3, 22disk-jon1."
             ],
             "probe": "cpm",
             "safeToWrite": false,

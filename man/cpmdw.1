@@ -67,18 +67,24 @@ CP/M discs don't say how they are laid out, so
 works the format out from the disc (its directory, the files on it, the image's size and sectors), using the library
 of formats built into it: the disc definitions (the
 .I diskdefs
-file) of cpmtools 2.23, copied in, and the program's own.
+file) of cpmtools 2.23, copied in, the program's own, those of Larry Kraemer's 22DISK list (their names start
+.IR 22disk\- )
+and some from the tables of ALIEN.COM.
+Many of the last two are only suggestions: they haven't been tried on a real disc, so a disc read with one opens
+read-only, and
+.B new
+doesn't make them.
 cpmtools itself is a separate package and isn't needed.
 .B "cpmdw new \-\-list"
-lists them.
+lists those that new discs can be made in.
 .PP
 When it can't be sure, because the directory is empty (a disc just made with
 .BR new ,
-for one), or the layout was found only by searching, the disc opens read-only, and every command that changes it needs
+for one), the layout was found only by searching, or its format is only a suggestion, the disc opens read-only, and every command that changes it needs
 .BI \-\-format= NAME
 to say which format it is; without it the change fails with exit status 6.
 .B info
-says which format was found and how sure it is.
+says which format was found and how sure it is, and for an empty disc which others fit it.
 Once a disc has files on it, detection usually confirms its format on its own.
 A Research Machines format named for a disc with a separate CP/M disc on each side
 .RB ( rm\-sd ,

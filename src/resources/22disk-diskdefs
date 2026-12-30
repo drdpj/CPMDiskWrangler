@@ -1,0 +1,4368 @@
+# CP/M Disk Wrangler - disc definitions from the 22DISK list kept by Larry Kraemer
+# The parameters (sector sizes and order, tracks, the disc parameter block) are those of Larry Kraemer's list, which extends the
+# database of Sydex's 22DISK; see THIRD-PARTY-NOTICES.md. They are written afresh here in the syntax of builtin-diskdefs.
+#
+# Only layouts that neither builtin-diskdefs nor cpmtools' file has, from definitions that agree with themselves and that no real disc
+# speaks against. The name is 22DISK's, after "22disk-". Machines whose definitions come to the same layout share one.
+# Those that read real discs of the machine say so ("source"). The others have "untried yes": they are suggestions (docs/detection.md).
+# Made by design/test-scripts/22disk/gen.py: change that, not this.
+
+diskdef 22disk-abc1
+  desc "ABC-80 - SSDD 48 tpi 5.25-inch (also Facit CP/M)"
+  source "22DISK ABC1, FAC3. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 16
+  skewtab 0,7,14,5,12,3,10,1,8,15,6,13,4,11,2,9
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-abd1
+  desc "A. B. Dick Magna III - DSDD 48 tpi 5.25-inch"
+  source "22DISK ABD1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 1024
+  maxdir 256
+  dsm 255
+  boottrk 4
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-act1
+  desc "Actrix (Access Matrix) - SSDD 48 tpi 5.25-inch"
+  source "22DISK ACT1. Reads real discs of Actrix."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 9
+  skewtab 0,3,6,1,4,7,2,5,8
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-act2
+  desc "Actrix (Access Matrix) - DSDD 48 tpi 5.25-inch"
+  source "22DISK ACT2. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,3,6,1,4,7,2,5,8
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-adl1
+  desc "Adler Textriter - SSDD 48 tpi 5.25-inch (also Lexoriter, Sinclair Spectrum ZX)"
+  source "22DISK ADL1, LEX1, SIN3. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 16
+  skewtab 0,3,6,9,12,15,2,5,8,11,14,1,4,7,10,13
+  blocksize 1024
+  maxdir 32
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-adv1
+  desc "Advanced Digital Super 6 - SSDD 48 tpi 5.25-inch"
+  source "22DISK ADV1. Not tried on a real disc."
+  seclen 1024
+  tracks 40
+  heads 1
+  sectrk 4
+  skew 0
+  blocksize 2048
+  maxdir 64
+  logicalextents 1
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-adv2
+  desc "Advanced Digital Super 6 - DSDD 48 tpi 5.25-inch (also Micron Quark, Morrow TurboDOS)"
+  source "22DISK ADV2, MIC5, MOR6. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 4
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-adv5
+  desc "Advanced Digital TurboDOS 312K - DSDD 48 tpi 5.25-inch"
+  source "22DISK ADV5. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 4
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-adv6
+  desc "Advanced Digital TurboDOS 366K - DSDD 48 tpi 5.25-inch"
+  source "22DISK ADV6. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 128
+  dsm 182
+  boottrk 6
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-adv7
+  desc "Advanced Controls - DSDD 96 tpi 5.25-inch (also Davidge)"
+  source "22DISK ADV7, DAV1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,2,4,1,3
+  blocksize 2048
+  maxdir 128
+  boottrk 6
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-adv8
+  desc "Advanced Digital TurboDOS - SSDD 8-inch"
+  source "22DISK ADV8. Not tried on a real disc."
+  seclen 1024
+  tracks 77
+  heads 1
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 1
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-all1
+  desc "Allen-Bradley Advisor+ - DSDD 3.5-inch"
+  source "22DISK ALL1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  bootsec 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-alt2
+  desc "Altos - DSSD 8-inch"
+  source "22DISK ALT2. Not tried on a real disc."
+  seclen 128
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  skewtab 0,6,12,18,24,4,10,16,22,2,8,14,20,1,7,13,19,25,5,11,17,23,3,9,15,21
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  fm yes
+  imdmode 0
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-alt3
+  desc "Altos - SSDD 8-inch"
+  source "22DISK ALT3. Not tried on a real disc."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 15
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-alt4
+  desc "Altos - DSDD 8-inch"
+  source "22DISK ALT4. Not tried on a real disc."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 15
+  skew 0
+  blocksize 4096
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ami1
+  desc "Amigo - SSDD 48 tpi 5.25-inch (also C/WP Cortex, TIKI-100, 200K)"
+  source "22DISK AMI1, CWP1, TIK1. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mag1
+  desc "Magic - DSDD 48 tpi 5.25-inch (also Amigo); NewBrain 400K"
+  source "22DISK MAG1, AMI2. Reads real discs of Magic."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 64
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-ams3
+  desc "Amstrad CPC464 - SSDD 96 tpi 5.25-inch"
+  source "22DISK AMS3. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 65
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sys3
+  desc "Systel 3 - DSDD 48 tpi 5.25-inch (also Amstrad CPC 6128, Olympia EX-100)"
+  source "22DISK SYS3, AMS7, OLY1. Reads real discs of Systel III."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-ams8
+  desc "Amstrad CPC 6128 - DSDD 96 tpi 5.25-inch"
+  source "22DISK AMS8. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 4096
+  maxdir 128
+  dsm 175
+  boottrk 2
+  secbase 65
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ams9
+  desc "Amstrad CPC 6128 Side 1 - SSDD 3.5-inch / 3-inch"
+  source "22DISK AMS9. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 1024
+  maxdir 64
+  dsm 180
+  boottrk 0
+  secbase 193
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-amsb
+  desc "Amstrad PCW w/DU49, Moonstone XFORMAT - DSDD 3.5-inch"
+  source "22DISK AMSB. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 4096
+  maxdir 256
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-arc2
+  desc "Archive II & III - DSDD 96 tpi 5.25-inch"
+  source "22DISK ARC2. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,3,1,4,2
+  blocksize 2048
+  maxdir 320
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-att1
+  desc "ATT-7700 - DSDD 3.5-inch (also Olivetti CWP1)"
+  source "22DISK ATT1, OLI4. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,2,4,6,8,10,12,14,1,3,5,7,9,11,13,15
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-bel1
+  desc "Computer Bell - DSDD 48 tpi 5.25-inch"
+  source "22DISK BEL1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-big1
+  desc "Big Board (512 bytes/sector) - SSDD 8-inch"
+  source "22DISK BIG1. Not tried on a real disc."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 15
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-big3
+  desc "Big Board 1024 bytes/sector - SSDD 8-inch (also Wave Mate Bullet, Big Board SWP 1024 bytes/sector)"
+  source "22DISK BIG3, WAV4, BIG4. Reads real discs of Big Board II. Its first track's shape is from the discs."
+  seclen 1024
+  tracks 77
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  track0 26 128 fm 1
+end
+
+diskdef 22disk-bmc1
+  desc "BMC IF800 Model 20 - DSDD 48 tpi 5.25-inch (also OKI IF800 Model 20)"
+  source "22DISK BMC1, OKI1. Reads real discs of BMC/OKI IF-800. New ones are not made, as the real ones have sector numbers with gaps."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,3,6,9,2,5,8,1,4,7
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+end
+
+diskdef 22disk-bon1
+  desc "Bondwell 12 - SSDD 48 tpi 5.25-inch"
+  source "22DISK BON1. Reads real discs of Bondwell 12."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 0
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-bon2
+  desc "Bondwell 14 - DSDD 48 tpi 5.25-inch"
+  source "22DISK BON2. Reads real discs of Bondwell 14."
+  seclen 256
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 0
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-bon3
+  desc "Bondwell 2 - SSDD 3.5-inch"
+  source "22DISK BON3. Reads real discs of Bondwell 2 and B200."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 0
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-bos1
+  desc "BOSS TurboDOS - DSDD 8-inch"
+  source "22DISK BOS1. Not tried on a real disc."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 0
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-bti1
+  desc "BTI Systems - DSDD 48 tpi 5.25-inch"
+  source "22DISK BTI1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-bur1
+  desc "Burr-Brown - DSDD 48 tpi 5.25-inch"
+  source "22DISK BUR1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 18
+  skewtab 0,9,1,10,2,11,3,12,4,13,5,14,6,15,7,16,8,17
+  blocksize 2048
+  maxdir 64
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-cbm1
+  desc "Commodore Business Machines 1581 drive - DSDD 3.5-inch (also Commodore 1581 drive)"
+  source "22DISK CBM1, COMF. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides altrev
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  dsm 397
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-ccs1
+  desc "CCS (256 bytes/sector) - DSDD 48 tpi 5.25-inch"
+  source "22DISK CCS1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 18
+  skewtab 0,4,8,12,16,2,6,10,14,1,5,9,13,17,3,7,11,15
+  blocksize 2048
+  maxdir 64
+  boottrk 6
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ccs2
+  desc "CCS (512 bytes/sector) - DSDD 48 tpi 5.25-inch"
+  source "22DISK CCS2. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,3,6,9,2,5,8,1,4,7
+  blocksize 2048
+  maxdir 64
+  boottrk 6
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ccs3
+  desc "CCS (1024 bytes/sector) - DSDD 48 tpi 5.25-inch (also CCS (1024 bytes alternate))"
+  source "22DISK CCS3, CCS6. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,2,4,1,3
+  blocksize 2048
+  maxdir 64
+  boottrk 6
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ccs4
+  desc "CCS 8 - DSDD 8-inch"
+  source "22DISK CCS4. Not tried on a real disc."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skewtab 0,3,6,1,4,7,2,5
+  blocksize 8192
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ccs5
+  desc "CCS 2442 - SSDD 8-inch"
+  source "22DISK CCS5. Reads real discs of an Altair 8-inch system. Its first track's shape is from the discs."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 15
+  skewtab 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  track0 26 128 fm 1
+end
+
+diskdef 22disk-cdi1
+  desc "CDI-5000 - DSDD 48 tpi 5.25-inch"
+  source "22DISK CDI1. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,3,1,4,2
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-clx1
+  desc "COLEX 850 - SSDD 96 tpi 5.25-inch"
+  source "22DISK CLX1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 10
+  skewtab 0,4,8,2,6,1,5,9,3,7
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-clx2
+  desc "COLEX 850 - DSDD 96 tpi 5.25-inch"
+  source "22DISK CLX2. Reads real discs of Colex 850. New ones are not made, as the real ones have side 1 numbered from 11."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,4,8,2,6,1,5,9,3,7
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+end
+
+diskdef 22disk-cmc1
+  desc "CMC Supersystem 2 - DSDD 96 tpi 5.25-inch"
+  source "22DISK CMC1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-coi1
+  desc "Coin - DSDD 96 tpi 5.25-inch (also Domino, Esprit DBS 16)"
+  source "22DISK COI1, DOM1, ESP1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-col1
+  desc "Coleco ADAM, 40 track - SSDD 48 tpi 5.25-inch"
+  source "22DISK COL1. Reads real discs of Coleco Adam."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 8
+  skewtab 0,5,2,7,4,1,6,3
+  blocksize 1024
+  maxdir 64
+  bootsec 26
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-col2
+  desc "Coleco ADAM, 254K - DSDD 48 tpi 5.25-inch (also Coleco Adam TDOS)"
+  source "22DISK COL2, COL9. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 8
+  skewtab 0,5,2,7,4,1,6,3
+  blocksize 1024
+  maxdir 64
+  dsm 255
+  bootsec 26
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-col3
+  desc "Coleco ADAM, 320K - DSDD 48 tpi 5.25-inch"
+  source "22DISK COL3. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 8
+  skewtab 0,5,2,7,4,1,6,3
+  blocksize 2048
+  maxdir 64
+  bootsec 26
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-col5
+  desc "Coleco ADAM, 360K - DSDD 48 tpi 5.25-inch"
+  source "22DISK COL5. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,3,6,1,4,7,2,5,8
+  blocksize 2048
+  maxdir 64
+  bootsec 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-col7
+  desc "Coleco ADAM, 720K - DSDD 3.5-inch"
+  source "22DISK COL7. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,4,8,3,7,2,6,1,5
+  blocksize 2048
+  maxdir 128
+  bootsec 4
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-colb
+  desc "Columbia 1600 - DSDD 96 tpi 5.25-inch"
+  source "22DISK COLB. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 10
+  skew 0
+  blocksize 4096
+  maxdir 256
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-colc
+  desc "Columbia M64 - SSDD 48 tpi 5.25-inch"
+  source "22DISK COLC. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 1024
+  maxdir 128
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-com2x
+  desc "Compugraphic MCS-5 - SSDD 48 tpi 5.25-inch"
+  source "22DISK COM2X. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 16
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-coma
+  desc "Compupro (Viasyn) - SSDD 8-inch (also Morrow 8 (512 bytes/sector))"
+  source "22DISK COMA, MOR3. Not tried on a real disc."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 15
+  skewtab 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-comb
+  desc "Compupro (Viasyn) - SSDD 8-inch (also TRS-80 Lifeboat CP/M (256 bytes/sector))"
+  source "22DISK COMB, TRS4. Reads real discs of CompuPro. Its first track's shape is from the discs."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skewtab 0,9,18,1,10,19,2,11,20,3,12,21,4,13,22,5,14,23,6,15,24,7,16,25,8,17
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  track0 26 128 fm 1
+end
+
+diskdef 22disk-comd
+  desc "Compupro (Viasyn) - DSHD 8-inch"
+  source "22DISK COMD. Not tried on a real disc."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 15
+  skewtab 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11
+  blocksize 2048
+  maxdir 256
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-cpi1
+  desc "Computer Dynamics CNC - DSDD 3.5-inch (also Lockheed-Martin Wire Harness Tester)"
+  source "22DISK CPI1, LOC1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,3,1,4,2
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-cpt1
+  desc "CPT Phoenix CP/M - DSDD 3.5-inch"
+  source "22DISK CPT1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,3,6,1,4,7,2,5,8
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-cro1
+  desc "Cromemco CDOS - SSSD 48 tpi 5.25-inch"
+  source "22DISK CRO1. Reads real discs of Cromemco. New ones are not made, as the real ones have a first track of its own (SKIP)."
+  seclen 128
+  tracks 40
+  heads 1
+  sectrk 18
+  skewtab 0,5,10,15,2,7,12,17,4,9,14,1,6,11,16,3,8,13
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 1
+  fm yes
+  imdmode 2
+  os 2.2
+  existing yes
+end
+
+diskdef 22disk-cro2
+  desc "Cromemco CDOS - DSSD 48 tpi 5.25-inch"
+  source "22DISK CRO2. Not tried on a real disc."
+  seclen 128
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 18
+  skewtab 0,5,10,15,2,7,12,17,4,9,14,1,6,11,16,3,8,13
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 1
+  fm yes
+  imdmode 2
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-cro3
+  desc "Cromemco CDOS - SSDD 48 tpi 5.25-inch"
+  source "22DISK CRO3. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  skewtab 0,4,8,2,6,1,5,9,3,7
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-cro4
+  desc "Cromemco CDOS - DSDD 48 tpi 5.25-inch"
+  source "22DISK CRO4. Reads real discs of Cromemco. Its first track's shape is from the discs."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,4,8,2,6,1,5,9,3,7
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  track0 18 128 fm 1
+end
+
+diskdef 22disk-cro5
+  desc "Cromemco CDOS - DSDD 8-inch"
+  source "22DISK CRO5. Reads real discs of Cromemco. Its first track's shape is from the discs."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,11,6,1,12,7,2,13,8,3,14,9,4,15,10,5
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  track0 26 128 fm 1
+end
+
+diskdef 22disk-cro6
+  desc "Cromemco CP/M - SSDD 48 tpi 5.25-inch"
+  source "22DISK CRO6. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  skewtab 0,3,6,9,2,5,8,1,4,7
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-cro7
+  desc "Cromemco CP/M - DSDD 48 tpi 5.25-inch"
+  source "22DISK CRO7. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,3,6,9,2,5,8,1,4,7
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-cyk1
+  desc "Cykey - DSDD 48 tpi 5.25-inch"
+  source "22DISK CYK1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11,15
+  blocksize 2048
+  maxdir 64
+  dirblks 2
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dat1
+  desc "Datavue DV80 - DSDD 48 tpi 5.25-inch"
+  source "22DISK DAT1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 4
+  secbase 129
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dat2
+  desc "Datavue DV80 - DSDD 96 tpi 5.25-inch"
+  source "22DISK DAT2. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 4
+  secbase 193
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dic1
+  desc "Dictaphone 6000 CP/M - DSDD 96 tpi 5.25-inch"
+  source "22DISK DIC1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,2,4,6,8,1,3,5,7
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dic2
+  desc "Dictaphone 6000 CP/M - DSDD 96 tpi 5.25-inch"
+  source "22DISK DIC2. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,3,6,1,4,7,2,5,8
+  blocksize 2048
+  maxdir 320
+  boottrk 6
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dig1
+  desc "Digilog 2500 - DSDD 48 tpi 5.25-inch"
+  source "22DISK DIG1. Not tried on a real disc."
+  seclen 1024
+  tracks 70
+  heads 2
+  sides outout
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 3
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dig3
+  desc "Digitech 500 series - SSDD 3.5-inch"
+  source "22DISK DIG3. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 320
+  boottrk 0
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dig4
+  desc "Digitech 500 series - DSDD 3.5-inch"
+  source "22DISK DIG4. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 320
+  dsm 398
+  boottrk 0
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dig5
+  desc "Digital Group, TVC-80 FDC - SSDD 8-inch"
+  source "22DISK DIG5. Not tried on a real disc."
+  seclen 1024
+  tracks 77
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 1
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dim1
+  desc "Dimension 68000 - DSDD 48 tpi 5.25-inch (also Zorba)"
+  source "22DISK DIM1, ZOR1. Reads real discs of Dimension 68000."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 0
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-dir1
+  desc "Direct 1025 - DSDD 48 tpi 5.25-inch"
+  source "22DISK DIR1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 128
+  dsm 152
+  logicalextents 1
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mai1
+  desc "MAI Basic Four - DSDD 96 tpi 5.25-inch (also Direct 1025)"
+  source "22DISK MAI1, DIR2. Reads real discs of MAI Basic Four."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 128
+  dsm 312
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-dis1
+  desc "Discovery - DSDD 96 tpi 5.25-inch"
+  source "22DISK DIS1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-dsxd
+  desc "Strange - DSHD 8-inch"
+  source "22DISK DSXD. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,3,6,1,4,7,2,5,8
+  blocksize 4096
+  maxdir 256
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-due1
+  desc "Duet CP/M - DSDD 96tpi 5.25-inch"
+  source "22DISK DUE1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,2,4,6,8,1,3,5,7
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ech1
+  desc "Echo GT - DSDD 3.5-inch"
+  source "22DISK ECH1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ele1
+  desc "Electroglas/Xynetics - DSDD 48 tpi 5.25-inch"
+  source "22DISK ELE1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-ele2
+  desc "Electroglas/Xynetics - DSDD 3.5-inch"
+  source "22DISK ELE2. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-eps2
+  desc "Epson QX-10 - DSDD 48 tpi 5.25-inch"
+  source "22DISK EPS2. Reads real discs of Epson TF-20."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 64
+  dsm 139
+  boottrk 8
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-eps4
+  desc "Epson QX-16 640K - DSDD 3.5-inch"
+  source "22DISK EPS4. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 8
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-eps5
+  desc "Epson QX-16 - DSDD 96 tpi 5.25-inch"
+  source "22DISK EPS5. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 256
+  dirblks 6
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-eri1
+  desc "Ericsson DTC - SSDD 96 tpi 5.25-inch (also Facit DTC 6500/6503)"
+  source "22DISK ERI1, FAC1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 16
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-eri3
+  desc "Ericsson Step One - DSDD 96 tpi 5.25-inch"
+  source "22DISK ERI3. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-est1
+  desc "Estimation Inc. EST101 - DSDD 96 tpi 5.25-inch"
+  source "22DISK EST1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-eve1
+  desc "Everett/Charles Kryterion 165 - DSDD 8-inch"
+  source "22DISK EVE1. Not tried on a real disc."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 8192
+  maxdir 256
+  dirblks 2
+  logicalextents 4
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-eur1
+  desc "Eureka A4 - DSDD 3.5-inch"
+  source "22DISK EUR1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 1,4,7,0,3,6,9,2,5,8
+  blocksize 2048
+  maxdir 256
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-exi1
+  desc "Exidy Sorcerer - SSDD 48 tpi 5.25-inch"
+  source "22DISK EXI1. Reads real discs of Exidy Sorcerer."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 16
+  skewtab 0,5,10,15,4,9,14,3,8,13,2,7,12,1,6,11
+  blocksize 2048
+  maxdir 64
+  dirblks 2
+  logicalextents 1
+  bootsec 33
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-exo1
+  desc "EXO - SSDD 8-inch"
+  source "22DISK EXO1. Reads real discs of EXO. Its first track's shape is from the discs."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 16
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  track0 26 128 fm 1
+end
+
+diskdef 22disk-fg1
+  desc "F & G Cable Tester - DSDD 3.5-inch (also Michels and Kleberhoff CP/M 3)"
+  source "22DISK FG1, MIC7. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-flo1
+  desc "Florida Graphics - DSDD 96 tpi 5.25-inch"
+  source "22DISK FLO1. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,2,4,6,8,10,12,14,1,3,5,7,9,11,13,15
+  blocksize 2048
+  maxdir 128
+  boottrk 12
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-for1
+  desc "Formula 1 - DSDD 48 tpi 5.25-inch"
+  source "22DISK FOR1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 18
+  skewtab 0,1,4,5,8,9,12,13,16,17,2,3,6,7,10,11,14,15
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-fuj3
+  desc "Fujitsu FM7, Z80 processor - SSDD 48 tpi 5.25-inch"
+  source "22DISK FUJ3. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 16
+  skewtab 0,3,6,9,12,15,2,5,8,11,14,1,4,7,10,13
+  blocksize 2048
+  maxdir 128
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-fuj4
+  desc "Fujitsu FM7, Z80 processor - DSDD 48 tpi 5.25-inch"
+  source "22DISK FUJ4. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,3,6,9,12,15,2,5,8,11,14,1,4,7,10,13
+  blocksize 2048
+  maxdir 128
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-fut1
+  desc "Future FX-20 - DSDD 96 tpi 5.25-inch (also Kaypro, Pro-8 ROM)"
+  source "22DISK FUT1, KAY4. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 4096
+  maxdir 96
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-gem1
+  desc "Gemini Galaxy - DSDD 96 tpi 5.25-inch (also Marconi Midata 510)"
+  source "22DISK GEM1, MAR1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 10
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-gna1
+  desc "Gnat System 10 - DSDD 48 tpi 5.25-inch"
+  source "22DISK GNA1. Not tried on a real disc."
+  seclen 512
+  tracks 70
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-hag1
+  desc "Hagiwara HPU 801 CP/M 68K - DSDD 3.5-inch Special"
+  source "22DISK HAG1. Not tried on a real disc."
+  seclen 256
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-haz1
+  desc "Hazeltine - DSDD 96 tpi 5.25-inch"
+  source "22DISK HAZ1. Not tried on a real disc."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-hcl1
+  desc "HCL System 2 - DSDD 96 tpi 5.25-inch (also JC Information Systems TurboDOS, MC CP/M, NDR)"
+  source "22DISK HCL1, JCI1, MC1, NDR1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 256
+  dsm 388
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-hea1
+  desc "Heath H89, Magnolia CP/M - SSDD 48 tpi 5.25-inch"
+  source "22DISK HEA1. Reads real discs of Heath H89 (Magnolia)."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 96
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-hea4
+  desc "Heath H89, Magnolia CP/M SSSD 48 tpi 5.25-inch"
+  source "22DISK HEA4. Reads real discs of Heath H89."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 10
+  skewtab 0,4,8,2,6,1,5,9,3,7
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 0
+  fm yes
+  imdmode 2
+  os 2.2
+end
+
+diskdef 22disk-heu1
+  desc "Heurikon MLZ-91A - DSDD 96 tpi 5.25-inch"
+  source "22DISK HEU1. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,1,4,5,8,9,12,13,2,3,6,7,10,11,14,15
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-hit1
+  desc "Hitachi HPC-6000 CP/M 68K - DSHD 1.2M 3.5-inch (also NEC PC-8801A)"
+  source "22DISK HIT1, NEC2. Not tried on a real disc."
+  seclen 256
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-hit2
+  desc "Hitachi R-1500 CP/M 68K - DSHD 1.2M 5.25-inch"
+  source "22DISK HIT2. Not tried on a real disc."
+  seclen 256
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ibs1
+  desc "IBS Ultraframe Turbo DOS - DSDD 96 tpi 5.25-inch"
+  source "22DISK IBS1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 256
+  dsm 397
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-icl1
+  desc "ICL DRS 20 - DSDD 96 tpi 5.25-inch"
+  source "22DISK ICL1. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,5,10,15,4,9,14,3,8,13,2,7,12,1,6,11
+  blocksize 4096
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-icl2
+  desc "ICL DRS 300 - DSDD 5.25-inch 96 tpi"
+  source "22DISK ICL2. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-icl3
+  desc "ICL Model 35/36 - DSDD 5.25-inch 96 tpi"
+  source "22DISK ICL3. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  bootsec 36
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-icl4
+  desc "RAIR/ICL PC DSDD 5.25-inch"
+  source "22DISK ICL4. Not tried on a real disc. ICL4 put right: 35 cylinders, not 40: its DSM needs that, and FluxEngine gives the ICL Model 30 as many."
+  seclen 128
+  tracks 70
+  heads 2
+  sides alt
+  sectrk 30
+  skewtab 0,4,8,12,16,20,24,28,2,6,10,14,18,22,26,1,5,9,13,17,21,25,29,3,7,11,15,19,23,27
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ims3
+  desc "IMS 5000 TurboDOS - SSDD 8-inch"
+  source "22DISK IMS3. Reads real discs of IMS TurboDOS."
+  seclen 1024
+  tracks 77
+  heads 1
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 192
+  boottrk 0
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef 22disk-ims6
+  desc "IMS IP-120 - DSDD 8-inch"
+  source "22DISK IMS6. Not tried on a real disc."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skewtab 0,3,6,1,4,7,2,5
+  blocksize 8192
+  maxdir 128
+  logicalextents 1
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-int1
+  desc "Intel iPDS 100 - DSDD 96 tpi 5.25-inch"
+  source "22DISK INT1. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 6
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-int2
+  desc "Intuit - SSDD 48 tpi 5.25-inch"
+  source "22DISK INT2. Not tried on a real disc."
+  seclen 1024
+  tracks 40
+  heads 1
+  sectrk 5
+  skewtab 0,2,4,1,3
+  blocksize 1024
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ins1
+  desc "Insight Enterprises - DSDD 48 tpi 5.25-inch (also NEC PC-8001B)"
+  source "22DISK INS1, NEC6. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ith1
+  desc "Ithaca Intersystems - SSDD 96 tpi 5.25-inch"
+  source "22DISK ITH1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 18
+  skewtab 0,1,4,5,8,9,12,13,16,17,2,3,6,7,10,11,14,15
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ith2
+  desc "Ithaca Intersystems - SSDD 8-inch"
+  source "22DISK ITH2. Not tried on a real disc."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 15
+  skewtab 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11
+  blocksize 2048
+  maxdir 192
+  boottrk 1
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ith3
+  desc "Ithaca Intersystems - DSDD 8-inch"
+  source "22DISK ITH3. Not tried on a real disc."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 15
+  skewtab 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11
+  blocksize 4096
+  maxdir 256
+  dsm 284
+  boottrk 1
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-itt3
+  desc "Sel ITT 3030 - 70 Tracks 560 kB"
+  source "22DISK ITT3. Reads real discs of ITT 3030."
+  seclen 256
+  tracks 140
+  heads 2
+  sides outout
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-jad1
+  desc "Jade - SSDD 8-inch"
+  source "22DISK JAD1. Reads real discs of Jade Double-D. Its first track's shape is from the discs."
+  seclen 128
+  tracks 77
+  heads 1
+  sectrk 48
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  track0 26 128 fm 1
+end
+
+diskdef 22disk-jon1
+  desc "Jonos - SSDD 3.5-inch"
+  source "22DISK JON1. Not tried on a real disc."
+  seclen 512
+  tracks 70
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-xer2
+  desc "Xerox 820 - SSSD 48 tpi 5.25-inch (also Kaypro II)"
+  source "22DISK XER2, KAY0. Reads real discs of Xerox 820."
+  seclen 128
+  tracks 40
+  heads 1
+  sectrk 18
+  skewtab 0,5,10,15,2,7,12,17,4,9,14,1,6,11,16,3,8,13
+  blocksize 1024
+  maxdir 32
+  boottrk 3
+  secbase 1
+  fm yes
+  imdmode 2
+  os 2.2
+end
+
+diskdef 22disk-kay5
+  desc "Kaypro Advent TurboROM - DSDD 48 tpi 5.25-inch"
+  source "22DISK KAY5. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-kay6
+  desc "Kaypro Advent TurboROM - SSDD 48 tpi 5.25-inch"
+  source "22DISK KAY6. Not tried on a real disc."
+  seclen 1024
+  tracks 40
+  heads 1
+  sectrk 5
+  skew 0
+  blocksize 1024
+  maxdir 32
+  dirblks 2
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-kra2
+  desc "Krause - SSHD 8-inch"
+  source "22DISK KRA2. Not tried on a real disc."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 15
+  skewtab 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11
+  blocksize 2048
+  maxdir 128
+  dsm 279
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 3
+  os 3
+  untried yes
+end
+
+diskdef 22disk-lob1
+  desc "Lobo Max-80 - SSDD 48 tpi 5.25-inch (also Xerox 820, S/W Publishers DD)"
+  source "22DISK LOB1, XER8. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 18
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-lob2
+  desc "Lobo Max-80 (256) - DSDD 48 tpi 5.25-inch"
+  source "22DISK LOB2. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 3
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-lob3
+  desc "Lobo Max-80 - DSDD 48 tpi 5.25-inch"
+  source "22DISK LOB3. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 3
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-lob4
+  desc "Lobo Max-80 - DSDD 96 tpi 5.25-inch"
+  source "22DISK LOB4. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 3
+  secbase 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-lob5
+  desc "Lobo CP/M 2.2 - SSHD 8-inch"
+  source "22DISK LOB5. Reads real discs of Lobo Max-80."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 30
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 0
+  imdmode 3
+  os 2.2
+end
+
+diskdef 22disk-mac1
+  desc "Macsym 150 - SSDD 96 tpi 5.25-inch"
+  source "22DISK MAC1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mem1
+  desc "Memotech MaxBP 0A Format - DSDD 3.5-inch"
+  source "22DISK MEM1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 192
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mem2
+  desc "Memotech FDX/MTX 03 Format - DSDD 48 tpi 5.25-inch"
+  source "22DISK MEM2. Reads real discs of Memotech (type 03)."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 64
+  bootsec 26
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-mem3
+  desc "Memotech MTX 09 Format - DSDD 48 tpi 5.25-inch (also Wave Mate Bullet)"
+  source "22DISK MEM3, WAV3. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mem4
+  desc "Memotech MTX 512 - DSDD 3.5-inch"
+  source "22DISK MEM4. Reads real discs of Memotech (type 07)."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 128
+  bootsec 26
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-mic6
+  desc "Micro Source M6000 - DSDD 48 tpi 5.25-inch"
+  source "22DISK MIC6. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,4,8,2,6,1,5,9,3,7
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-mm7
+  desc "MicroMint SB180 - DSDD 48 tpi 5.25-inch"
+  source "22DISK MM7. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 0
+  secbase 27
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mol2
+  desc "Molecular/Durango Poppy 54 - DSDD 96 tpi 5.25-inch"
+  source "22DISK MOL2. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 128
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-mol3
+  desc "Molecular - SSDD 8-inch"
+  source "22DISK MOL3. Not tried on a real disc."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skewtab 0,6,12,18,24,4,10,16,22,2,8,14,20,1,7,13,19,25,5,11,17,23,3,9,15,21
+  blocksize 2048
+  maxdir 128
+  boottrk 0
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mon2
+  desc "Monroe System 2000 - DSDD 96 tpi 5.25-inch"
+  source "22DISK MON2. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mor8
+  desc "Morrow 5/11/34 - SSDD 48 tpi 5.25-inch"
+  source "22DISK MOR8. Not tried on a real disc."
+  seclen 1024
+  tracks 40
+  heads 1
+  sectrk 5
+  skewtab 0,3,1,4,2
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mos1
+  desc "MOS 80 - DSDD 8-inch"
+  source "22DISK MOS1. Not tried on a real disc."
+  seclen 256
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  skewtab 0,9,18,1,10,19,2,11,20,3,12,21,4,13,22,5,14,23,6,15,24,7,16,25,8,17
+  blocksize 4096
+  maxdir 252
+  logicalextents 1
+  boottrk 3
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-mup1
+  desc "MUPD/MDISK, Side I - SSSD 96 tpi 5.25-inch"
+  source "22DISK MUP1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 0
+  fm yes
+  imdmode 2
+  os 2.2
+  untried yes
+  twosided yes
+end
+
+diskdef 22disk-nas1
+  desc "Nascom 3 - SSDD 96 tpi 5.25-inch (also Transtec)"
+  source "22DISK NAS1, TRA1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ncr1
+  desc "NCR Decision Mate V - DSDD 48 tpi 5.25-inch"
+  source "22DISK NCR1. Reads real discs of NCR Decision Mate V."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-nec3
+  desc "NEC PC-8801A - DSDD 8-inch (also Sord CP/M 68K 512 bytes/sector)"
+  source "22DISK NEC3, SOR2. Not tried on a real disc."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 15
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-nec4
+  desc "NEC PC-8801A - DSDD 8-inch"
+  source "22DISK NEC4. Not tried on a real disc."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-nec5
+  desc "NEC PC-8001A - SSDD 48 tpi 5.25-inch"
+  source "22DISK NEC5. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 16
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-nec8
+  desc "NEC PC 8801A - DSDD 48 tpi 5.25-inch"
+  source "22DISK NEC8. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-new1
+  desc "New Brain - SSDD 96 tpi 5.25-inch"
+  source "22DISK NEW1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-new2
+  desc "New Brain 3.5-inch"
+  source "22DISK NEW2. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-nix1
+  desc "Nixdorf 8810/30 - DSDD 96 tpi 5.25-inch"
+  source "22DISK NIX1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 6
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-nor1
+  desc "Norsonic 830/836 - DSDD 3.5-inch"
+  source "22DISK NOR1. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-oct1
+  desc "Octagon 8/16 - SSDD 8-inch"
+  source "22DISK OCT1. Not tried on a real disc."
+  seclen 1024
+  tracks 77
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 4096
+  maxdir 128
+  logicalextents 2
+  boottrk 2
+  secbase 0
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-oli1
+  desc "Olivetti ETV300 - SSDD 48 tpi 5.25-inch"
+  source "22DISK OLI1. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 18
+  skewtab 0,2,4,6,8,10,12,14,16,1,3,5,7,9,11,13,15,17
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-oli2
+  desc "Olivetti M20 - DSDD 48 tpi 5.25-inch"
+  source "22DISK OLI2. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 1024
+  maxdir 64
+  dsm 255
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-oli3
+  desc "Olivetti 250, CWP1 - SSDD 3.5-inch"
+  source "22DISK OLI3. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 16
+  skewtab 0,2,4,6,8,10,12,14,1,3,5,7,9,11,13,15
+  blocksize 2048
+  maxdir 64
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-oli6
+  desc "Olivetti ETV 112 - SSDD 3.5-inch"
+  source "22DISK OLI6. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 18
+  skewtab 0,2,4,6,8,10,12,14,16,1,3,5,7,9,11,13,15,17
+  blocksize 2048
+  maxdir 192
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-oly2
+  desc "Olympia ETX II - SSDD 48 tpi 5.25-inch (also Systel 2)"
+  source "22DISK OLY2, SYS2. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 1024
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-oly3
+  desc "Olympia Olytext 20 - DSDD 3.5-inch (also Olympia People)"
+  source "22DISK OLY3, OLY4. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-osb4
+  desc "Osborne G2 System - DSDD 48 tpi 5.25-inch"
+  source "22DISK OSB4. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-osb5
+  desc "Osborne G2 System - DSDD 96 tpi 5.25-inch"
+  source "22DISK OSB5. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-osb6
+  desc "Osborne 1 + Osmosis - DSDD 96 tpi 5.25-inch"
+  source "22DISK OSB6. Not tried on a real disc. OSB6 put right: 80 cylinders, not 40: its DSM needs that, and its title says 96 tpi."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 128
+  boottrk 6
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-osb9
+  desc "Osborne Executive w/Z3 - DSDD 96 tpi 5.25-inch"
+  source "22DISK OSB9. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,2,4,1,3
+  blocksize 2048
+  maxdir 128
+  dirblks 5
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-osba
+  desc "Osborne Executive Dig. Arts - DSDD 48 tpi 5.25-inch"
+  source "22DISK OSBA. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,2,4,1,3
+  blocksize 2048
+  maxdir 128
+  dirblks 5
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-osm1
+  desc "OSM Zeus 4 - DSDD 96 tpi 5.25-inch"
+  source "22DISK OSM1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-p113
+  desc "SBC - CP/M 2&3 - DSQD 3.5-inch BP - 96 TPI"
+  source "22DISK P113. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 11
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 1
+  secbase 1
+  imdmode 3
+  os 3
+  untried yes
+end
+
+diskdef 22disk-pb1
+  desc "Potter & Brumfield - SSSD 48 tpi 5.25-inch"
+  source "22DISK PB1. Not tried on a real disc."
+  seclen 128
+  tracks 40
+  heads 1
+  sectrk 18
+  skewtab 0,4,8,12,16,2,6,10,14,1,5,9,13,17,3,7,11,15
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 1
+  fm yes
+  imdmode 2
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-per1
+  desc "Pericom - DSDD 96 tpi 5.25-inch"
+  source "22DISK PER1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,2,4,1,3
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-per2
+  desc "Pericom 7800 ABA - DSDD 96 tpi 5.25-inch (also Videcom Apollo II)"
+  source "22DISK PER2, VID1. Reads real discs of Butler (Denmark), which has the Pericom layout."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,3,6,9,2,5,8,1,4,7
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-phi1
+  desc "Philips PC-2010 - SSDD 48 tpi 5.25-inch"
+  source "22DISK PHI1. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 16
+  skewtab 0,2,4,6,8,10,12,14,1,3,5,7,9,11,13,15
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-phi2
+  desc "Philips PC-2012 - DSDD 96 tpi 5.25-inch"
+  source "22DISK PHI2. Reads real discs of Philips P2000."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,2,4,6,8,10,12,14,1,3,5,7,9,11,13,15
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-phi4
+  desc "Philips PC-3800 TurboDOS - DSDD 96 tpi 5.25-inch"
+  source "22DISK PHI4. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-pie1
+  desc "Pied Piper - DSDD 96 tpi 5.25-inch"
+  source "22DISK PIE1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 256
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-ply1
+  desc "Polymorphic - SSSD 48 tpi 5.25-inch"
+  source "22DISK PLY1. Not tried on a real disc."
+  seclen 256
+  tracks 35
+  heads 1
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 1
+  fm yes
+  imdmode 2
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-pul1
+  desc "Pulsar LBB - SSHD 8-inch"
+  source "22DISK PUL1. Not tried on a real disc."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 17
+  skewtab 0,3,6,9,12,15,1,4,7,10,13,16,2,5,8,11,14
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-qdp2
+  desc "QDP-100 - SSSD 8-inch"
+  source "22DISK QDP2. Not tried on a real disc."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skewtab 0,6,12,18,24,4,10,16,22,2,8,14,20,1,7,13,19,25,5,11,17,23,3,9,15,21
+  blocksize 2048
+  maxdir 64
+  dirblks 2
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  fm yes
+  imdmode 0
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-san5
+  desc "Sanco 8001 - DSDD 48 tpi 5.25-inch"
+  source "22DISK SAN5. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,2,4,1,3
+  blocksize 2048
+  maxdir 64
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-sds1
+  desc "S.D. Systems 40 track - SSDD 3.5-inch"
+  source "22DISK SDS1. Not tried on a real disc. SDS1 put right: 40 cylinders, not 80: its DSM needs that, and its title says 40 tracks."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sds2
+  desc "S.D. Systems 80 track - DSDD 3.5-inch"
+  source "22DISK SDS2. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 18
+  skew 0
+  blocksize 4096
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-sds3
+  desc "S.D. Systems 80 track - SSDD 5.25-inch"
+  source "22DISK SDS3. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sds4
+  desc "S.D. Systems - SSDD 8-inch"
+  source "22DISK SDS4. Not tried on a real disc."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skewtab 0,4,8,12,16,20,24,2,6,10,14,18,22,1,5,9,13,17,21,25,3,7,11,15,19,23
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sem3
+  desc "SemiDisk DT42 - DSHD 96 tpi 5.25-inch"
+  source "22DISK SEM3. Not tried on a real disc."
+  seclen 512
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 15
+  skewtab 0,3,6,9,12,1,4,7,10,13,2,5,8,11,14
+  blocksize 2048
+  maxdir 256
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sha1
+  desc "Sharp MZ-80 - DSDD 48 tpi 5.25-inch"
+  source "22DISK SHA1. Reads real discs of Sharp MZ-80B (Microtechnology CP/M). SHA1 put right: 35 cylinders, not 40: its DSM needs that, and the discs have as many. New ones are not made, as the real ones have head numbers 1 and 0."
+  seclen 512
+  tracks 70
+  heads 2
+  sides altrev
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 5
+  os 2.2
+  existing yes
+end
+
+diskdef 22disk-sha3
+  desc "Sharp 3500/5500 - DSDD 48 tpi 5.25-inch"
+  source "22DISK SHA3. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,2,4,6,8,10,12,14,1,3,5,7,9,11,13,15
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sha4
+  desc "Sharp 5600 - DSDD 96 tpi 5.25-inch"
+  source "22DISK SHA4. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,2,4,6,8,10,12,14,1,3,5,7,9,11,13,15
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-shl1
+  desc "Shelton SIG/NET 2 - SSDD 48 tpi 5.25-inch (also Superbrain 40 track)"
+  source "22DISK SHL1, SUP2. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-shl2
+  desc "Shelton SIG/NET 2 - DSDD 48 tpi 5.25-inch"
+  source "22DISK SHL2. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-shl3
+  desc "Shelton SIG/NET 2 - DSDD 96 tpi 5.25-inch"
+  source "22DISK SHL3. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sie1
+  desc "Siemens PG-685 DSDD 96 tpi 5.25-inch (also Siemens PG-635)"
+  source "22DISK SIE1, SIE3. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sie2
+  desc "Siemens PG-675 DSDD 48 tpi 5.25-inch"
+  source "22DISK SIE2. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sie4
+  desc "Siemens PG-3101A - DSDD 5.25-inch 48 tpi (also Wangwriter)"
+  source "22DISK SIE4, WAN1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sil1
+  desc "Silver-Reed WP System - DSDD 3.5-inch"
+  source "22DISK SIL1. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skewtab 0,2,4,1,3
+  blocksize 2048
+  maxdir 128
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sin2
+  desc "Sinclair ZX Spectrum+3 CP/M 3.0 - SSDD 3.5-inch"
+  source "22DISK SIN2. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 9
+  skew 0
+  blocksize 1024
+  maxdir 64
+  dsm 175
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sma1
+  desc "Smart Aleck - SSDD 48 tpi 5.25-inch (also TRS-80 Model 1, Color Power II)"
+  source "22DISK SMA1, TRS3. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 18
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-son1
+  desc "Sony SMC-70 - SSDD 3.5-inch"
+  source "22DISK SON1. Reads real discs of Sony SMC-70."
+  seclen 256
+  tracks 70
+  heads 1
+  sectrk 16
+  skewtab 0,3,6,9,12,15,2,5,8,11,14,1,4,7,10,13
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-sor3
+  desc "Sord CP/M 68K 1024 bytes/sector - DSHD 5.25-inch"
+  source "22DISK SOR3. Not tried on a real disc."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 4096
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sor4
+  desc "Sorbus TurboDOS - 5.25-inch DSHD (or 8-inch DSDD)"
+  source "22DISK SOR4. Reads real discs of a TurboDOS disc of ICM."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 4096
+  maxdir 256
+  boottrk 0
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+
+diskdef 22disk-spe3
+  desc "Sperry UTS 30, UTS 5000 - DSDD 96 tpi 5.25-inch"
+  source "22DISK SPE3. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 384
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-spe6
+  desc "Spectravideo - DSDD 48 tpi 5.25-inch"
+  source "22DISK SPE6. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 1
+  secbase 0
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sup5
+  desc "Superbrain - SSDD 48 tpi 5.25-inch"
+  source "22DISK SUP5. Not tried on a real disc."
+  seclen 128
+  tracks 40
+  heads 1
+  sectrk 30
+  skewtab 0,3,6,9,12,15,18,21,24,27,1,4,7,10,13,16,19,22,25,28,2,5,8,11,14,17,20,23,26,29
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  complement yes
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-sys1
+  desc "System Group 2800 - DSDD 8-inch"
+  source "22DISK SYS1. Not tried on a real disc."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skew 0
+  blocksize 4096
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-tat1
+  desc "Tatung TPC2000 - DSDD 96 tpi 5.25-inch"
+  source "22DISK TAT1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 0
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-tec1
+  desc "Techron TEF 10 - DSDD 96 tpi 5.25-inch"
+  source "22DISK TEC1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,3,6,9,2,5,8,1,4,7
+  blocksize 2048
+  maxdir 320
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-tel1
+  desc "Teletek - SSDD 8-inch"
+  source "22DISK TEL1. Reads real discs of Teletek. Its first track's shape is from the discs."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skewtab 0,6,12,18,24,4,10,16,22,2,8,14,20,1,7,13,19,25,5,11,17,23,3,9,15,21
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  track0 26 128 fm 1
+end
+
+diskdef 22disk-tel3
+  desc "Teletek Systemaster - DSDD 96 tpi 5.25-inch"
+  source "22DISK TEL3. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 18
+  skewtab 0,6,12,1,7,13,2,8,14,3,9,15,4,10,16,5,11,17
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-tel4
+  desc "TeleVideo 8nn-TPC-1 CP/M - DSDD 48 tpi 5.25-inch"
+  source "22DISK TEL4. Reads real discs of TeleVideo 802, 803, 806 and TPC-1."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 64
+  logicalextents 1
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-tel5
+  desc "TeleVideo 1603 - DSDD 96 tpi 5.25-inch"
+  source "22DISK TEL5. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-tel6
+  desc "TeleVideo 806 TurboDOS - DSDD 48 tpi 5.25-inch"
+  source "22DISK TEL6. Reads real discs of TeleVideo 802 (TurboDOS)."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-tel7
+  desc "TeleVideo 8nn =seriesTurboDOS - DSDD 48 tpi 5.25-inch"
+  source "22DISK TEL7. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 18
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 4
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-tel9
+  desc "Teletek Systemaster TurboDOS - SSSD 8-inch"
+  source "22DISK TEL9. Not tried on a real disc."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 8
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 0
+  secbase 1
+  fm yes
+  imdmode 0
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-tos1
+  desc "Toshiba T100, T200 - DSDD 48 tpi 5.25-inch (also Toshiba T100, T200 (old format))"
+  source "22DISK TOS1, TOS4. Reads real discs of Toshiba T-200. TOS1 put right: 35 cylinders, not 40: its DSM needs that, and the disc has as many. TOS4 put right: 35 cylinders, not 40: its DSM needs that, and TOS1, the same but for its DENSITY or numbers, has as many. Its first track's shape is from the discs."
+  seclen 256
+  tracks 70
+  heads 2
+  sides alt
+  sectrk 16
+  skewtab 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11,15
+  blocksize 1024
+  maxdir 64
+  boottrk 6
+  secbase 1
+  imdmode 5
+  os 2.2
+  track0 16 128 fm 1
+end
+
+diskdef 22disk-tos3
+  desc "Toshiba T-250 - DSHD 8-inch"
+  source "22DISK TOS3. Not tried on a real disc."
+  seclen 256
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 26
+  skewtab 0,3,6,9,12,15,18,21,24,1,4,7,10,13,16,19,22,25,2,5,8,11,14,17,20,23
+  blocksize 2048
+  maxdir 64
+  boottrk 4
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-trs2
+  desc "TRS-80 Model 1, Bigmem CP/M - SSDD 8-inch"
+  source "22DISK TRS2. Not tried on a real disc."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skewtab 0,6,12,18,24,4,10,16,22,2,8,14,20,1,7,13,19,25,5,11,17,23,3,9,15,21
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-trs8
+  desc "TRS-80, MM CP/M - SSDD 48 tpi 5.25-inch"
+  source "22DISK TRS8. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-trsd
+  desc "TRS-80 Model 4P - Montezuma 800K - DSDD 96 tpi 5.25-inch (also TRS-80 Model 4,4P Montezuma Data 800K)"
+  source "22DISK TRSD, TRSO. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 128
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-trsf
+  desc "TRS-80 II/12/16 Aton CP/M - DSHD 8-inch"
+  source "22DISK TRSF. Not tried on a real disc."
+  seclen 1024
+  tracks 154
+  heads 2
+  sides alt
+  sectrk 8
+  skewtab 0,3,6,1,4,7,2,5
+  blocksize 2048
+  maxdir 192
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-trsh
+  desc "TRS-80 Model 4, Montezuma - DSDD 48 tpi 5.25-inch"
+  source "22DISK TRSH. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 18
+  skewtab 0,2,4,6,8,10,12,14,16,1,3,5,7,9,11,13,15,17
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-trsk
+  desc "TRS-80 Model 4,4P Montezuma Data 400K - DSDD 48 tpi 5.25-inch"
+  source "22DISK TRSK. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 128
+  boottrk 0
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-trsr
+  desc "TRS-80 Model 4,4P Montezuma Extend System 390K - SSDD 96 tpi 5.25-inch"
+  source "22DISK TRSR. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 10
+  skewtab 0,2,4,6,8,1,3,5,7,9
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-trsy
+  desc "TRS-80 Model II, FMG - SSDD 8-inch"
+  source "22DISK TRSY. Not tried on a real disc."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-umi1
+  desc "U-Micro 1000 - DSDD 96 tpi 5.25-inch; NewBrain 800K"
+  source "22DISK UMI1. Reads real discs of NewBrain (800K)."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-unk1
+  desc "Unknown (temporary) - DSHD 3.5-inch"
+  source "22DISK UNK1. Not tried on a real disc."
+  seclen 1024
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 9
+  skewtab 0,2,4,6,8,1,3,5,7
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-vec1
+  desc "Vector 4 - DSDD 96 tpi 5.25-inch"
+  source "22DISK VEC1. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides outout
+  sectrk 9
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 1
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-wal1
+  desc "Walter Grinder GC-6 - SSDD 96 tpi 5.25-inch"
+  source "22DISK WAL1. Not tried on a real disc."
+  seclen 256
+  tracks 80
+  heads 1
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-xer3
+  desc "Xerox 820 II - SSDD 48 tpi 5.25-inch (also Xerox 16/8, 820 II)"
+  source "22DISK XER3, XERB. Reads real discs of Xerox 820-II (diagnostics)."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 17
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-xer4
+  desc "Xerox 820-II, 16/8 - DSDD 48 tpi 5.25-inch (also Xerox 16/8, 820-II); Spectravideo SVI-328, SVI-728"
+  source "22DISK XER4, XERE. Reads real discs of Spectravideo SVI-328 and SVI-728."
+  seclen 256
+  tracks 80
+  heads 2
+  sides outout
+  sectrk 17
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 3
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-xer5
+  desc "Xerox 16/8 - SSDD 8-inch"
+  source "22DISK XER5. Not tried on a real disc."
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skew 0
+  blocksize 2048
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-xerd
+  desc "Xerox 16/8 Special - SSDD 48 tpi 5.25-inch"
+  source "22DISK XERD. Not tried on a real disc."
+  seclen 512
+  tracks 40
+  heads 1
+  sectrk 8
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end
+
+diskdef 22disk-xor1
+  desc "Xor 5 - DSDD 48 tpi 5.25-inch"
+  source "22DISK XOR1. Not tried on a real disc."
+  seclen 512
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 10
+  skewtab 0,5,1,6,2,7,3,8,4,9
+  blocksize 2048
+  maxdir 128
+  boottrk 3
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-zen1
+  desc "Zenith Z-37 Disk - SSSD 48 tpi 5.25-inch"
+  source "22DISK ZEN1. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 1024
+  maxdir 64
+  boottrk 3
+  secbase 1
+  fm yes
+  imdmode 2
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-zen2
+  desc "Zenith Z-37 Disk - DSDD 96 tpi 5.25-inch (also Zenith Z89, Heath H89)"
+  source "22DISK ZEN2, ZEN4. Not tried on a real disc."
+  seclen 256
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 256
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-zen3
+  desc "Zenith Z89, Heath H89 - DSDD 48 tpi 5.25-inch (also Zenith Z90, Zenith Z-37 Disk)"
+  source "22DISK ZEN3, ZEN6, ZENB, ZENI. Not tried on a real disc. ZENB put right: 40 cylinders, not 80: its DSM needs that, and its title says half drive."
+  seclen 256
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 256
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-zen5
+  desc "Zenith Z90 - SSDD 48 tpi 5.25-inch"
+  source "22DISK ZEN5. Not tried on a real disc."
+  seclen 256
+  tracks 40
+  heads 1
+  sectrk 16
+  skew 0
+  blocksize 1024
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-zenc
+  desc "Zenith/Heath H-89 Ext Density - DSDD 48 tpi 5.25-inch"
+  source "22DISK ZENC. Not tried on a real disc."
+  seclen 1024
+  tracks 80
+  heads 2
+  sides alt
+  sectrk 5
+  skew 0
+  blocksize 2048
+  maxdir 256
+  logicalextents 1
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-zenf
+  desc "Zenith Z-37 - SSDD 48 tpi 5.25-inch"
+  source "22DISK ZENF. Reads real discs of Heath H89 with the H37 controller."
+  seclen 1024
+  tracks 40
+  heads 1
+  sectrk 5
+  skew 0
+  blocksize 1024
+  maxdir 128
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+
+diskdef 22disk-zenh
+  desc "Zenith/Heath H89/H90 Magnolia 7736 - SSHD 8-inch"
+  source "22DISK ZENH. Not tried on a real disc."
+  seclen 512
+  tracks 77
+  heads 1
+  sectrk 16
+  skew 0
+  blocksize 2048
+  maxdir 192
+  boottrk 2
+  secbase 1
+  imdmode 3
+  os 2.2
+  untried yes
+end
+
+diskdef 22disk-zor2
+  desc "Zorba - DSDD 96 tpi 5.25-inch"
+  source "22DISK ZOR2. Not tried on a real disc."
+  seclen 512
+  tracks 160
+  heads 2
+  sides alt
+  sectrk 10
+  skew 0
+  blocksize 4096
+  maxdir 128
+  dsm 194
+  boottrk 2
+  secbase 1
+  idhead 0
+  imdmode 5
+  os 2.2
+  existing yes
+  untried yes
+end

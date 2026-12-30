@@ -145,7 +145,9 @@ void scoreFileEntry(const Cpm::Format &f, const EInfo &x, DirScore *d, FilesSeen
     d->fileEntries++;
     const int lext = (x.s2 & 0x3F) * 32 + (x.ex & 0x1F);
     const int recs = (x.ex & f.exm) * 128 + qMin(x.rc, 128);
-    const QByteArray name = QByteArray(1, char(x.user)) + x.name, extent = name + QByteArray::number(lext);
+    // The part of the file the entry has, by the first of the 16K extents it may hold (f.exm + 1 of them): only one entry can have
+    // it. Two that do, for extents 0 and 1, say, were written by a system with less to an entry than f gives it.
+    const QByteArray name = QByteArray(1, char(x.user)) + x.name, extent = name + QByteArray::number(lext & ~f.exm);
     const int faults = d->badPtr + d->cross + d->mismatch + seen->dupExt + seen->sparse;
     seen->names.insert(name);
     if (seen->extents.contains(extent)) seen->dupExt++;
@@ -659,17 +661,23 @@ Candidate evaluateSide(const dw::device::Container &img, const Cpm::Format &f, i
 }
 } // namespace
 
+// Whether a track has the shape a format gives it (its density too, where the image records that).
+static bool hasShape(const dw::device::Track *t, const Cpm::SysTracks &own) {
+    return t && t->secs.size() == own.sectrk && !t->secs.isEmpty() && t->secs[0].size == own.seclen &&
+           (t->mode < 0 || (t->mode <= 2) == own.fm);
+}
+
 void scoreKnownFormat(Candidate *cp, const Cpm::Format &lib, const dw::device::Container &img) {
     Candidate &c = *cp;
     const bool haveIds = img.kind() != dw::device::Kind::Raw;
     const dw::device::Shape sh = Cpm::shapeFor(img, lib);
     c.fromLibrary = true;
-    c.evidence << "a known format (" + lib.origin + ")";
-    Cpm::SysTracks own;
+    c.evidence << "a known format (" + lib.origin + (lib.untried ? ", not tried on a real disc)" : ")");
+    Cpm::SysTracks own, second;
+    const bool secondOwn = lib.physHeads == 2 && lib.ownTrack(0, 1, &second);
     if (lib.ownTrack(0, 0, &own)) {
         const dw::device::Track *t0 = img.track(0, 0);
-        bool same = t0 && t0->secs.size() == own.sectrk && !t0->secs.isEmpty() && t0->secs[0].size == own.seclen &&
-                    (t0->mode < 0 || (t0->mode <= 2) == own.fm);
+        const bool same = hasShape(t0, own) && (!secondOwn || hasShape(img.track(0, 1), second));
         // A raw image may keep track 0 padded to a full track. Nothing in the bytes tells padding from empty sectors,
         // and a raw file has no IDs or density, so a track 0 of full size counts neither for nor against the format.
         const bool padded = !same && !haveIds && img.rawLayout().everyTrackAlike() && t0 && !t0->secs.isEmpty() &&

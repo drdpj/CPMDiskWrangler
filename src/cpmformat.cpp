@@ -155,6 +155,10 @@ static bool deriveBlocks(Format *f, int reserved, QString *err) {
     f->ptrsPerEntry = f->ptr16 ? 8 : 16;
     const int ext = f->logicalExtents > 0 ? f->logicalExtents : f->ptrsPerEntry * f->blocksize / 16384;
     if (ext < 1) { *err = "1K blocks with two-byte block pointers is not a valid CP/M layout"; return false; }
+    if (qint64(ext) * 16384 > qint64(f->ptrsPerEntry) * f->blocksize) {
+        *err = QString("logicalextents %1 is more than a directory entry has blocks for").arg(ext);
+        return false;
+    }
     f->exm = ext - 1;
     if (f->exm > 15) { *err = "extent mask too large"; return false; }
     f->drm = f->maxdir - 1;
@@ -516,6 +520,7 @@ QString Format::toDiskdef() const {
     l << QString("  sectrk %1").arg(sectrk) << QString("  blocksize %1").arg(blocksize) << QString("  maxdir %1").arg(maxdir);
     if (dirblks > 0) l << QString("  dirblks %1").arg(dirblks);
     if (dsmGiven > 0) l << QString("  dsm %1").arg(dsmGiven);
+    if (logicalExtents > 0) l << QString("  logicalextents %1").arg(logicalExtents);
     if (!skewtab.isEmpty()) {
         QStringList s;
         for (int v : skewtab) s << QString::number(v);
@@ -686,7 +691,8 @@ bool DiskdefParser::setFlag(const QString &key, const QString &val) {
     static const QHash<QString, bool Format::*> flags = {
         {"separatesides", &Format::separateSides}, {"acorndfs", &Format::acornDfs},   {"ptr16", &Format::ptr16Forced},
         {"complement", &Format::complement},       {"twosided", &Format::twoSidedOk}, {"torchcpn", &Format::torch},
-        {"fm", &Format::fm},                       {"existing", &Format::existingOnly}};
+        {"fm", &Format::fm},                       {"existing", &Format::existingOnly},
+        {"untried", &Format::untried}};
     const auto it = flags.constFind(key);
     if (it == flags.constEnd()) return false;
     m_f.*it.value() = val.startsWith('y', Qt::CaseInsensitive);
@@ -814,7 +820,7 @@ static void addLibraryPresets() {
     dw::fs::PresetRegistry &r = dw::fs::presets();
     r.removeSource("cpm");
     for (const Format &f : std::as_const(lib())) {
-        if (f.offsetSectors || f.existingOnly) continue;     // (hard disc partitions: not as new floppies)
+        if (f.offsetSectors || f.existingOnly || f.untried) continue;     // (hard disc partitions: not as new floppies)
         dw::fs::Preset p;
         p.id = f.name;
         p.name = f.displayName();
@@ -844,6 +850,9 @@ static void addLibraryPresets() {
 // What the last build of the library said: definitions skipped, files that couldn't be read.
 static QStringList &buildWarnings() { static QStringList w; return w; }
 
+static QString listedOrigin() { return "22DISK list"; }
+int Format::standing() const { return untried ? 2 : origin == listedOrigin() ? 1 : 0; }
+
 static void build(QStringList *warningsOut) {
     QStringList *warnings = &buildWarnings();
     warnings->clear();
@@ -853,6 +862,7 @@ static void build(QStringList *warningsOut) {
     const auto cpmtools = parseDiskdefs(readResource(":/diskdefs/cpmtools"), "cpmtools", warnings);
     for (const Format &f : cpmtools)
         if (!withdrawn.contains(f.name.toLower())) all += f;
+    all += parseDiskdefs(readResource(":/diskdefs/22disk"), listedOrigin(), warnings);
     for (const QString &p : std::as_const(extraFiles())) {
         QFile f(p);
         if (!f.open(QIODevice::ReadOnly)) { if (warnings) *warnings << p + ": " + f.errorString(); continue; }

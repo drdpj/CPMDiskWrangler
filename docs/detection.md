@@ -39,7 +39,7 @@ relies on are in [disc-formats.md](disc-formats.md).
 5. Readings whose "directory" is mostly nonsense, or scores below -5, are dropped. One per layout is kept. The rest are ranked by `Candidate::score`: how many
    files look right, less the nonsense entries. There are no weights. (Taking away the files that don't look right as well was tried: a full disc with many odd files,
    as `bbcto380Z.img`, then loses to a layout that lists three.) A file doesn't look right (`looksWrong`, `DirScore::faulty`) when
-   - its entries don't add up: blocks out of range, shared, or not as many as its records need; an extent listed twice; or its first extent missing (a file of over
+   - its entries don't add up: blocks out of range, shared, or not as many as its records need; an extent listed twice, or two entries for the same part of the file (extents 0 and 1 where the format puts both in one entry: `zena` on a disc of `22disk-comb`); or its first extent missing (a file of over
      16K read with blocks half the size has only its second);
    - it has a never-written (all E5) sector in its first 8K, or is all zeros. Real files have a few, so it only tells readings apart (and the
      user is told of them: `CpmVolume::neverWrittenNote`, the whole of every file, on any disc; it changes nothing here);
@@ -48,7 +48,7 @@ relies on are in [disc-formats.md](disc-formats.md).
    Otherwise there is nothing against it: "can't tell" counts as nothing wrong. Counting what looks *right* favours the wrong layout: a wrong side order of NEC `tdos-src` puts
    text where object files should be, so 22 files start like text there and 17 in the right one.
 5a. Equal scores are settled in order, with no points (`ranksBefore`): the first file block after the directory (so the directory's size is right: it keeps the Bondwells from cpmtools' `bw12`,
-   which has half of theirs); what the disc agrees with (step 2); a known format; the usual order of the sides; the directory's points; the likelier geometry
+   which has half of theirs); a disc that speaks against it (step 2); a known format; the better vouched for of two (`Format::standing`); the one with a place for more of the disc's cylinders; what the disc agrees with; the usual order of the sides; the directory's points; the likelier geometry
    (`plausibleGeometry`, `oddTrackPenalty`). A known format is one the library has, not a machine recognised: real machines used those layouts, and the search tries thousands of others.
 5b. Confidence: a reading is "clean" (and so can be high confidence and writable) only with no nonsense entries, no bad or shared pointers, no pointers that look two bytes wide
    (the Tatung Einstein's directory, read with one-byte pointers), and more than half of its files looking right.
@@ -69,7 +69,7 @@ relies on are in [disc-formats.md](disc-formats.md).
    that is only Acorn's is opened in Acorn Disk Wrangler, with a message (or, if it isn't installed, the message
    above with a link to it); one that reads as CP/M with files and also looks like Acorn's is asked about.
 7. Detection is there to give the best guess at a definition when there is nothing else to go by (owner, 27 Dec 2026). So a reading that isn't a known
-   format, the user's choice or the disc's own description (`Candidate::guessed`) is never more than `medium`, and says that it was worked out.
+   format, the user's choice or the disc's own description (`Candidate::guessed`), or whose format is only a suggestion (`Format::untried`), is never more than `medium`, and says so.
    Otherwise: `high` if nothing with a different file listing has the same score, unless the disc speaks against it or its files don't follow its directory; `medium` if a known
    format with a different layout lists the same files as well; `low` for empty directories, and for a disc with a sector
    missing from every track (7a). `safeToWrite` per rule 6 in [AGENTS.md](../AGENTS.md).
@@ -145,6 +145,35 @@ a definition can't describe (now only `atr8000-ds`: two sizes of sector on one t
 The files can't settle how many cylinders there are when the sides go one after the other and the disc isn't full: `superbrain-qd` said 40 a side until v1.14.1, and
 has 35. Every file was listed and those on side 1 were wrong. The signs were files in blank space at the end of side 0, and data at the start of side 1 that no file had.
 
+The last eleven are from discs in Dave Dunfield's archive, Bitsavers and Datamuseum.dk (30 Dec 2026). Two things were added to the rules. A layout is worked out only from images that record the disc's own tracks and
+sectors (ImageDisk, TeleDisk, DSK), never from raw ones, whose tracks somebody may have rearranged (owner): so CP/M-8000 for the Olivetti M20, of which we have only raw images, stays a guess. (A raw image can still bear out a
+definition that comes from somewhere else and has a skew of its own.) And where the search finds no layout whose files read on, as its skews are all even steps, the order of the sectors can be had from the text on
+the disc: `design/test-scripts/22disk/follow.py` counts which sector's end runs on into which one's start. That gave the Christian Rovsing CR7's, which goes in pairs, and is the same on every disc of it.
+
+## Definitions from the 22DISK list
+`src/resources/22disk-diskdefs` has 242 layouts from Larry Kraemer's list (THIRD-PARTY-NOTICES.md) of 582 definitions; 155 of those are layouts we had already, and many are the same as each
+other. A definition went in if nothing speaks against it:
+- it agrees with itself: its DPB with its tracks (a last block one too high is let pass, as many real DPBs have it), its directory with AL0, its title with its sides, density and sectors, its
+  sector order with its own pattern, and with the cpmtools version beside it in the list; or a real disc of the machine reads with it in spite of that;
+- no real disc of the machine reads better with another layout: the discs are the evidence, not the list. SuperBrain, Spectravideo, RC702 and ITT 3030 discs have their sides in another order than the
+  list's `ORDER CYLINDERS`, so the others with that order and no disc to settle it were left out.
+
+Often the list's DSM doesn't fit its cylinders, but fits another usual number of them exactly: then it is the cylinders that are wrong. Where a second source says so too (the entry's own title, FluxEngine, the Sharp Users Club),
+the number was put right, and the `source` line says so; `22DISK`'s Microbee entry then came out as the format we had already. Those that rest on the arithmetic alone were left out.
+
+43 of them read real discs of their machines at least as well as any other layout does. The other 199 have `untried yes`. Nothing here can say which of those are right. They are suggestions (owner, 30 Dec 2026): `Candidate::guessed()` counts them with the layouts worked out from the disc, so never more than
+`medium`, and read-only until confirmed; for an empty directory, which reads the same with any layout, one is only listed for the user to choose, never taken; and no new discs are made of them.
+
+**ALIEN.COM's tables** (THIRD-PARTY-NOTICES.md) have 81 formats. 11 don't agree with themselves, 46 are the same as ones we had, and some differ from a known one that real discs bear out (`KAYPRO-2`, `ZORBA`, `RAINBOW`) or only in the last block's number. The other 17
+are at the end of `builtin-diskdefs`: the Pertec PCC-2000's reads a disc of that machine, and 16 are suggestions as above. Its table for the Nabu PC is the layout worked out here from the discs.
+
+What a disc says for or against a format counts the first track of both sides, where the format gives them shapes of their own (`scoreKnownFormat`): the RC702 and Research Machines' discs have the same one on side 0 only.
+
+Where two known formats read a disc equally well, the one better vouched for is taken, and isn't doubted for the other (`Format::standing`, `ranksBefore`, `findRivals`): this program's, cpmtools' or
+the user's, then the list's that read real discs, then the suggestions (`untried yes`), whoever's they are. Otherwise the discs of every format that differs from a listed one only in, say, how many blocks the DPB gives would open read-only. It
+goes by what stands behind the definition, never by machine. A listed format that reads more of the files, or another directory as well, counts like any other. In the same way a format that covers all of
+the disc's cylinders isn't doubted for one that has fewer (`Candidate::cylindersOver`), as Megatel's 35 on a disc of 40.
+
 ## The figures in the README
 Measured on 27 Dec 2026 with the detection of v1.13.0. `cpmdw info` was run on 1,399 images; those with the same bytes, or the same bytes once made raw, count once: 1,105.
 The systems are counted by the format each disc opened with, and by the archive's folder where several makers share one. None of it says that a known format is the right one:
@@ -177,6 +206,11 @@ that neither read: five discs more in the README's figures, four of them known.
 With 35 cylinders a side for the SuperBrain (v1.14.1), 11 discs of the 1,197 read differently, all SuperBrain or CompuStar: four guesses are known now. High confidence
 says a known format reads the disc, not that the format itself is right, so all 755 distinct discs read so were looked through for files with blank space in
 them, and no other format had them where one side ends.
+
+Measured again on 30 Dec 2026, with the 22DISK list's formats, ALIEN.COM's and those worked out here: 1,823 distinct images (many of them new: the archives named above), 1,154 read with a known format, 58 guesses or suggestions, 611 not read. The
+README's tables are these. Of the 1,901 images counted by their bytes alone, 1,171 are known with high confidence (v1.15.0: 959), and none is known less well. Raw copies: 487 of 487 in turn, 143 of 143 side after side; new discs with few files
+as before. `raw-copies.py` calls five copies worse, all CompuPro or Sol-20 discs: it takes the old program's files for the truth, and those were wrong. cpmtools' `zena` has EXM 1 where these discs have an entry for each 16K (EXM 0, `22disk-comb`),
+so files over 16K came out with zeros and pieces out of place, at high confidence.
 
 Since then such files are named, without a change to the reading or its confidence: in `cpmdw info` and `check`, Check disc and Disc information, and under the file when it is viewed
 (`Cpm::neverWrittenIn`: a whole sector, or the first record, all E5; not past a text's ^Z). Of 756 distinct discs called high, 68 have some (29 Dec 2026): 54 one file, 10 two, 4 more. Most are `.COM` files.

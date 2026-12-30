@@ -1,0 +1,27 @@
+#!/bin/bash
+# formats from the 22DISK list: one nobody has tried on a real disc is a suggestion (medium, read-only until it is named, not made
+# new); one that reads real discs is a known format; and a format there was before isn't doubted for a listed one that reads its
+# disc as well (osborne1 and 22disk-kay6 differ only in how many entries the directory's two blocks hold)
+cat > defs <<'D'
+diskdef mine
+  seclen 512
+  tracks 80
+  heads 1
+  sectrk 10
+  skew 0
+  blocksize 2048
+  maxdir 64
+  boottrk 2
+  secbase 1
+  imdmode 5
+  os 2.2
+end
+D
+$TOOL --diskdefs=defs new img-empty.imd --format=mine --quiet
+for n in 1 2 3; do seq -f "line %g of file $n" 1 400 > F$n.TXT; done; touch -d '2000-01-01 00:00:00' *.TXT
+$TOOL --diskdefs=defs new img-listed.imd --format=mine --quiet
+$TOOL --diskdefs=defs put img-listed.imd F1.TXT F2.TXT / --format=mine --quiet
+$TOOL new img-tried.imd --format=22disk-dim1 --quiet
+$TOOL put img-tried.imd F1.TXT F2.TXT / --format=22disk-dim1 --quiet
+$TOOL new img-before.imd --format=osborne1 --quiet
+$TOOL put img-before.imd F1.TXT F2.TXT / --format=osborne1 --quiet

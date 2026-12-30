@@ -1,8 +1,10 @@
 <!-- CP/M Disk Wrangler - Copyright (C) 2026 Daniel Jameson - GPL v3 or later.
-     cpmtools-diskdefs: from cpmtools 2.23, Michael Haardt and contributors, GPL v3 or later (THIRD-PARTY-NOTICES.md). -->
+     cpmtools-diskdefs: from cpmtools 2.23, Michael Haardt and contributors, GPL v3 or later (THIRD-PARTY-NOTICES.md).
+     22disk-diskdefs: parameters from Larry Kraemer's 22DISK list (THIRD-PARTY-NOTICES.md). -->
 <RCC>
     <qresource prefix="/diskdefs">
         <file alias="builtin">resources/builtin-diskdefs</file>
         <file alias="cpmtools">resources/cpmtools-diskdefs</file>
+        <file alias="22disk">resources/22disk-diskdefs</file>
     </qresource>
 </RCC>

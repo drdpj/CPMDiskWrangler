@@ -25,7 +25,7 @@
             "physical": "ImageDisk (.IMD): 77 cylinders, 1 side, 26 x 128-byte sectors per track, sector IDs from 1",
             "safeToWrite": false,
             "separateSides": false,
-            "why": "The directory is empty, so the contents can't tell formats apart: the known format ibm-3740 was chosen from the disc's shape."
+            "why": "The directory is empty, so the contents can't tell formats apart: the known format ibm-3740 was chosen from the disc's shape. It could as well be mds-sd, memotech-type51-s2r."
         },
         "candidates": [
             {
@@ -39,7 +39,7 @@
                 "fsId": "cpm",
                 "name": "CP/M",
                 "notes": [
-                    "The directory is empty, so the contents can't tell formats apart: the known format ibm-3740 was chosen from the disc's shape."
+                    "The directory is empty, so the contents can't tell formats apart: the known format ibm-3740 was chosen from the disc's shape. It could as well be mds-sd, memotech-type51-s2r."
                 ],
                 "probe": "cpm",
                 "safeToWrite": false,
@@ -58,7 +58,7 @@
             "fsId": "cpm",
             "name": "CP/M",
             "notes": [
-                "The directory is empty, so the contents can't tell formats apart: the known format ibm-3740 was chosen from the disc's shape."
+                "The directory is empty, so the contents can't tell formats apart: the known format ibm-3740 was chosen from the disc's shape. It could as well be mds-sd, memotech-type51-s2r."
             ],
             "probe": "cpm",
             "safeToWrite": false,

@@ -1,0 +1,192 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-listed.imd",
+    "ok": true,
+    "result": {
+        "app": {
+            "charset": "ascii",
+            "confidence": "medium",
+            "format": {
+                "description": "Nascom 3 - SSDD 96 tpi 5.25-inch (also Transtec)",
+                "diskdef": "diskdef 22disk-nas1\n  seclen 512\n  tracks 80\n  sectrk 10\n  blocksize 2048\n  maxdir 64\n  skew 0\n  boottrk 2\n  os 2.2\nend",
+                "name": "22disk-nas1",
+                "origin": "22DISK list",
+                "summary": "10 x 512 bytes/track, 80 tracks (1 side), no skew, 2 boot tracks, 2K blocks, 64 directory entries, CP/M 2.2, 390K"
+            },
+            "fromLibrary": true,
+            "kind": "cpm",
+            "lowerCaseNames": false,
+            "os": "2.2",
+            "physical": "ImageDisk (.IMD): 80 cylinders, 1 side, 10 x 512-byte sectors per track, sector IDs from 1",
+            "safeToWrite": false,
+            "separateSides": false,
+            "why": "The layout is that of 22disk-nas1, a definition that hasn't been tried on a real disc, so check that the files look right before relying on it. No other layout comes close."
+        },
+        "candidates": [
+            {
+                "description": "CP/M disc (22disk-nas1)",
+                "evidence": [
+                    "signature:ee7e5f6e28ce64a318b9bc364a921613",
+                    "2 files in 2 directory entries",
+                    "block counts match record counts in 2 of 2 entries",
+                    "the first file block follows the directory",
+                    "2 of 2 files look right",
+                    "a known format (22DISK list, not tried on a real disc)",
+                    "sector IDs start at 1, as this format's do"
+                ],
+                "fsId": "cpm",
+                "name": "CP/M",
+                "notes": [
+                    "The layout is that of 22disk-nas1, a definition that hasn't been tried on a real disc, so check that the files look right before relying on it. No other layout comes close."
+                ],
+                "probe": "cpm",
+                "safeToWrite": false,
+                "supported": true,
+                "tier": "likely"
+            }
+        ],
+        "chosen": {
+            "description": "CP/M disc (22disk-nas1)",
+            "evidence": [
+                "signature:ee7e5f6e28ce64a318b9bc364a921613",
+                "2 files in 2 directory entries",
+                "block counts match record counts in 2 of 2 entries",
+                "the first file block follows the directory",
+                "2 of 2 files look right",
+                "a known format (22DISK list, not tried on a real disc)",
+                "sector IDs start at 1, as this format's do"
+            ],
+            "fsId": "cpm",
+            "name": "CP/M",
+            "notes": [
+                "The layout is that of 22disk-nas1, a definition that hasn't been tried on a real disc, so check that the files look right before relying on it. No other layout comes close."
+            ],
+            "probe": "cpm",
+            "safeToWrite": false,
+            "supported": true,
+            "tier": "likely"
+        },
+        "container": {
+            "kind": "imd",
+            "name": "ImageDisk (.IMD)",
+            "readOnly": false,
+            "size": 18714
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 64,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 62,
+                    "free": 380928,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 399360
+                },
+                "label": "CP/M",
+                "readOnly": true,
+                "readOnlyWhy": "the format is not confirmed; use --format=22disk-nas1",
+                "vol": "cpm",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

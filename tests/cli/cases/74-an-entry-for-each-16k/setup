@@ -1,0 +1,24 @@
+#!/bin/bash
+# a disc whose system wrote a directory entry for each 16K of a file (EXM 0), as CompuPro's did, where cpmtools' zena, of the same
+# shape, has 32K to an entry (EXM 1): read as zena, a file over 16K came out with zeros and pieces out of place, and nothing said so
+cat > defs <<'D'
+diskdef mine
+  seclen 256
+  tracks 77
+  heads 1
+  sectrk 26
+  skewtab 0,9,18,1,10,19,2,11,20,3,12,21,4,13,22,5,14,23,6,15,24,7,16,25,8,17
+  blocksize 2048
+  maxdir 128
+  logicalextents 1
+  boottrk 2
+  track0 26 128 fm 1
+  secbase 1
+  imdmode 3
+  os 2.2
+end
+D
+seq -f "line %g of a long file" 1 2000 > LONG.TXT; seq -f "line %g" 1 50 > SHORT.TXT; touch -d '2000-01-01 00:00:00' *.TXT
+$TOOL --diskdefs=defs new img.imd --format=mine --quiet
+$TOOL --diskdefs=defs put img.imd LONG.TXT SHORT.TXT / --format=mine --quiet
+mkdir -p out

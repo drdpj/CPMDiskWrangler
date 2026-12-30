@@ -1,0 +1,10 @@
+$TOOL info img-listed.imd --json
+$TOOL put img-listed.imd F3.TXT / --json
+$TOOL put img-listed.imd F3.TXT / --format=22disk-nas1 --json
+$TOOL new new.imd --format=22disk-nas1 --json
+$TOOL info img-tried.imd --json
+$TOOL put img-tried.imd F3.TXT / --json
+$TOOL info img-before.imd --json
+$TOOL put img-before.imd F3.TXT / --json
+# an empty directory says nothing for a format nobody has tried
+$TOOL info img-empty.imd --json

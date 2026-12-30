@@ -1,0 +1,5 @@
+$TOOL info img.imd --json
+$TOOL check img.imd --json
+$TOOL get img.imd LONG.TXT out --json
+$TOOL check img.imd --format=zena --json
+$TOOL put img.imd SHORT.TXT 3: --format=zena --json

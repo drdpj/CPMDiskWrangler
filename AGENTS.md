@@ -62,13 +62,15 @@ the file or topic you need, then read that row.
    doesn't fit, through the transaction (`voltest`, step 6b).
 6. **Changes need a safe reading** (`MainWindow::readOnlyReason`, from `OpenedDisc::readOnlyWhy`): a known format with no competing reading,
    a format the user confirmed (remembered per file in QSettings), or a disc made here. A reading found only by
-   searching is shown but read-only until confirmed. A directory that fails `check()` is read-only. TeleDisk
+   searching, or of a format that is only a suggestion (`untried yes`), is shown but read-only until confirmed. A directory that fails `check()` is read-only. TeleDisk
    files are read-only (Save As). Don't weaken this: a wrong directory size or block size means new files are
    written over data, or written where the real machine won't see them.
 7. **The physical shape of a new disc must match the real thing.** A built-in definition that replaces a
    cpmtools one must describe exactly the same layout, including `dirblks` (`fstest library` checks this). A cpmtools
    definition whose layout no real disc has is left out with a `withdraw NAME "why"` line in the built-in file (e.g.
    `microbee40`, a "40 track" disc of 80 cylinders on one side); `fstest library` checks it is gone.
+8. **A new definition needs proof** (docs/detection.md, "Definitions worked out from discs"): real discs of the machine, in images that record their
+   own tracks and sectors, never raw ones. Without a disc it is a suggestion, and nothing it says may cast doubt on a known format.
 
 ## The window, names and character sets
 **Read [docs/window.md](docs/window.md) before changing `mainwindow*`, a dialog, imports, names or a GUI test.** It

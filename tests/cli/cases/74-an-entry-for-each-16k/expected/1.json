@@ -1,0 +1,194 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img.imd",
+    "ok": true,
+    "result": {
+        "app": {
+            "charset": "ascii",
+            "confidence": "high",
+            "format": {
+                "description": "Compupro (Viasyn) - SSDD 8-inch (also TRS-80 Lifeboat CP/M (256 bytes/sector))",
+                "diskdef": "diskdef 22disk-comb\n  seclen 256\n  tracks 77\n  sectrk 26\n  blocksize 2048\n  maxdir 128\n  logicalextents 1\n  skewtab 0,9,18,1,10,19,2,11,20,3,12,21,4,13,22,5,14,23,6,15,24,7,16,25,8,17\n  track0 26 128 fm 1\n  boottrk 2\n  os 2.2\nend",
+                "name": "22disk-comb",
+                "origin": "22DISK list",
+                "summary": "26 x 256 bytes/track, 77 tracks (1 side), skew table, 2 boot tracks (track 0: 26 x 128 FM), 2K blocks, 128 directory entries, CP/M 2.2, 486K"
+            },
+            "fromLibrary": true,
+            "kind": "cpm",
+            "lowerCaseNames": false,
+            "os": "2.2",
+            "physical": "ImageDisk (.IMD): 77 cylinders, 1 side, 26 x 256-byte sectors per track, sector IDs from 1, 1 track of another shape",
+            "safeToWrite": true,
+            "separateSides": false,
+            "why": "No other layout comes close."
+        },
+        "candidates": [
+            {
+                "description": "CP/M disc (22disk-comb)",
+                "evidence": [
+                    "signature:03cb960a73aec465649c67e784ee9fd3",
+                    "2 files in 4 directory entries",
+                    "block counts match record counts in 4 of 4 entries",
+                    "the first file block follows the directory",
+                    "2 of 2 files look right",
+                    "a known format (22DISK list)",
+                    "track 0 is 26 x 128 FM, as this format's is",
+                    "sector IDs start at 1, as this format's do"
+                ],
+                "fsId": "cpm",
+                "name": "CP/M",
+                "notes": [
+                    "No other layout comes close."
+                ],
+                "probe": "cpm",
+                "safeToWrite": true,
+                "supported": true,
+                "tier": "certain"
+            }
+        ],
+        "chosen": {
+            "description": "CP/M disc (22disk-comb)",
+            "evidence": [
+                "signature:03cb960a73aec465649c67e784ee9fd3",
+                "2 files in 4 directory entries",
+                "block counts match record counts in 4 of 4 entries",
+                "the first file block follows the directory",
+                "2 of 2 files look right",
+                "a known format (22DISK list)",
+                "track 0 is 26 x 128 FM, as this format's is",
+                "sector IDs start at 1, as this format's do"
+            ],
+            "fsId": "cpm",
+            "name": "CP/M",
+            "notes": [
+                "No other layout comes close."
+            ],
+            "probe": "cpm",
+            "safeToWrite": true,
+            "supported": true,
+            "tier": "certain"
+        },
+        "container": {
+            "kind": "imd",
+            "name": "ImageDisk (.IMD)",
+            "readOnly": false,
+            "size": 55934
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 128,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 124,
+                    "free": 442368,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 497664
+                },
+                "label": "CP/M",
+                "readOnly": false,
+                "readOnlyWhy": null,
+                "vol": "cpm",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

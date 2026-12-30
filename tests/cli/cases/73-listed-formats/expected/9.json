@@ -1,0 +1,188 @@
+{
+    "changes": [
+    ],
+    "command": "info",
+    "dryRun": false,
+    "error": null,
+    "exit": 0,
+    "image": "img-empty.imd",
+    "ok": true,
+    "result": {
+        "app": {
+            "charset": "ascii",
+            "confidence": "low",
+            "format": {
+                "description": "Microbee 3.5-inch SS80 (80 track, single sided), 390K",
+                "diskdef": "diskdef microbee-ss80\n  seclen 512\n  tracks 80\n  sectrk 10\n  blocksize 2048\n  maxdir 128\n  skewtab 1,4,7,0,3,6,9,2,5,8\n  boottrk 2\n  os 2.2\nend",
+                "name": "microbee-ss80",
+                "origin": "built-in",
+                "summary": "10 x 512 bytes/track, 80 tracks (1 side), skew table, 2 boot tracks, 2K blocks, 128 directory entries, CP/M 2.2, 390K"
+            },
+            "fromLibrary": true,
+            "kind": "cpm",
+            "lowerCaseNames": false,
+            "os": "2.2",
+            "physical": "ImageDisk (.IMD): 80 cylinders, 1 side, 10 x 512-byte sectors per track, sector IDs from 1",
+            "safeToWrite": false,
+            "separateSides": false,
+            "why": "The directory is empty, so the contents can't tell formats apart: the known format microbee-ss80 was chosen from the disc's shape. It could as well be v1050, dec_pro, trsj, electroglas, nsfd, 22disk-nas1, 22disk-clx1, 22disk-new1."
+        },
+        "candidates": [
+            {
+                "description": "CP/M disc (microbee-ss80)",
+                "evidence": [
+                    "signature:d41d8cd98f00b204e9800998ecf8427e",
+                    "0 files in 0 directory entries",
+                    "a known format (built-in)",
+                    "sector IDs start at 1, as this format's do",
+                    "the same layout is also defined as dreamdisk40"
+                ],
+                "fsId": "cpm",
+                "name": "CP/M",
+                "notes": [
+                    "The directory is empty, so the contents can't tell formats apart: the known format microbee-ss80 was chosen from the disc's shape. It could as well be v1050, dec_pro, trsj, electroglas, nsfd, 22disk-nas1, 22disk-clx1, 22disk-new1."
+                ],
+                "probe": "cpm",
+                "safeToWrite": false,
+                "supported": true,
+                "tier": "possible"
+            }
+        ],
+        "chosen": {
+            "description": "CP/M disc (microbee-ss80)",
+            "evidence": [
+                "signature:d41d8cd98f00b204e9800998ecf8427e",
+                "0 files in 0 directory entries",
+                "a known format (built-in)",
+                "sector IDs start at 1, as this format's do",
+                "the same layout is also defined as dreamdisk40"
+            ],
+            "fsId": "cpm",
+            "name": "CP/M",
+            "notes": [
+                "The directory is empty, so the contents can't tell formats apart: the known format microbee-ss80 was chosen from the disc's shape. It could as well be v1050, dec_pro, trsj, electroglas, nsfd, 22disk-nas1, 22disk-clx1, 22disk-new1."
+            ],
+            "probe": "cpm",
+            "safeToWrite": false,
+            "supported": true,
+            "tier": "possible"
+        },
+        "container": {
+            "kind": "imd",
+            "name": "ImageDisk (.IMD)",
+            "readOnly": false,
+            "size": 2873
+        },
+        "owner": null,
+        "verdict": "open",
+        "volumes": [
+            {
+                "caps": {
+                    "contiguousOnly": false,
+                    "dates": false,
+                    "dirs": false,
+                    "maxEntriesPerDir": 128,
+                    "namespaces": true,
+                    "rename": true,
+                    "renameAcrossDirs": true,
+                    "settableDates": false,
+                    "title": false
+                },
+                "fileAttrSpecs": [
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "readonly",
+                        "label": "R/O",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "system",
+                        "label": "SYS",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "archive",
+                        "label": "ARC",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f1",
+                        "label": "F1",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f2",
+                        "label": "F2",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f3",
+                        "label": "F3",
+                        "type": "bool"
+                    },
+                    {
+                        "bits": 32,
+                        "choices": [
+                        ],
+                        "dirs": false,
+                        "editable": true,
+                        "key": "f4",
+                        "label": "F4",
+                        "type": "bool"
+                    }
+                ],
+                "fsId": "cpm",
+                "info": {
+                    "entriesFree": 128,
+                    "free": 395264,
+                    "largestFree": -1,
+                    "title": "",
+                    "total": 399360
+                },
+                "label": "CP/M",
+                "readOnly": true,
+                "readOnlyWhy": "the format is not confirmed; use --format=microbee-ss80",
+                "vol": "cpm",
+                "volumeAttrSpecs": [
+                ],
+                "volumeAttrs": {
+                }
+            }
+        ]
+    },
+    "saved": false,
+    "schema": 1,
+    "tool": "cpmdw",
+    "vol": null,
+    "warnings": [
+    ]
+}

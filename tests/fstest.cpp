@@ -456,6 +456,41 @@ static int percentNames(const QString &format) {
     return failures;
 }
 
+// The definitions from the 22DISK list: every one is good, has a name of its own, and is a layout that neither the built-in
+// file nor cpmtools' has (which may leave the number of sides open).
+static void listedDefinitions() {
+    QFile f(":/diskdefs/22disk");
+    CHECK(f.open(QIODevice::ReadOnly), "the 22DISK definitions aren't compiled in");
+    QStringList warnings;
+    const auto listed = Cpm::parseDiskdefs(QString::fromUtf8(f.readAll()), "22DISK list", &warnings);
+    CHECK(warnings.isEmpty(), warnings.join("; "));
+    for (const Cpm::Format &l : listed) {
+        const Cpm::Format *in = Cpm::findFormat(l.name);
+        CHECK(in && in->standing() == (l.untried ? 2 : 1), l.name + " isn't in the library, or has another standing");
+        CHECK(l.name.startsWith("22disk-") && !l.desc.isEmpty() && l.source.startsWith("22DISK "), l.name + ": name, desc or source");
+        for (const Cpm::Format &k : Cpm::library()) {
+            if (k.name == l.name) continue;
+            Cpm::Format other = k;                               // with the other number of sides, where it doesn't say
+            QString err;
+            other.heads = k.physHeads == 1 ? 2 : 1;
+            other.derived = false;
+            const bool same = k.sameLayout(l) || (k.heads == 0 && k.tracks % 2 == 0 && other.derive(&err) && other.sameLayout(l));
+            CHECK(!same, l.name + " is the same layout as " + k.name);
+        }
+    }
+    printf("%d definitions from the 22DISK list\n", int(listed.size()));
+}
+
+// A definition written out (as a confirmed format is remembered, and as the user copies it) and read again is the same layout.
+static void definitionsWrittenOut() {
+    for (const Cpm::Format &f : Cpm::library()) {
+        QStringList warnings;
+        const auto back = Cpm::parseDiskdefs(f.toDiskdef(), "written out", &warnings);
+        CHECK(back.size() == 1 && warnings.isEmpty(), f.name + " written out isn't understood: " + warnings.join("; "));
+        if (back.size() == 1) CHECK(back.first().sameLayout(f), f.name + " written out and read again is another layout");
+    }
+}
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     QStringList a = app.arguments().mid(1);
@@ -513,6 +548,8 @@ int main(int argc, char **argv) {
         }
         CHECK(Cpm::withdrawnFormats().contains("microbee40"), "microbee40 isn't withdrawn");
         printf("%d cpmtools definitions withdrawn\n", int(Cpm::withdrawnFormats().size()));
+        listedDefinitions();
+        definitionsWrittenOut();
         printf("%s\n", failures ? "FAILURES" : "ok");
         return failures ? 1 : 0;
     }

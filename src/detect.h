@@ -52,10 +52,12 @@ struct Candidate {
     int agrees = 0;
     bool filesFollow = false;        // the first file block comes right after the directory, so it is the right size
     double oddness = 0;              // of its geometry: only settles ties
+    int cylindersOver = 0;           // cylinders the disc has past the format's last (Cpm::cylindersFit)
     bool fromLibrary = false;        // the layout equals a library format
     bool remembered = false;         // the user chose this format for this image before
     bool described = false;          // the disc itself says so (the Amstrad boot sector spec)
-    bool guessed() const { return !fromLibrary && !remembered && !described; }   // worked out from the contents
+    // Worked out from the contents, or a definition that nobody has tried (Format::untried).
+    bool guessed() const { return (!fromLibrary || fmt.untried) && !remembered && !described; }
     int files = 0, fileEntries = 0, badEntries = 0, badPointers = 0, crossLinks = 0;
     int widePointers = 0;            // entries whose block pointers read as two bytes wide (see scoreDir)
     // For each file looked at, three bytes for each of its sectors after the first: the last byte before it and its first

@@ -53,8 +53,8 @@ struct Format {
     // ----- as written in a diskdefs file
     QString name;                 // e.g. "ibm-3740"
     QString desc;                 // shown in menus; may be empty
-    QString origin;               // "built-in", "cpmtools", a file path, or "detected"
-    QString source;               // where the definition comes from / how sure we are (built-in file only)
+    QString origin;               // "built-in", "cpmtools", "22DISK list", a file path, or "detected"
+    QString source;               // where the definition comes from / how sure we are (not in cpmtools' file)
     int seclen = 128;             // bytes per sector
     int sectrk = 26;              // sectors per track
     int tracks = 77;              // logical tracks, all sides together
@@ -107,6 +107,9 @@ struct Format {
     // "existing yes": for reading and changing discs, not for making them: the real ones have tracks a definition can't
     // describe (two sizes of sector on one track: the ATR8000's), so a new one would be wrong.
     bool existingOnly = false;
+    // "untried yes": from a list, and tried on no real disc of the machine: a suggestion. Detection treats it as a guess
+    // (Detect::Candidate::guessed), and no new discs are made of it.
+    bool untried = false;
     // "acorndfs yes": side 0's track 0 holds the Acorn DFS catalogue Acorn's CP/M writes ("Acorn CP/M", one
     // locked file $.CPMDISC covering the side) so the BBC's DFS sees the disc as full. In the boot area, so the
     // filesystem never reads it; new discs get it; detection takes it as evidence. cpmtools ignores the key.
@@ -149,6 +152,9 @@ struct Format {
     bool rawSideAfterSide() const { return physHeads == 2 && separateSides; }
     qint64 capacityBytes() const;   // what files can use (Torch CP/N: every sector outside its first two tracks)
     QString summary() const;      // one line for the status bar / info box
+    // How well vouched for a definition is, the best first: this program's, cpmtools' or the user's; the 22DISK list's that read
+    // real discs; the list's others. Where two read a disc equally well the better is taken, and isn't doubted for the other.
+    int standing() const;
     QString shortSummary() const; // "10x256, 40 trk, skew 2, boot 3, 2K, 64 dir" for lists
     QString toDiskdef() const;    // the definition in diskdefs syntax (so it can be used with cpmtools)
     QString displayName() const { return desc.isEmpty() ? name : name + " - " + desc; }
@@ -211,7 +217,8 @@ private:
 QVector<Format> parseDiskdefs(const QString &text, const QString &origin, QStringList *warnings);
 QStringList withdrawnFormats();   // cpmtools definitions the built-in file withdraws (lower case)
 
-// The library: built-in definitions first, then cpmtools' diskdefs (bundled), then any files the user added.
+// The library: built-in definitions first, then cpmtools' diskdefs and those of the 22DISK list (bundled), then any files the
+// user added.
 // A name defined earlier wins.
 // Whenever the library is made (or made again with other diskdefs files), its floppy formats (not the hard disc
 // partitions, which have an offset) are this program's presets in the core's registry (dw::fs::presets(), source
