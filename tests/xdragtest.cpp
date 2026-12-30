@@ -33,12 +33,18 @@
 #include "../core/tests/xdndtarget.h"
 #include <QApplication>
 #include <QDragEnterEvent>
+#include <QDrag>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QMenuBar>
+#include <QMimeData>
+#include <QMouseEvent>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QToolBar>
 #include <QTreeWidget>
 #include <cstdio>
+#include <functional>
 
 namespace {
 struct QtTarget : QWidget {
@@ -57,6 +63,18 @@ struct QtTarget : QWidget {
         e->accept();
     }
 };
+// A file manager's part: pressing the button on it starts a drag of one file.
+struct FileSource : QWidget {
+    QString file;
+    explicit FileSource(QString f) : file(f) {}
+    void mousePressEvent(QMouseEvent *) override {
+        auto *m = new QMimeData;
+        m->setUrls({QUrl::fromLocalFile(file)});
+        auto *d = new QDrag(this);
+        d->setMimeData(m);
+        d->exec(Qt::CopyAction);
+    }
+};
 } // namespace
 
 static void wait(int ms) { QElapsedTimer t; t.start(); while (t.elapsed() < ms) QApplication::processEvents(QEventLoop::AllEvents, 20); }
@@ -72,11 +90,45 @@ static QTreeWidgetItem *fileRow(QTreeWidget *t, const QString &name) {
     return nullptr;
 }
 
+// A disc image dragged by the real pointer from another program onto a window with a disc open: over the list first,
+// then let go on `on`. Whether it opened in a window of its own, the first window's disc left as it was.
+static bool opensOn(const char *self, const QString &dir, const QString &img, const char *what,
+                    const std::function<QWidget *(MainWindow &)> &on) {
+    const QString second = dir + "/second.img";
+    QFile::remove(second);
+    QFile::copy(img, second);
+    QProcess source;
+    source.start(self, {"source", second});
+    wait(1500);
+    MainWindow w; w.setGeometry(20, 50, 600, 400); w.show(); w.openFile(img); wait(800);
+    QWidget *target = on(w);
+    const QPoint list = w.pane()->mapToGlobal(w.pane()->rect().center()), p = target->mapToGlobal(target->rect().center());
+    QProcess drv;
+    drv.start("sh", {"-c", QString("xdotool mousemove 850 200 mousedown 1; sleep 0.3; xdotool mousemove 840 210; sleep 0.3; "
+                                   "xdotool mousemove %1 %2; sleep 0.4; xdotool mousemove %3 %4; sleep 0.3; "
+                                   "xdotool mousemove %5 %4; sleep 0.4; xdotool mouseup 1")
+                               .arg(list.x()).arg(list.y()).arg(p.x()).arg(p.y()).arg(p.x() + 2)});
+    while (drv.state() != QProcess::NotRunning) wait(50);
+    wait(800);
+    source.kill(); source.waitForFinished();
+    QStringList opened;
+    const auto windows = dw::ui::DiscWindow::all();
+    for (dw::ui::DiscWindow *o : windows)
+        if (o != &w) { opened << o->document()->path(); o->close(); }
+    const bool ok = opened == QStringList({second}) && !w.document()->dirty() && w.document()->path() == img;
+    printf("%-40s opened in new windows: %s\n", what, qPrintable(opened.isEmpty() ? QString("nothing") : opened.join(' ')));
+    return ok;
+}
+
 int main(int argc, char **argv) {
     QApplication app(argc, argv);
     setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc > 2 && QString(argv[1]) == "qt") {
         QtTarget t(argv[2]); t.setGeometry(700, 50, 300, 300); t.show();
+        return app.exec();
+    }
+    if (argc > 2 && QString(argv[1]) == "source") {
+        FileSource s(argv[2]); s.setGeometry(700, 50, 300, 300); s.show();
         return app.exec();
     }
     if (argc > 3 && QString(argv[1]) == "xdnd") return xdndtarget::Target(argv[3], QString(argv[2]) == "1").run(700, 50, 300, 300);
@@ -134,6 +186,8 @@ int main(int argc, char **argv) {
         if (!ok) ++fails;
         ++sc;
     }
+    if (!opensOn(argv[0], dir, img, "an image dropped on the menu bar", [](MainWindow &w) { return w.menuBar(); })) ++fails;
+    if (!opensOn(argv[0], dir, img, "an image dropped on the button bar", [](MainWindow &w) { return w.findChild<QToolBar *>(); })) ++fails;
     printf(fails ? "FAILED (%d)\n" : "ALL OK\n", fails);
     return fails;
 }

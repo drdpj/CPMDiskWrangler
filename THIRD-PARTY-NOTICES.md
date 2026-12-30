@@ -41,11 +41,12 @@ rights reserved"). The list itself isn't included, nor any text of it but the na
 `builtin-diskdefs`, and only for a layout that isn't in the other two files. How they were chosen is in `docs/detection.md`.
 
 ### ALIEN.COM's formats - at the end of `src/resources/builtin-diskdefs`
-Seventeen definitions have the parameters of tables in **ALIEN.COM 3.2**, a program for the Genie IIIs, rewritten in this program's syntax.
+Seventeen definitions have the parameters of tables in **ALIEN.COM 3.2**, a program for the Genie IIIs, rewritten in this program's syntax
+and checked against Jens Guenther's version 4.3, which corrects one of them (`lnw-512`).
 
 * Copyright (c) 1992 Volker Dose and Egbert H. Schroeer (original FREMD.COM); (c) 2023-2026 Egbert H. Schroeer (ALIEN.COM); additional disk format
   definitions contributed by Jens Guenther.
-* Licence: GNU General Public License, version 3. Upstream: <https://github.com/Egbert-Azure/Z80-CP-M-format-reader>.
+* Licence: GNU General Public License, version 3. Upstream: <https://github.com/Egbert-Azure/Z80-CP-M-format-reader>; version 4.3: <https://gitlab.com/jengun/alien>.
 
 ### LZHUF - `core/diskwrangler/device/lzhuf.cpp`
 The TeleDisk "advanced compression" decoder implements the LZHUF algorithm and follows the structure of

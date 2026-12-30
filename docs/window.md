@@ -31,6 +31,8 @@ changing `mainwindow*`, a dialog, imports, names or a GUI test.
   `importPaths`. Target: the selection's user number and side, as Add files (none selected: each file keeps its
   user). A clipboard we still own is cleared at exit (its files go with the drag folders). Checked across real
   processes on X11 (Xvfb + xclip); not tested with Windows Explorer or macOS Finder.
+- **Disc images dropped on the menu bar or button bar** open, in new windows when this one has a disc (the kit's
+  `DiscWindow::dropEvent`); dropped on the list of a disc, they're added to it as files.
 - **Dragging out** (the same design in Acorn Disk Wrangler, whose docs/gui.md has the rules in full): `makeMime` gives a
   `dw::DragOutMime` (the private formats for this program's windows, plus `text/uri-list` and the retro-files JSON,
   the files written only when another program asks); `DropTree::startDrag` sets the picture and runs the drag with

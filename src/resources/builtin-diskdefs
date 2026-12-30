@@ -1172,7 +1172,7 @@ diskdef xerox-820ii-ds
   os 2.2
 end
 
-# From the tables of ALIEN.COM 3.2, a program for the Genie IIIs that reads other machines' discs (Volker Dose, Egbert H. Schroeer and Jens
+# From the tables of ALIEN.COM 3.2, checked against 4.3, a program for the Genie IIIs that reads other machines' discs (Volker Dose, Egbert H. Schroeer and Jens
 # Guenther, GPL v3: THIRD-PARTY-NOTICES.md): those no other file here has. All but the Pertec's are suggestions, not tried on a real disc
 
 diskdef pertec-pcc2000
@@ -1378,14 +1378,14 @@ end
 
 diskdef lnw-512
   desc "LNW Research, 512-byte sectors, 180K (40 track single-sided)"
-  source "The LNW-512 table of ALIEN.COM. Not tried on a real disc."
+  source "The LNW-512 table of ALIEN.COM 4.3 (3.2 had 32 directory entries). Not tried on a real disc."
   seclen 512
   tracks 40
   heads 1
   sectrk 10
   skew 0
   blocksize 1024
-  maxdir 32
+  maxdir 64
   boottrk 4
   secbase 1
   imdmode 5

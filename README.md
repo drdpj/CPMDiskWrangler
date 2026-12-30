@@ -138,7 +138,8 @@ kept them. How it was measured is in [docs/detection.md](docs/detection.md).
 
 ## Using it
 * **One disc per window.** File > Open uses a new window if this one already has a disc. Disc images dropped on an
-  empty window open; dropped on a window with a disc, they're copied onto it as files.
+  empty window open; dropped on a window with a disc, they're copied onto it as files. Drop them on the menu bar or
+  the button bar instead and they open, each in a new window if this one already has a disc.
 * **Files are grouped by user number.** Drop files on a *User N* row to give them that user number. Host folders
   named `user3`, `user 3`, `u3` or `3` go to that user number; other folders are flattened.
 * **Add files** by dropping them from your file manager, or by pasting files copied there (`cpmdw put` reads host
