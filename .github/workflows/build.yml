@@ -1,12 +1,16 @@
-# Shared, unchanged, by Acorn Disk Wrangler, CP/M Disk Wrangler and FLEX Disk Wrangler: the program is whichever *.pro is at the root that doesn't end
-# in dw.pro; that one (acorndw.pro, cpmdw.pro, flexdw.pro) is its console program, built, tested and shipped beside it.
+# Shared, unchanged, by Acorn Disk Wrangler, CP/M Disk Wrangler and FLEX Disk Wrangler: the program is whichever *.pro
+# is at the root that doesn't end in dw.pro; that one (acorndw.pro, cpmdw.pro, flexdw.pro) is its console program,
+# built, tested and shipped beside it.
 #
-# Builds Windows (x64 zip; for a release tag or Run workflow also an installer, core/ci/installer.iss), macOS (universal .dmg, Intel and Apple Silicon, macOS 12 and later) and Linux (x86_64
-# AppImage, and a .deb that uses the system's Qt for Ubuntu 22.04+ / Debian 12+), each linked to Qt's shared libraries, with the licence of everything shipped compiled into the
-# program (Help > Licences) and copied beside it. Qt 6 by default; "Run workflow" (Actions tab) can build with
-# Qt 5.15 instead, whose packages are named ...-qt5 (on macOS that one is Apple Silicon only, from Homebrew). Every push and pull request builds and keeps the packages as workflow artifacts; pushing a tag
-# v* also publishes them as a GitHub release, and so does "Run workflow" with a version, which makes the tag itself once everything has passed (which carries the matching source, as the GPL asks; its notes are release-notes/<tag>.md if the repo has that file, else GitHub generates them); a tag with a
-# suffix, such as v1.0.0-beta.1, makes it a pre-release.
+# Builds Windows (x64 zip; for a release tag or Run workflow also an installer, core/ci/installer.iss), macOS (universal
+# .dmg, Intel and Apple Silicon, macOS 12 and later) and Linux (x86_64 AppImage, and a .deb that uses the system's Qt
+# for Ubuntu 22.04+ / Debian 12+), each linked to Qt's shared libraries, with the licence of everything shipped compiled
+# into the program (Help > Licences) and copied beside it. Qt 6 by default; "Run workflow" (Actions tab) can build with
+# Qt 5.15 instead, whose packages are named ...-qt5 (on macOS that one is Apple Silicon only, from Homebrew). Every push
+# and pull request builds and keeps the packages as workflow artifacts; pushing a tag v* also publishes them as a GitHub
+# release, and so does "Run workflow" with a version, which makes the tag itself once everything has passed (which
+# carries the matching source, as the GPL asks; its notes are release-notes/<tag>.md if the repo has that file, else
+# GitHub generates them); a tag with a suffix, such as v1.0.0-beta.1, makes it a pre-release.
 #
 # The version shown in Help > About is git describe's (version.pri), so a tagged build shows the tag.
 #
@@ -74,7 +78,8 @@ jobs:
           msystem: UCRT64
           update: true
           pacboy: gcc:p make:p
-          install: zip git diffutils      # git: the version in the package names comes from git describe; diffutils: cmp, for collect-licences.sh
+          # git: the version in the package names comes from git describe; diffutils: cmp, for collect-licences.sh
+          install: zip git diffutils
       - name: Install Qt ${{ env.QT }}
         run: |
           if [ "$QT" = 6 ]; then pkgs=(qt6-base); else pkgs=(qt5-base qt5-tools); fi
@@ -89,7 +94,8 @@ jobs:
           app=$(basename "$(ls ./*.pro | grep -v 'dw\.pro$')" .pro)
           {
             echo "APP=$app"
-            echo "CLI=$(ls ./*dw.pro | head -1 | xargs basename -s .pro)"      # the console program: acorndw, cpmdw, flexdw
+            # the console program: acorndw, cpmdw, flexdw
+            echo "CLI=$(ls ./*dw.pro | head -1 | xargs basename -s .pro)"
             echo "VERSION=$(git describe --tags --always)$([ "$QT" = 5 ] && echo -qt5)"
           } >> "$GITHUB_ENV"
       - name: Build and deploy
@@ -199,7 +205,9 @@ jobs:
           path: dist/*
 
   macos:
-    runs-on: macos-15      # macOS 14 runner images are retired on 2 Nov 2026 (github.com/actions/runner-images/issues/13518); 15 is Apple Silicon too
+    # macOS 14 runner images are retired on 2 Nov 2026 (github.com/actions/runner-images/issues/13518); 15 is Apple
+    # Silicon too
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v5
         with:
@@ -226,7 +234,8 @@ jobs:
           app=$(basename "$(ls ./*.pro | grep -v 'dw\.pro$')" .pro)
           {
             echo "APP=$app"
-            echo "CLI=$(ls ./*dw.pro | head -1 | xargs basename -s .pro)"      # the console program: acorndw, cpmdw, flexdw
+            # the console program: acorndw, cpmdw, flexdw
+            echo "CLI=$(ls ./*dw.pro | head -1 | xargs basename -s .pro)"
             # A file name can't contain "/", but the Finder shows ":" as "/", so "CP:M Disk Wrangler.app"
             # appears as "CP/M Disk Wrangler". The disk image's name just drops the slash.
             name=$(sed -n 's/^QMAKE_TARGET_PRODUCT *= *//p' "$app.pro")
@@ -311,14 +320,16 @@ jobs:
           app=$(basename "$(ls ./*.pro | grep -v 'dw\.pro$')" .pro)
           {
             echo "APP=$app"
-            echo "CLI=$(ls ./*dw.pro | head -1 | xargs basename -s .pro)"      # the console program: acorndw, cpmdw, flexdw
+            # the console program: acorndw, cpmdw, flexdw
+            echo "CLI=$(ls ./*dw.pro | head -1 | xargs basename -s .pro)"
             echo "VERSION=$(git describe --tags --always)$([ "$QT" = 5 ] && echo -qt5)"
           } >> "$GITHUB_ENV"
       - name: Build and deploy
         run: bash core/ci/build.sh linux
       - name: Console program - golden-image tests, and no Qt GUI libraries
         run: |
-          # setpriv (util-linux) runs the exit-10 case as nobody; the cases are tests/cli/cases, made with SOURCE_DATE_EPOCH fixed
+          # setpriv (util-linux) runs the exit-10 case as nobody; the cases are tests/cli/cases, made with
+          # SOURCE_DATE_EPOCH fixed
           bash tests/cli/run_cli.sh "build-cli/$CLI" "$RUNNER_TEMP/cli"
           ! ldd "build-cli/$CLI" | grep -iE 'QtGui|QtWidgets'
       - name: Console program - its manual page names every command and option it has
@@ -380,7 +391,8 @@ jobs:
   lint:
     # the code checks: no compiler warnings, nothing from clazy, the functions over 100 lines listed
     runs-on: ubuntu-latest
-    container: ubuntu:26.04      # a fixed one: each version of the tools has hints of its own (core/.github/workflows/checks.yml)
+    # a fixed one: each version of the tools has hints of its own (core/.github/workflows/checks.yml)
+    container: ubuntu:26.04
     steps:
       - name: Install Qt 6 and the tools
         run: |
